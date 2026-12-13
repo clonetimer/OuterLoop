@@ -115,3 +115,65 @@ class EvidenceSnapshot:
         self.destination.chmod(0o555)
         self._frozen = True
         return {**manifest, "tree_sha256": tree_digest(self.destination)}
+
+
+def load_evidence_snapshot(
+    root: str | Path,
+    *,
+    require_gold_excluded: bool = False,
+) -> tuple[dict, dict[str, str], str]:
+    """Verify a frozen evidence manifest and return its allow-listed UTF-8 files."""
+    base = Path(root)
+    if base.is_symlink() or not base.is_dir():
+        raise ValueError("evidence must be a real frozen directory")
+    manifest_path = base / "evidence.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("frozen evidence manifest is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not manifest.get("source_run_id") or not manifest.get("task_revision"):
+        raise ValueError("evidence provenance is incomplete")
+    if require_gold_excluded and manifest.get("gold_excluded") is not True:
+        raise PermissionError("evidence must attest gold_excluded=true")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or not files:
+        raise ValueError("evidence manifest contains no allow-listed files")
+
+    evidence: dict[str, str] = {}
+    expected_paths = {"evidence.json"}
+    total = 0
+    for raw_path, expected_hash in sorted(files.items()):
+        relative = safe_relative(raw_path)
+        if any(
+            part.lower() in {"gold", "golden", "answer_key", "answer-key", "ground_truth", "ground-truth"}
+            for part in relative.parts
+        ):
+            raise PermissionError(f"gold-like evidence path is forbidden: {relative}")
+        cursor = base
+        for part in relative.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise ValueError(f"evidence path contains a symlink: {relative}")
+        source = base / relative
+        if not source.is_file() or not isinstance(expected_hash, str):
+            raise ValueError(f"evidence file missing or invalid: {relative}")
+        data = source.read_bytes()
+        total += len(data)
+        if len(data) > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
+            raise ValueError("evidence exceeds configured size limits")
+        if sha256_bytes(data) != expected_hash:
+            raise ValueError(f"evidence hash mismatch: {relative}")
+        try:
+            evidence[relative.as_posix()] = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"evidence must be UTF-8 text: {relative}") from exc
+        expected_paths.add(relative.as_posix())
+
+    actual_paths = set()
+    for path in base.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"evidence snapshot contains a symlink: {path}")
+        if path.is_file():
+            actual_paths.add(path.relative_to(base).as_posix())
+    if actual_paths != expected_paths:
+        raise ValueError("evidence directory contains unlisted or missing files")
+    return manifest, evidence, tree_digest(base)
