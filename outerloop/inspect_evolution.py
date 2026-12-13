@@ -63,6 +63,7 @@ def run_evolution(
     version: str,
     evidence_dir: str | Path,
     output_dir: str | Path,
+    parent_version: str | None = None,
 ) -> dict:
     """Generate a candidate using the host relay and materialize an ExperienceSpec package."""
     relay_url = os.environ.get("REMOTE_PROXY", "")
@@ -92,6 +93,7 @@ def run_evolution(
         destination=candidate,
         generator=generator,
         current_content=current_content,
+        parent_version=parent_version,
     )
     try:
         instruction_assets = [
@@ -115,6 +117,7 @@ def run_evolution(
         return {
             "proposal_id": proposal.proposal_id,
             "version": proposal.version,
+            "parent_version": proposal.parent_version,
             "experience_tree_sha256": digest,
             "experience_files": summary["files"],
             "experience_bytes": summary["bytes"],
@@ -135,6 +138,7 @@ def make_inspect_evolution_command(
     version: str,
     evidence_dir: str = "/evidence",
     output_dir: str = "/output/experience",
+    parent_version: str | None = None,
 ) -> list[str]:
     """Build argv for make_docker_researcher; no credentials are embedded."""
     if not model_name.strip() or not proposal_id.strip() or not version.strip():
@@ -154,6 +158,9 @@ def make_inspect_evolution_command(
         "--output-dir",
         output_dir,
     ]
+    if parent_version is not None:
+        command.extend(["--parent-version", parent_version])
+    return command
 
 
 def main() -> int:
@@ -163,6 +170,7 @@ def main() -> int:
     parser.add_argument("--version", required=True)
     parser.add_argument("--evidence-dir", default="/evidence")
     parser.add_argument("--output-dir", default="/output/experience")
+    parser.add_argument("--parent-version", default=None)
     args = parser.parse_args()
     result = run_evolution(
         model_name=args.model,
@@ -170,6 +178,7 @@ def main() -> int:
         version=args.version,
         evidence_dir=args.evidence_dir,
         output_dir=args.output_dir,
+        parent_version=args.parent_version,
     )
     print(json.dumps(result, sort_keys=True))
     return 0
