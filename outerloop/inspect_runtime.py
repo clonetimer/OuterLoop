@@ -25,7 +25,7 @@ def _experience_instructions(root: Path) -> str:
     for path in skill_files:
         relative = path.relative_to(root).as_posix()
         sections.append(f"## External skill: {relative}\n{path.read_text(encoding='utf-8')}")
-    for directory in ("instructions", "knowledge", "policies"):
+    for directory in ("instructions", "knowledge", "policies", "experience"):
         content_root = root / directory
         if content_root.exists():
             for path in sorted(content_root.rglob("*.md")):
