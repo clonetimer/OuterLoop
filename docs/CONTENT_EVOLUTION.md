@@ -30,3 +30,12 @@ The proposal engine never calls activation, release, or deployment APIs. Failed 
 ## Critical-task annotations
 
 Inspect sample metadata may contain `critical: true`. The paired comparator preserves this marker per item and detects any critical item whose R1 score is lower than its R0 score. The release gate rejects such regressions by default, even when the overall mean score and confidence interval improve. A caller-supplied critical regression count can add findings but cannot override or erase the automatically detected count.
+
+
+## Running Inspect generation inside Docker
+
+The evolution image installs the optional Inspect AI dependency. The helper make_inspect_evolution_researcher() builds a container command for outerloop.inspect_evolution. Inside the sandbox, Inspect uses a placeholder API key and the REMOTE_PROXY loopback endpoint; the host Unix relay removes the placeholder authorization header and injects the real provider credential from host-only configuration.
+
+The container command reads the verified /evidence snapshot, calls Inspect through the relay, writes exactly one root instruction asset plus typed nested Markdown assets, and places the proposal receipt under metadata/proposal.json. The host then validates ExperienceSpec and creates the completion receipt. The placeholder is not a provider credential and must never be replaced with a real key inside the container.
+
+For OpenAI Responses-compatible APIs, configure RelayConfig with codex=true and the exact upstream model name expected in the request body. For Anthropic Messages APIs, use codex=false. The provider base URL must be an HTTPS origin; the relay forwards only the permitted API path.
