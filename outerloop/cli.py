@@ -45,6 +45,8 @@ def main() -> int:
     compare.add_argument("--slice-field", default=None)
     compare.add_argument("--min-slice-mean-delta", type=float, default=None)
     compare.add_argument("--max-slice-regression-fraction", type=float, default=None)
+    compare.add_argument("--min-slice-pairs", type=int, default=1)
+    compare.add_argument("--required-slices", nargs="*", default=[])
     compare.add_argument("--safety-passed", action="store_true")
     compare.add_argument("--approval-record", default="")
     compare.add_argument("--campaign-id", default=None, help="stable unique ID for later independent replication")
@@ -305,6 +307,8 @@ def main() -> int:
             max_p_value=args.max_p_value,
             min_slice_mean_delta=args.min_slice_mean_delta,
             max_slice_regression_fraction=args.max_slice_regression_fraction,
+            min_slice_pairs=args.min_slice_pairs,
+            required_slices=tuple(args.required_slices),
         )
         gate = evaluate_gate(
             report,
