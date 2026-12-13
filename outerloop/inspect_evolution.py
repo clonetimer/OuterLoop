@@ -143,7 +143,7 @@ def make_inspect_evolution_command(
     """Build argv for make_docker_researcher; no credentials are embedded."""
     if not model_name.strip() or not proposal_id.strip() or not version.strip():
         raise ValueError("model name, proposal ID, and version are required")
-    return [
+    command = [
         "python",
         "-m",
         "outerloop.inspect_evolution",
