@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import asdict, dataclass
-from statistics import mean, median
+import math
+from dataclasses import dataclass
+from statistics import mean
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,10 @@ def calibrate_judges(
         if not common:
             raise ValueError(f"judge has no matching gold anchors: {judge_id}")
         errors = [abs(float(values[key]) - float(gold_scores[key])) for key in common]
+        if any(not math.isfinite(float(values[key])) for key in common):
+            raise ValueError(f"judge score must be finite: {judge_id}")
+        if any(not math.isfinite(float(gold_scores[key])) for key in common):
+            raise ValueError("gold anchor score must be finite")
         if any(not 0 <= float(values[key]) <= 1 for key in common):
             raise ValueError(f"judge score outside [0,1]: {judge_id}")
         if any(not 0 <= float(gold_scores[key]) <= 1 for key in common):
@@ -76,7 +81,7 @@ def aggregate_judges(
         if not isinstance(judge, str) or not isinstance(criterion, str):
             raise ValueError("judge_id and criterion_id are required")
         value = float(value)
-        if not 0 <= value <= 1:
+        if not math.isfinite(value) or not 0 <= value <= 1:
             raise ValueError("judge score must be in [0,1]")
         if judge in grouped[criterion]:
             raise ValueError(f"duplicate rating from judge {judge} for {criterion}")
