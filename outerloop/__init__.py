@@ -23,7 +23,12 @@ from .model_relay import (
     validate_request,
 )
 from .model_relay_server import RelayConfig, UnixModelRelay
-from .paired import PairedReport, bootstrap_mean_delta_ci, compare_rows
+from .paired import (
+    PairedReport,
+    bootstrap_mean_delta_ci,
+    compare_rows,
+    paired_permutation_p_value,
+)
 from .proposal import CandidateProposal, make_inspect_generator, propose_content
 from .registry import ContentRegistry
 
@@ -56,6 +61,7 @@ __all__ = [
     "make_docker_researcher",
     "make_inspect_generator",
     "new_session",
+    "paired_permutation_p_value",
     "propose_content",
     "read_inspect_samples",
     "require_collection",
