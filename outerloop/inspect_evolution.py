@@ -64,7 +64,7 @@ def run_evolution(
     """Generate a candidate using the host relay and materialize an ExperienceSpec package."""
     relay_url = os.environ.get("REMOTE_PROXY", "")
     generator = _relay_generator(model_name, relay_url)
-    manifest, evidence, _tree_hash = load_evidence_snapshot(
+    _manifest, evidence, _tree_hash = load_evidence_snapshot(
         evidence_dir,
         require_gold_excluded=True,
     )
