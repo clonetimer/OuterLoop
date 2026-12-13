@@ -7,7 +7,6 @@ resource limits, dropped Linux capabilities, and a non-root UID.
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import subprocess
@@ -39,7 +38,7 @@ def _validate_env(environment: dict[str, str]) -> None:
     forbidden = {"API_KEY", "TOKEN", "SECRET", "PASSWORD", "AUTHORIZATION", "HEADERS"}
     for key, value in environment.items():
         upper = key.upper()
-        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", upper):
+        if key != upper or not re.fullmatch(r"[A-Z][A-Z0-9_]*", upper):
             raise ValueError(f"invalid environment variable name: {key}")
         if any(part in upper for part in forbidden):
             raise ValueError("credentials must not be passed into the evolution container")
@@ -75,7 +74,7 @@ def run_docker_sandbox(
         raise RuntimeError("Docker CLI is not installed")
 
     evidence = Path(evidence_dir)
-    manifest, _files, evidence_hash = load_evidence_snapshot(
+    _manifest, _files, evidence_hash = load_evidence_snapshot(
         evidence,
         require_gold_excluded=True,
     )
@@ -85,13 +84,12 @@ def run_docker_sandbox(
     output = Path(output_dir)
     if output.exists() or output.is_symlink():
         raise ValueError("sandbox output directory must not already exist")
-    output.mkdir(parents=True)
-    output.chmod(0o777)
-
     if evidence.resolve() == output.resolve() or evidence.resolve().is_relative_to(output.resolve()):
         raise ValueError("evidence and output directories must be separate")
     if output.resolve().is_relative_to(evidence.resolve()):
         raise ValueError("output directory cannot be inside evidence")
+    output.mkdir(parents=True)
+    output.chmod(0o777)
 
     mounts = [
         f"type=bind,src={evidence.resolve()},dst=/evidence,readonly",
@@ -102,6 +100,8 @@ def run_docker_sandbox(
         socket_path = socket_dir / "endpoint.sock"
         if socket_dir.is_symlink() or not socket_dir.is_dir() or not socket_path.is_socket():
             raise ValueError("model relay mount must contain a Unix endpoint.sock")
+        if {item.name for item in socket_dir.iterdir()} != {"endpoint.sock"}:
+            raise ValueError("model relay mount directory may contain only endpoint.sock")
         mounts.append(f"type=bind,src={socket_dir.resolve()},dst=/run/model-api,readonly")
 
     env = dict(environment or {})
