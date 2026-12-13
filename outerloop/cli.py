@@ -16,7 +16,7 @@ def _read_rows(path: Path) -> list[dict]:
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read score rows from {path}") from exc
     if not isinstance(rows, list):
-        raise ValueError(f"score file must contain a JSON list: {path}")
+        raise TypeError(f"score file must contain a JSON list: {path}")
     return rows
 
 
