@@ -96,3 +96,34 @@ For iterative candidate generation, use `ContentRegistry.active_content()` to re
 ## Candidate registration and activation
 
 After a campaign completes, register its frozen experience package as an immutable, inactive version with `ContentRegistry.register_proposal()`. This validates the host-collected proposal receipt and asset hashes. Activation is a separate call requiring a passing release gate and an explicit human approval record. No generated candidate is activated automatically.
+
+
+## Slice-stratified evaluation
+
+Annotate each exported score row with a stable slice label, either as a top-level field or under Inspect sample `metadata`:
+
+```json
+{"item_id":"case-001","score":0.8,"metadata":{"slice":"reasoning","critical":true}}
+```
+
+Then compare each slice independently and enable slice-level release criteria:
+
+```bash
+outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json \
+  --slice-field slice --min-slice-mean-delta 0 \
+  --max-slice-regression-fraction 0.10
+```
+
+Both arms must contain identical non-empty slice sets and every item must have a label. The gate fails closed if a required slice report is missing or a slice violates the configured threshold.
+
+## Independent campaign replication
+
+For repeated offline or real-model campaigns, first produce one paired report per independent campaign, then aggregate the campaign-level effects:
+
+```bash
+outerloop replicate --reports campaign-01.json campaign-02.json campaign-03.json \
+  --output replication-report.json --min-campaigns 3 \
+  --safety-passed --approval-record "replication-review-123"
+```
+
+Replication statistics treat each campaign—not each item—as the independent unit. The report includes between-campaign dispersion, confidence interval, sign-flip significance, and the fraction of campaigns that regressed. The default gate requires at least three campaigns, no negative campaign, safety evidence, and human approval.
