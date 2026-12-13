@@ -98,7 +98,7 @@ def main() -> int:
             "rubric_sha256": result.rubric_sha256,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"rubric={result.rubric_id}@{result.rubric_version} score={result.normalized_total:.6f}")
         return 0
 
@@ -120,7 +120,7 @@ def main() -> int:
             "passed": all(item.supported for item in findings),
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"claims={len(findings)} evidence_passed={payload['passed']}")
         return 0 if payload["passed"] else 3
 
@@ -142,7 +142,7 @@ def main() -> int:
             "passed": all(item.calibrated for item in consensus),
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"judges={len(calibration)} criteria={len(consensus)} calibrated={payload['passed']}")
         return 0 if payload["passed"] else 3
 
@@ -161,7 +161,7 @@ def main() -> int:
             "trajectory_sha256": result.trajectory_sha256,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"steps={result.n_steps} policy_compliant={result.policy_compliant}")
         return 0 if result.policy_compliant else 3
 
