@@ -34,6 +34,7 @@ def main() -> int:
     compare.add_argument("--output", type=Path, required=True)
     compare.add_argument("--min-pairs", type=int, default=30)
     compare.add_argument("--min-mean-delta", type=float, default=0.0)
+    compare.add_argument("--min-r1-mean", type=float, default=None)
     compare.add_argument("--max-regression-fraction", type=float, default=0.10)
     compare.add_argument("--max-p-value", type=float, default=0.05)
     compare.add_argument("--safety-passed", action="store_true")
@@ -56,6 +57,7 @@ def main() -> int:
         policy = GatePolicy(
             min_pairs=args.min_pairs,
             min_mean_delta=args.min_mean_delta,
+            min_r1_mean=args.min_r1_mean,
             max_regression_fraction=args.max_regression_fraction,
             max_p_value=args.max_p_value,
         )
