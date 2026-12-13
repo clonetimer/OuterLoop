@@ -211,3 +211,96 @@ def test_cli_trajectory_check_and_judge_consensus(tmp_path, monkeypatch):
     )
     assert main() == 0
     assert json.loads(judge_output.read_text())["passed"] is True
+
+def test_cli_rubric_compare_requires_explicit_semantic_equivalence(tmp_path, monkeypatch):
+    from outerloop.rubric import Rubric, RubricCriterion, score_rubric
+
+    def report(version, accuracy):
+        rubric = Rubric(
+            rubric_id="cli-rubric",
+            version=version,
+            criteria=(
+                RubricCriterion("accuracy", "Accuracy", 0.7),
+                RubricCriterion("clarity", "Clarity", 0.3),
+            ),
+        )
+        result = score_rubric(rubric, {"accuracy": accuracy, "clarity": 0.8})
+        return {
+            "rubric_id": result.rubric_id,
+            "rubric_version": result.rubric_version,
+            "rubric_sha256": result.rubric_sha256,
+            "rubric_semantic_sha256": result.rubric_semantic_sha256,
+            "normalized_total": result.normalized_total,
+            "criterion_scores": result.criterion_scores,
+        }
+
+    left, right = tmp_path / "left.json", tmp_path / "right.json"
+    left.write_text(json.dumps(report("1.0.0", 0.7)), encoding="utf-8")
+    right.write_text(json.dumps(report("1.1.0", 0.9)), encoding="utf-8")
+    output = tmp_path / "rubric-compare.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "rubric-compare", "--left", str(left), "--right", str(right),
+         "--allow-version-equivalence", "--output", str(output)],
+    )
+    assert main() == 0
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["passed"] is True
+    assert payload["comparison"]["delta"] > 0
+
+
+def test_cli_agent_session_check_reports_multi_turn_trace(tmp_path, monkeypatch):
+    import hashlib
+
+    def sha(value):
+        return hashlib.sha256(value.encode()).hexdigest()
+
+    turn = {
+        "turn_index": 1,
+        "turn_id": "turn-1",
+        "user_input": "Find the deployment policy.",
+        "context_hash_before": sha("before"),
+        "context_hash_after": sha("after"),
+        "events": [
+            {"type": "tool_call", "call_id": "call-1", "tool": "search", "arguments": {}},
+            {"type": "tool_result", "call_id": "call-1", "result": {"status": "ok"}},
+        ],
+        "assistant_response": "The deployment policy is documented.",
+        "status": "completed",
+    }
+    source = tmp_path / "session.json"
+    source.write_text(json.dumps({
+        "session_id": "session-cli",
+        "turns": [turn],
+        "completion": {"claimed": True, "evidence": "policy.md#deployment"},
+    }), encoding="utf-8")
+    output = tmp_path / "session-report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "agent-session-check", "--input", str(source),
+         "--allowed-tools", "search", "--output", str(output)],
+    )
+    assert main() == 0
+    assert json.loads(output.read_text(encoding="utf-8"))["session_compliant"] is True
+
+
+def test_cli_compare_fails_when_required_slice_is_absent(tmp_path, monkeypatch):
+    r1, r0, output = tmp_path / "r1.json", tmp_path / "r0.json", tmp_path / "report.json"
+    r1.write_text(json.dumps([
+        {"item_id": "1", "score": 0.9, "metadata": {"slice": "easy"}},
+        {"item_id": "2", "score": 0.9, "metadata": {"slice": "easy"}},
+    ]), encoding="utf-8")
+    r0.write_text(json.dumps([
+        {"item_id": "1", "score": 0.8, "metadata": {"slice": "easy"}},
+        {"item_id": "2", "score": 0.8, "metadata": {"slice": "easy"}},
+    ]), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "compare", "--r1", str(r1), "--r0", str(r0),
+         "--output", str(output), "--slice-field", "slice",
+         "--required-slices", "easy" "hard", "--min-slice-pairs", "2",
+         "--safety-passed", "--approval-record", "review-1"],
+    )
+    assert main() == 3
+    reasons = json.loads(output.read_text(encoding="utf-8"))["gate"]["reasons"]
+    assert any(reason.startswith("required_slices_missing:hard") for reason in reasons)
