@@ -50,3 +50,22 @@ def test_gate_fails_closed():
     result = evaluate_gate(report, GatePolicy(min_pairs=1), safety_passed=True, human_approved=False)
     assert not result.passed
     assert "human_approval_missing" in result.reasons
+
+def test_windows_paths_are_rejected_on_posix():
+    from outerloop.identity import safe_relative
+
+    with pytest.raises(ValueError):
+        safe_relative(r"C:\\private\\secret.txt")
+    with pytest.raises(ValueError):
+        safe_relative(r"folder\\..\\secret.txt")
+
+
+def test_evidence_rejects_symlinked_parent(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "trace.txt").write_text("do not include", encoding="utf-8")
+    (source / "linked").symlink_to(outside, target_is_directory=True)
+    snapshot = EvidenceSnapshot(source, tmp_path / "evidence")
+    assert not snapshot.add_file(source / "linked" / "trace.txt", "trace.txt")
