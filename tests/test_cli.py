@@ -1,4 +1,5 @@
 import hashlib
+import hashlib
 import json
 
 import pytest
@@ -339,6 +340,72 @@ def test_cli_compare_blocks_noncompliant_agent_session_report(tmp_path, monkeypa
     assert "agent_session_not_compliant" in payload["gate"]["reasons"]
     assert payload["agent_session_compliant"] is False
     assert len(payload["agent_session_sha256"]) == 64
+
+
+def test_cli_judge_drift_and_task_outcome_check(tmp_path, monkeypatch):
+    anchors = tmp_path / "anchors.json"
+    anchors.write_text(json.dumps({
+        "gold_scores": {"a": 0.2, "b": 0.4, "c": 0.6},
+        "baseline_scores": {"a": 0.2, "b": 0.4, "c": 0.6},
+        "current_scores": {"a": 0.2, "b": 0.4, "c": 0.6},
+    }), encoding="utf-8")
+    drift_output = tmp_path / "drift.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "judge-drift", "--input", str(anchors), "--output", str(drift_output)],
+    )
+    assert main() == 0
+    assert json.loads(drift_output.read_text())["passed"] is True
+
+    artifact_dir = tmp_path / "artifacts"
+    artifact_dir.mkdir()
+    (artifact_dir / "result.bin").write_bytes(b"expected")
+    objectives = tmp_path / "objectives.json"
+    objectives.write_text(json.dumps({
+        "objectives": {"result.bin": hashlib.sha256(b"expected").hexdigest()}
+    }), encoding="utf-8")
+    outcome_output = tmp_path / "outcome.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "task-outcome-check", "--input", str(objectives),
+         "--artifacts-dir", str(artifact_dir), "--output", str(outcome_output)],
+    )
+    assert main() == 0
+    assert json.loads(outcome_output.read_text())["passed"] is True
+
+
+def test_cli_audit_manifest_create_verify_and_output_separation(tmp_path, monkeypatch):
+    artifacts = tmp_path / "audit-input"
+    artifacts.mkdir()
+    (artifacts / "report.json").write_text("{}", encoding="utf-8")
+    manifest_path = tmp_path / "manifest.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "audit-manifest", "--artifacts-dir", str(artifacts),
+         "--output", str(manifest_path)],
+    )
+    assert main() == 0
+    manifest = json.loads(manifest_path.read_text())["sha256"]
+
+    expected = tmp_path / "expected.json"
+    expected.write_text(json.dumps(manifest), encoding="utf-8")
+    verify_output = tmp_path / "verify.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "audit-manifest", "--artifacts-dir", str(artifacts),
+         "--expected", str(expected), "--output", str(verify_output)],
+    )
+    assert main() == 0
+    assert json.loads(verify_output.read_text())["passed"] is True
+
+    nested_output = artifacts / "manifest.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "audit-manifest", "--artifacts-dir", str(artifacts),
+         "--output", str(nested_output)],
+    )
+    with pytest.raises(ValueError, match="outside the inventoried"):
+        main()
 
 
 def test_cli_judge_drift_and_task_outcome_check(tmp_path, monkeypatch):
