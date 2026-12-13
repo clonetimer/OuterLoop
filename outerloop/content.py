@@ -4,13 +4,13 @@ import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass
-from enum import StrEnum
+from enum import Enum
 from pathlib import Path
 
 from .identity import safe_relative, tree_digest
 
 
-class AssetKind(StrEnum):
+class AssetKind(str, Enum):
     INSTRUCTIONS = "instructions"
     SKILL = "skill"
     KNOWLEDGE = "knowledge"
