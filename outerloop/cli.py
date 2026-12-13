@@ -121,6 +121,7 @@ def main() -> int:
             "rubric_version": result.rubric_version,
             "rubric_sha256": result.rubric_sha256,
             "rubric_semantic_sha256": result.rubric_semantic_sha256,
+            "rubric_semantics": result.rubric_semantics,
             "critical_failures": result.critical_failures,
             "passed": not result.critical_failures,
         }
