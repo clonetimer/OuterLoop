@@ -1,7 +1,6 @@
 """Verify declared task objectives against host-observed artifact bytes."""
 
 import hashlib
-import math
 from pathlib import PurePosixPath
 
 
