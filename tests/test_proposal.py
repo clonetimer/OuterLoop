@@ -89,3 +89,30 @@ def test_candidate_proposal_rejects_path_traversal(tmp_path):
             destination=tmp_path / "candidate",
             generator=lambda prompt: response,
         )
+
+
+def test_candidate_proposal_requires_root_instruction_asset(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("trace", encoding="utf-8")
+    evidence = EvidenceSnapshot(source, tmp_path / "evidence")
+    evidence.add_file(source / "trace.txt", "trace.txt", required=True)
+    evidence.freeze(source_run_id="run-1", task_revision="task-1", gold_excluded=True)
+    response = json.dumps({
+        "rationale": "Only a skill is not a complete experience package.",
+        "assets": [{
+            "asset_id": "skill-only",
+            "kind": "skill",
+            "path": "skills/preflight/SKILL.md",
+            "content": "Check all required inputs.",
+            "applicability": "Preflight tasks.",
+        }],
+    })
+    with pytest.raises(ValueError, match="exactly one root"):
+        propose_content(
+            proposal_id="proposal-no-root",
+            version="0.1.0",
+            evidence_dir=tmp_path / "evidence",
+            destination=tmp_path / "candidate",
+            generator=lambda prompt: response,
+        )
