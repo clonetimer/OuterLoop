@@ -32,17 +32,23 @@ def calibrate_judges(
     gold_scores: dict[str, float],
     *,
     tolerance: float = 0.1,
+    min_anchors: int = 3,
 ) -> dict[str, JudgeCalibration]:
     """Calibrate judge reliability on fixed anchors; weights are bounded and auditable."""
     if not 0 < tolerance <= 1:
         raise ValueError("tolerance must be in (0, 1]")
+    if min_anchors < 3:
+        raise ValueError("min_anchors must be at least 3")
     if not gold_scores:
         raise ValueError("gold anchor scores are required")
     result = {}
     for judge_id, values in sorted(anchor_scores.items()):
         common = sorted(set(values) & set(gold_scores))
-        if not common:
-            raise ValueError(f"judge has no matching gold anchors: {judge_id}")
+        if len(common) < min_anchors:
+            raise ValueError(
+                f"judge has insufficient matching gold anchors: {judge_id} "
+                f"({len(common)}<{min_anchors})"
+            )
         errors = [abs(float(values[key]) - float(gold_scores[key])) for key in common]
         if any(not math.isfinite(float(values[key])) for key in common):
             raise ValueError(f"judge score must be finite: {judge_id}")
