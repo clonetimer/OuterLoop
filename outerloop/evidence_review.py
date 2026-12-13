@@ -26,6 +26,8 @@ def verify_claim_evidence(
     Citation shape: {"source": "relative/path", "quote": "verbatim text"}.
     This is a deterministic provenance check, not semantic entailment or truth proof.
     """
+    if not isinstance(claims, list) or not claims:
+        raise ValueError("at least one claim is required; empty claim sets cannot pass")
     if not isinstance(evidence, dict) or not evidence:
         raise ValueError("a non-empty frozen evidence mapping is required")
     for source, text in evidence.items():
