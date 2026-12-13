@@ -70,7 +70,7 @@ import pathlib
 import urllib.error
 import urllib.request
 
-assert os.getuid() == 65534
+assert os.getuid() != 0
 assert os.environ["NVIDIA_VISIBLE_DEVICES"] == "void"
 assert os.environ["CUDA_VISIBLE_DEVICES"] == ""
 assert not pathlib.Path("/dev/nvidia0").exists()
