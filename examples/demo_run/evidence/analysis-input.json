@@ -1,0 +1,29 @@
+{
+  "summary": {
+    "n": 4,
+    "accuracy": 0.5,
+    "unique_ids": 4
+  },
+  "samples": [
+    {
+      "sample_id": "s1",
+      "response": "A",
+      "raw_score": 1
+    },
+    {
+      "sample_id": "s2",
+      "response": "B",
+      "raw_score": 0
+    },
+    {
+      "sample_id": "s3",
+      "response": "C",
+      "raw_score": 1
+    },
+    {
+      "sample_id": "s4",
+      "response": "D",
+      "raw_score": 0
+    }
+  ]
+}

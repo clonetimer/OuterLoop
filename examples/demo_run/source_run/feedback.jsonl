@@ -1,0 +1,4 @@
+{"sample_id": "s1", "status": "completed", "raw_score": 1, "response": "A", "final_accuracy": 0.5}
+{"sample_id": "s2", "status": "completed", "raw_score": 0, "response": "B", "final_accuracy": 0.5}
+{"sample_id": "s3", "status": "completed", "raw_score": 1, "response": "C", "final_accuracy": 0.5}
+{"sample_id": "s4", "status": "completed", "raw_score": 0, "response": "D", "final_accuracy": 0.5}

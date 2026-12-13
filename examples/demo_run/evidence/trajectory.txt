@@ -1,0 +1,5 @@
+Run trajectory (synthetic, demo only)
+Observed: samples with a repeated formatting prefix were extracted incorrectly.
+Observed: responses truncated at the token limit were scored as wrong.
+Hypothesis: checking the stop reason before extracting may help.
+Counter-observation: some correct answers also had prefix noise.

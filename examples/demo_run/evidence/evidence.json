@@ -1,0 +1,13 @@
+{
+  "audit": null,
+  "feedback": {
+    "source": "demo"
+  },
+  "files": {
+    "analysis-input.json": "49e3d0d903f30ad35e5c438ea35a98ceeee5b554c31c1d9e6ca72adc0dc7c852",
+    "trajectory.txt": "9f743a744013d60533ddd9ab4161bf0201338d0b045cbdd4f21a731b5df299ca"
+  },
+  "omitted": [
+    "audit\\report.json"
+  ]
+}

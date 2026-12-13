@@ -1,0 +1,5 @@
+arm,item_id,verdict,score
+with,s1,ok,1
+with,s2,ok,1
+with,s3,ok,1
+with,s4,bad,0

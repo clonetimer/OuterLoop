@@ -1,0 +1,27 @@
+schema_version = "1.4"
+artifacts = ["/app/output"]
+[task]
+name = "outer-loop/experience-evolution"
+version = "0.3.0"
+description = "Distill one research run into reusable guidance and skills."
+[agent]
+timeout_sec = 3600
+network_mode = "no-network"
+[environment]
+build_timeout_sec = 7200
+cpus = 4
+memory_mb = 16384
+storage_mb = 10240
+gpus = 0
+network_mode = "no-network"
+[[verifier.collect]]
+command = "python3 /opt/finish_research.py"
+timeout_sec = 200
+[[environment.mounts]]
+type = "bind"
+target = "/evidence"
+read_only = true
+[verifier]
+disable = true
+n_attempts = 1
+n_concurrent_trials = 1

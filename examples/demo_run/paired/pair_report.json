@@ -1,0 +1,33 @@
+{
+  "n_pairs": 4,
+  "mean_with": 0.75,
+  "mean_without": 0.5,
+  "delta": 0.25,
+  "per_item": [
+    {
+      "item_id": "s1",
+      "with": 1.0,
+      "without": 1.0,
+      "delta": 0.0
+    },
+    {
+      "item_id": "s2",
+      "with": 1.0,
+      "without": 0.0,
+      "delta": 1.0
+    },
+    {
+      "item_id": "s3",
+      "with": 1.0,
+      "without": 1.0,
+      "delta": 0.0
+    },
+    {
+      "item_id": "s4",
+      "with": 0.0,
+      "without": 0.0,
+      "delta": 0.0
+    }
+  ],
+  "verdict_text": "A single paired run is a point estimate, not evidence of stable improvement. Report all repetitions row by row; do not select the best one."
+}
