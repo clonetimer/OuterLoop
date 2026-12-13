@@ -21,10 +21,10 @@ Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer
 |---|---|---|
 | agent_runtime.py tree_digest | outerloop/identity.py | Adapted |
 | EvidenceSnapshot | outerloop/evidence.py | Adapted; stricter cross-platform path checks |
-| ExperienceSpec | — | Not migrated |
-| runtime.py task/job/freeze functions | — | Not migrated |
-| model_relay.py | — | Not migrated |
-| isolation.py | — | Not migrated; no runtime isolation claim |
+| ExperienceSpec | outerloop/experience.py | Adapted; includes structural validation and read-only freeze |
+| runtime.py task/job/freeze functions | — | Not migrated; Harbor-specific task/job layer needs an Inspect-native design |
+| model_relay.py | outerloop/model_relay.py | Pure request guards adapted; no live socket proxy is started |
+| isolation.py | outerloop/isolation.py | Contract checks adapted; no live Docker runtime probe |
 | finish_research.py | — | Not migrated |
 | demo campaign | — | Not migrated; intentionally campaign-specific |
 | verify_pair.py | outerloop/paired.py | Simplified normalized API |
@@ -40,3 +40,8 @@ Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer
 6. Migrate the original 17 prototype tests or document each intentionally replaced assertion.
 
 The repository currently contains a normalized first implementation of the core evidence/content/paired/gate APIs. It does not yet contain the full original prototype source tree. This ledger intentionally makes that boundary explicit.
+
+
+## Follow-up implementation
+
+The normalized package now also exposes the ExperienceSpec/freeze contract, model relay request guards, and isolation job contract checks. These are pure validation utilities. They do not start a proxy server, launch Docker, or claim process-level isolation.
