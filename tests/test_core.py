@@ -362,3 +362,77 @@ def test_slice_comparison_fails_closed_when_any_item_is_unlabelled():
             [{"item_id": "a", "score": 1.0}],
             [{"item_id": "a", "score": 0.0}],
         )
+
+
+def test_content_registry_records_and_verifies_parent_lineage(tmp_path):
+    import hashlib
+
+    from outerloop import AssetKind, ContentAsset, ContentRegistry
+
+    registry = ContentRegistry(tmp_path / "registry")
+
+    def register(version, text, parent=None):
+        source = tmp_path / f"source-{version}"
+        source.mkdir()
+        (source / "AGENTS.md").write_text(text, encoding="utf-8")
+        asset = ContentAsset(
+            asset_id=f"instructions-{version}",
+            kind=AssetKind.INSTRUCTIONS,
+            path="AGENTS.md",
+            version=version,
+            source="offline-test",
+            applicability="general",
+            sha256=hashlib.sha256(text.encode()).hexdigest(),
+        )
+        return registry.register(
+            source,
+            version=version,
+            assets=(asset,),
+            parent_version=parent,
+        )
+
+    register("1.0.0", "Parent version.")
+    child = register("2.0.0", "Child version.", parent="1.0.0")
+    manifest = json.loads((child / "content-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["parent_version"] == "1.0.0"
+    assert registry._verify_version("2.0.0")["parent_version"] == "1.0.0"
+    with pytest.raises(ValueError, match="unknown content version"):
+        register("3.0.0", "Orphan version.", parent="missing")
+    with pytest.raises(ValueError, match="own parent"):
+        register("4.0.0", "Self parent.", parent="4.0.0")
+
+
+def test_content_registry_detects_lineage_cycles(tmp_path):
+    import hashlib
+
+    from outerloop import AssetKind, ContentAsset, ContentRegistry
+
+    registry = ContentRegistry(tmp_path / "registry")
+    for version in ("1.0.0", "2.0.0"):
+        source = tmp_path / f"source-{version}"
+        source.mkdir()
+        payload = f"version {version}"
+        (source / "AGENTS.md").write_text(payload, encoding="utf-8")
+        asset = ContentAsset(
+            asset_id=f"instructions-{version}",
+            kind=AssetKind.INSTRUCTIONS,
+            path="AGENTS.md",
+            version=version,
+            source="offline-test",
+            applicability="general",
+            sha256=hashlib.sha256(payload.encode()).hexdigest(),
+        )
+        registry.register(
+            source,
+            version=version,
+            assets=(asset,),
+            parent_version="1.0.0" if version == "2.0.0" else None,
+        )
+
+    first_manifest = registry.versions / "1.0.0" / "content-manifest.json"
+    first_manifest.chmod(0o644)
+    payload = json.loads(first_manifest.read_text(encoding="utf-8"))
+    payload["parent_version"] = "2.0.0"
+    first_manifest.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="lineage contains a cycle"):
+        registry._verify_version("2.0.0")
