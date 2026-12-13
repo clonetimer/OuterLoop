@@ -102,7 +102,7 @@ class ContentRegistry:
         assets = []
         for raw in raw_assets:
             if not isinstance(raw, dict):
-                raise ValueError("proposal asset metadata must be an object")
+                raise TypeError("proposal asset metadata must be an object")
             try:
                 asset = ContentAsset(
                     asset_id=raw["asset_id"],
