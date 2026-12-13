@@ -65,3 +65,13 @@ def test_rubric_comparison_rejects_missing_provenance_or_changed_criterion_set()
     altered = dict(report, criterion_scores={"correctness": 0.8})
     with pytest.raises(ValueError, match="different criterion sets"):
         compare_score_reports(report, altered)
+
+
+def test_rubric_score_comparison_recomputes_embedded_semantic_fingerprint():
+    rubric = _rubric("1.0.0")
+    report = _score_report(rubric, {"correctness": 0.8, "clarity": 0.9})
+    tampered = dict(report)
+    tampered["rubric_semantics"] = dict(report["rubric_semantics"])
+    tampered["rubric_semantics"]["score_max"] = 2.0
+    with pytest.raises(ValueError, match="canonical rubric semantics"):
+        compare_score_reports(report, tampered)
