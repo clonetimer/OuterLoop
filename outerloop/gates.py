@@ -23,6 +23,7 @@ class GatePolicy:
     required_slices: tuple[str, ...] = ()
     require_agent_session: bool = False
     max_slice_adjusted_p_value: float | None = None
+    require_audit_manifest: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ def evaluate_gate(
     human_approved: bool = False,
     slice_reports: dict[str, PairedReport] | None = None,
     agent_session_passed: bool | None = None,
+    audit_manifest_passed: bool | None = None,
 ) -> GateResult:
     reasons: list[str] = []
     if policy.min_pairs < 1 or policy.min_slice_pairs < 1:
@@ -152,6 +154,12 @@ def evaluate_gate(
                 )
     elif policy.max_slice_adjusted_p_value is not None:
         reasons.append("slice_reports_missing_for_adjusted_significance")
+    if policy.require_audit_manifest and audit_manifest_passed is not True:
+        reasons.append(
+            "audit_manifest_missing"
+            if audit_manifest_passed is None
+            else "audit_manifest_not_verified"
+        )
     if policy.require_agent_session and agent_session_passed is not True:
         reasons.append(
             "agent_session_report_missing"
