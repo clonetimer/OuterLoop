@@ -88,6 +88,6 @@ outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json \
   --safety-passed --approval-record "review-ticket-123"
 ```
 
-The gate still checks minimum pairs, mean delta, paired bootstrap lower confidence bound, regression fraction, critical regressions, and paired sign-flip permutation significance. The CLI writes the report and exits with code 3 when the gate does not pass.
+The gate checks minimum pairs, optional absolute R1 quality threshold (`--min-r1-mean`), mean delta, paired bootstrap lower confidence bound, regression fraction, critical-task regressions (from Inspect sample metadata `critical: true`), and paired sign-flip permutation significance. The CLI writes the report and exits with code 3 when the gate does not pass.
 
 For iterative candidate generation, use `ContentRegistry.active_content()` to retrieve only hash-verified assets from the currently approved version and pass that mapping as `current_content` to `propose_content()`. Candidate generation does not activate the new version.
