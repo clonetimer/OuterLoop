@@ -9,6 +9,7 @@ from .paired import PairedReport, bootstrap_mean_delta_ci, paired_permutation_p_
 class GatePolicy:
     min_pairs: int = 30
     min_mean_delta: float = 0.0
+    min_r1_mean: float | None = None
     max_regression_fraction: float = 0.10
     require_zero_critical_regressions: bool = True
     min_ci_lower: float | None = 0.0
@@ -40,6 +41,8 @@ def evaluate_gate(
         reasons.append(f"insufficient_pairs:{report.n_pairs}<{policy.min_pairs}")
     if report.mean_delta < policy.min_mean_delta:
         reasons.append(f"mean_delta_below_threshold:{report.mean_delta:.6f}")
+    if policy.min_r1_mean is not None and report.mean_with < policy.min_r1_mean:
+        reasons.append(f"r1_absolute_score_below_threshold:{report.mean_with:.6f}<{policy.min_r1_mean:.6f}")
     if policy.min_ci_lower is not None:
         if report.n_pairs < 2:
             reasons.append("insufficient_pairs_for_confidence_interval")
