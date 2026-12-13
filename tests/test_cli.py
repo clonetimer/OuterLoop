@@ -122,13 +122,17 @@ def test_cli_rubric_score_and_evidence_check_are_offline(tmp_path, monkeypatch):
     scores_path = tmp_path / "scores.json"
     scores_path.write_text(json.dumps({"accuracy": 0.9, "evidence": 0.8}), encoding="utf-8")
     score_output = tmp_path / "score-report.json"
+    evidence_report = tmp_path / "evidence-report.json"
+    evidence_report.write_text(json.dumps({"passed": True}), encoding="utf-8")
     monkeypatch.setattr(
         "sys.argv",
         ["outerloop", "rubric-score", "--rubric", str(rubric_path),
-         "--scores", str(scores_path), "--output", str(score_output)],
+         "--scores", str(scores_path), "--output", str(score_output),
+         "--evidence-report", str(evidence_report)],
     )
     assert main() == 0
     assert json.loads(score_output.read_text())["normalized_total"] == pytest.approx(0.86)
+    assert json.loads(score_output.read_text())["passed"] is True
 
     evidence_input = tmp_path / "evidence-input.json"
     evidence_input.write_text(json.dumps({
