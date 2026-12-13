@@ -14,6 +14,7 @@ from .model_relay import (
     validate_request,
 )
 from .paired import PairedReport, bootstrap_mean_delta_ci, compare_rows
+from .proposal import CandidateProposal, propose_content
 from .registry import ContentRegistry
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "ContentAsset",
     "ContentManifest",
     "ContentRegistry",
+    "CandidateProposal",
     "EvidenceSnapshot",
     "ExperienceSpec",
     "GatePolicy",
@@ -35,6 +37,7 @@ __all__ = [
     "forward_headers",
     "freeze_experience",
     "gateway_target",
+    "propose_content",
     "require_isolation",
     "run_paired_inspect",
     "validate_request",
