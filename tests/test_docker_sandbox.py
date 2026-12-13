@@ -5,6 +5,7 @@ from outerloop.docker_sandbox import _validate_env, _validate_image, run_docker_
 
 def test_docker_sandbox_requires_digest_pinned_image():
     _validate_image("busybox@sha256:" + "a" * 64)
+    _validate_image("sha256:" + "b" * 64)
     with pytest.raises(ValueError, match="immutable sha256 digest"):
         _validate_image("busybox:latest")
 
