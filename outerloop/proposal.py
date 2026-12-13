@@ -29,6 +29,7 @@ class CandidateProposal:
     output_sha256: str
     assets: tuple[ContentAsset, ...]
     rationale: str
+    parent_version: str | None = None
 
 
 def _load_evidence(root: str | Path) -> tuple[dict, dict[str, str]]:
@@ -82,12 +83,19 @@ def propose_content(
     destination: str | Path,
     generator: Callable[[str], str],
     current_content: dict[str, str] | None = None,
+    parent_version: str | None = None,
 ) -> CandidateProposal:
     """Generate and validate a candidate package; never activates or publishes it."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,63}", proposal_id):
         raise ValueError("invalid proposal_id")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", version):
         raise ValueError("invalid candidate version")
+    if parent_version is not None and (
+        not isinstance(parent_version, str)
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", parent_version)
+        or parent_version == version
+    ):
+        raise ValueError("invalid candidate parent_version")
     target = Path(destination)
     if target.exists():
         raise ValueError("candidate destination already exists")
@@ -182,6 +190,7 @@ def propose_content(
             "schema_version": 1,
             "proposal_id": proposal_id,
             "version": version,
+            "parent_version": parent_version,
             "source_run_id": manifest.get("source_run_id"),
             "task_revision": manifest.get("task_revision"),
             "evidence_files": sorted(evidence),
@@ -208,6 +217,7 @@ def propose_content(
         output_sha256=receipt["output_sha256"],
         assets=tuple(asset for asset, _ in parsed),
         rationale=rationale,
+        parent_version=parent_version,
     )
 
 
