@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .content import ContentAsset, ContentManifest
+from .identity import safe_relative
+
+
+class ContentRegistry:
+    """Append-only version store with an explicitly approved active pointer."""
+
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+        if self.root.is_symlink():
+            raise ValueError("registry root cannot be a symlink")
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.versions = self.root / "versions"
+        self.versions.mkdir(exist_ok=True)
+        self.active_file = self.root / "active.json"
+        self.history_file = self.root / "activation-history.jsonl"
+
+    @staticmethod
+    def _version(value: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value):
+            raise ValueError("invalid content version")
+        return value
+
+    @staticmethod
+    def _tree_digest_without_manifest(root: Path) -> str:
+        digest = hashlib.sha256()
+        for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
+            if path.is_symlink():
+                raise ValueError(f"version contains symlink: {path}")
+            if not path.is_file() or path.name == "content-manifest.json":
+                continue
+            rel = path.relative_to(root).as_posix().encode()
+            data = path.read_bytes()
+            digest.update(len(rel).to_bytes(8, "big"))
+            digest.update(rel)
+            digest.update(len(data).to_bytes(8, "big"))
+            digest.update(data)
+        return digest.hexdigest()
+
+    def register(
+        self,
+        source: str | Path,
+        *,
+        version: str,
+        assets: tuple[ContentAsset, ...],
+    ) -> Path:
+        version = self._version(version)
+        source_path = Path(source)
+        target = self.versions / version
+        if source_path.is_symlink() or not source_path.is_dir():
+            raise ValueError("source must be a real directory")
+        if target.exists():
+            raise ValueError(f"version is immutable and already exists: {version}")
+        for path in source_path.rglob("*"):
+            if path.is_symlink():
+                raise ValueError(f"source contains symlink: {path}")
+            if path.is_file():
+                try:
+                    path.read_text(encoding="utf-8")
+                except UnicodeError as exc:
+                    raise ValueError(f"content assets must be UTF-8 text: {path}") from exc
+
+        shutil.copytree(source_path, target)
+        try:
+            ContentManifest(version, assets).write(target)
+            for path in target.rglob("*"):
+                if path.is_file():
+                    path.chmod(0o444)
+            target.chmod(0o555)
+        except Exception:
+            shutil.rmtree(target, ignore_errors=True)
+            raise
+        return target
+
+    def _verify_version(self, version: str) -> dict:
+        path = self.versions / self._version(version)
+        if path.is_symlink() or not path.is_dir():
+            raise ValueError(f"unknown content version: {version}")
+        manifest_path = path / "content-manifest.json"
+        if manifest_path.is_symlink() or not manifest_path.is_file():
+            raise ValueError("content manifest missing")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("version") != version:
+            raise ValueError("manifest version mismatch")
+        for asset in manifest.get("assets", []):
+            rel = safe_relative(asset["path"])
+            asset_path = path / rel
+            if asset_path.is_symlink() or not asset_path.is_file():
+                raise ValueError(f"asset missing or unsafe: {rel}")
+            actual = hashlib.sha256(asset_path.read_bytes()).hexdigest()
+            if actual != asset.get("sha256"):
+                raise ValueError(f"asset integrity failure: {rel}")
+        actual_tree = self._tree_digest_without_manifest(path)
+        if actual_tree != manifest.get("tree_sha256"):
+            raise ValueError("content tree integrity failure")
+        return manifest
+
+    @property
+    def active_version(self) -> str | None:
+        if not self.active_file.exists():
+            return None
+        return json.loads(self.active_file.read_text(encoding="utf-8"))["version"]
+
+    def activate(self, version: str, *, approval: str, gate_passed: bool, action: str = "activate") -> dict:
+        version = self._version(version)
+        if not gate_passed:
+            raise PermissionError("release gate did not pass")
+        if not approval.strip():
+            raise PermissionError("explicit approval record is required")
+        manifest = self._verify_version(version)
+        record = {
+            "version": version,
+            "tree_sha256": manifest["tree_sha256"],
+            "approval": approval,
+            "action": action,
+            "activated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        fd, temp_name = tempfile.mkstemp(prefix="active-", suffix=".json", dir=self.root)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, sort_keys=True, indent=2) + "\\n")
+            os.replace(temp_name, self.active_file)
+        finally:
+            if os.path.exists(temp_name):
+                os.unlink(temp_name)
+        with self.history_file.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, sort_keys=True) + "\\n")
+        return record
+
+    def rollback(self, version: str, *, approval: str, gate_passed: bool) -> dict:
+        return self.activate(version, approval=approval, gate_passed=gate_passed, action="rollback")
