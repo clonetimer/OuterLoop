@@ -6,11 +6,14 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from .audit_bundle import audit_manifest, holm_adjust
 from .evidence_review import evidence_manifest, verify_claim_evidence
+from .judge_drift import judge_drift
+from .task_outcome import verify_task_outcome
 from .gates import GatePolicy, evaluate_gate
 from .inspect_ai import read_inspect_samples
 from .judges import aggregate_judges, calibrate_judges
-from .paired import compare_rows, compare_slices
+from .paired import compare_rows, compare_slices, paired_permutation_p_value
 from .replication import analyze_replicates, evaluate_replication_gate
 from .rubric import Rubric, score_rubric
 from .trajectory import evaluate_trajectory
@@ -97,6 +100,22 @@ def main() -> int:
     rubric_compare.add_argument("--right", type=Path, required=True)
     rubric_compare.add_argument("--allow-version-equivalence", action="store_true")
     rubric_compare.add_argument("--output", type=Path, required=True)
+
+    judge_drift_check = commands.add_parser("judge-drift", help="check judge calibration drift on fixed gold anchors")
+    judge_drift_check.add_argument("--input", type=Path, required=True)
+    judge_drift_check.add_argument("--output", type=Path, required=True)
+    judge_drift_check.add_argument("--max-bias-shift", type=float, default=0.1)
+    judge_drift_check.add_argument("--max-mae-increase", type=float, default=0.05)
+
+    task_outcome_check = commands.add_parser("task-outcome-check", help="verify task artifacts against trusted objective hashes")
+    task_outcome_check.add_argument("--input", type=Path, required=True)
+    task_outcome_check.add_argument("--artifacts-dir", type=Path, required=True)
+    task_outcome_check.add_argument("--output", type=Path, required=True)
+
+    audit_create = commands.add_parser("audit-manifest", help="create or verify a content-addressed audit inventory")
+    audit_create.add_argument("--artifacts-dir", type=Path, required=True)
+    audit_create.add_argument("--expected", type=Path, default=None)
+    audit_create.add_argument("--output", type=Path, required=True)
 
     agent_session_check = commands.add_parser(
         "agent-session-check",
@@ -223,6 +242,50 @@ def main() -> int:
         print(f"turns={result.n_turns} session_compliant={result.session_compliant}")
         return 0 if result.session_compliant else 3
 
+    if args.command == "judge-drift":
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        result = judge_drift(
+            source["gold_scores"], source["baseline_scores"], source["current_scores"],
+            max_bias_shift=args.max_bias_shift, max_mae_increase=args.max_mae_increase,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        print(f"judge_drift_passed={result['passed']}")
+        return 0 if result["passed"] else 3
+
+    if args.command == "task-outcome-check":
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        artifact_bytes = {}
+        for objective_id in source["objectives"]:
+            path = args.artifacts_dir / objective_id
+            if path.is_symlink() or not path.is_file():
+                continue
+            artifact_bytes[objective_id] = path.read_bytes()
+        result = verify_task_outcome(source["objectives"], artifact_bytes)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        print(f"task_outcome_passed={result['passed']}")
+        return 0 if result["passed"] else 3
+
+    if args.command == "audit-manifest":
+        artifacts = {}
+        for path in sorted(args.artifacts_dir.rglob("*")):
+            if path.is_symlink():
+                raise ValueError(f"symlink is not allowed in audit bundle: {path}")
+            if path.is_file():
+                artifacts[path.relative_to(args.artifacts_dir).as_posix()] = path.read_bytes()
+        manifest = audit_manifest(artifacts)
+        if args.expected is not None:
+            expected = json.loads(args.expected.read_text(encoding="utf-8"))
+            passed = expected == manifest
+        else:
+            passed = True
+        payload = {"sha256": manifest, "passed": passed}
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        print(f"audit_manifest_passed={passed}")
+        return 0 if passed else 3
+
     if args.command == "trajectory-check":
         source = json.loads(args.input.read_text(encoding="utf-8"))
         result = evaluate_trajectory(source, allowed_tools=set(args.allowed_tools))
@@ -346,6 +409,12 @@ def main() -> int:
             "slice_reports": (
                 {label: asdict(value) for label, value in slice_reports.items()}
                 if slice_reports is not None else None
+            ),
+            "slice_p_values_holm_adjusted": (
+                holm_adjust({
+                    label: paired_permutation_p_value(value)
+                    for label, value in slice_reports.items()
+                }) if slice_reports is not None else None
             ),
             "gate": asdict(gate),
             "safety_evidence_supplied": args.safety_passed,
