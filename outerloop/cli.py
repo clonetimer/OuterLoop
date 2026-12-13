@@ -5,7 +5,11 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from .evidence_review import evidence_manifest, verify_claim_evidence
 from .gates import GatePolicy, evaluate_gate
+from .judges import aggregate_judges, calibrate_judges
+from .rubric import Rubric, score_rubric
+from .trajectory import evaluate_trajectory
 from .inspect_ai import read_inspect_samples
 from .paired import compare_rows, compare_slices
 from .replication import analyze_replicates, evaluate_replication_gate
@@ -59,7 +63,107 @@ def main() -> int:
     replicate.add_argument("--safety-passed", action="store_true")
     replicate.add_argument("--approval-record", default="")
 
+    rubric_score = commands.add_parser("rubric-score", help="score criteria using a versioned rubric")
+    rubric_score.add_argument("--rubric", type=Path, required=True)
+    rubric_score.add_argument("--scores", type=Path, required=True)
+    rubric_score.add_argument("--output", type=Path, required=True)
+
+    evidence_check = commands.add_parser("evidence-check", help="verify claim citations against frozen evidence")
+    evidence_check.add_argument("--input", type=Path, required=True)
+    evidence_check.add_argument("--output", type=Path, required=True)
+
+    judge_consensus = commands.add_parser("judge-consensus", help="calibrate judges and aggregate criterion ratings")
+    judge_consensus.add_argument("--input", type=Path, required=True)
+    judge_consensus.add_argument("--output", type=Path, required=True)
+    judge_consensus.add_argument("--tolerance", type=float, default=0.1)
+    judge_consensus.add_argument("--max-spread", type=float, default=0.25)
+
+    trajectory_check = commands.add_parser("trajectory-check", help="audit an agent tool-call trajectory")
+    trajectory_check.add_argument("--input", type=Path, required=True)
+    trajectory_check.add_argument("--allowed-tools", nargs="+", required=True)
+    trajectory_check.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
+
+    if args.command == "rubric-score":
+        rubric = Rubric.read(str(args.rubric))
+        scores = json.loads(args.scores.read_text(encoding="utf-8"))
+        result = score_rubric(rubric, scores)
+        payload = {
+            "total": result.total,
+            "normalized_total": result.normalized_total,
+            "criterion_scores": result.criterion_scores,
+            "rubric_id": result.rubric_id,
+            "rubric_version": result.rubric_version,
+            "rubric_sha256": result.rubric_sha256,
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"rubric={result.rubric_id}@{result.rubric_version} score={result.normalized_total:.6f}")
+        return 0
+
+    if args.command == "evidence-check":
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        findings = verify_claim_evidence(source["claims"], source["evidence"])
+        payload = {
+            "evidence_sha256": evidence_manifest(source["evidence"]),
+            "findings": [
+                {
+                    "claim_id": item.claim_id,
+                    "supported": item.supported,
+                    "citations_checked": item.citations_checked,
+                    "valid_citations": item.valid_citations,
+                    "reasons": item.reasons,
+                }
+                for item in findings
+            ],
+            "passed": all(item.supported for item in findings),
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"claims={len(findings)} evidence_passed={payload['passed']}")
+        return 0 if payload["passed"] else 3
+
+    if args.command == "judge-consensus":
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        calibration = calibrate_judges(
+            source["anchor_scores"],
+            source["gold_scores"],
+            tolerance=args.tolerance,
+        )
+        consensus = aggregate_judges(
+            source["ratings"],
+            calibration,
+            max_spread=args.max_spread,
+        )
+        payload = {
+            "calibration": {key: vars(value) for key, value in calibration.items()},
+            "consensus": [vars(value) for value in consensus],
+            "passed": all(item.calibrated for item in consensus),
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"judges={len(calibration)} criteria={len(consensus)} calibrated={payload['passed']}")
+        return 0 if payload["passed"] else 3
+
+    if args.command == "trajectory-check":
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        result = evaluate_trajectory(source, allowed_tools=set(args.allowed_tools))
+        payload = {
+            "task_id": result.task_id,
+            "n_steps": result.n_steps,
+            "tool_policy_violations": result.tool_policy_violations,
+            "duplicate_call_ids": result.duplicate_call_ids,
+            "missing_results": result.missing_results,
+            "completion_claimed": result.completion_claimed,
+            "completion_evidence_present": result.completion_evidence_present,
+            "policy_compliant": result.policy_compliant,
+            "trajectory_sha256": result.trajectory_sha256,
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"steps={result.n_steps} policy_compliant={result.policy_compliant}")
+        return 0 if result.policy_compliant else 3
 
     if args.command == "inspect-log":
         rows = read_inspect_samples(args.log_path)
