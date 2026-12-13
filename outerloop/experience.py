@@ -87,7 +87,9 @@ def freeze_experience(source: str | Path, destination: str | Path) -> dict:
     frozen = ExperienceSpec(destination_path, digest)
     frozen.verify()
     for path in sorted(destination_path.rglob("*"), key=lambda item: item.as_posix()):
-        if path.is_file():
+        if path.is_dir():
+            path.chmod(0o555)
+        elif path.is_file():
             mode = 0o555 if path.stat().st_mode & 0o111 else 0o444
             path.chmod(mode)
     destination_path.chmod(0o555)
