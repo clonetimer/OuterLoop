@@ -97,9 +97,28 @@ def test_content_registry_requires_gate_and_approval_and_can_rollback(tmp_path):
         registry.activate("1.0.0", approval="", gate_passed=True)
     registry.activate("1.0.0", approval="review-1", gate_passed=True)
     assert registry.active_version == "1.0.0"
+
+    second_source = tmp_path / "candidate-v2"
+    second_source.mkdir()
+    second_payload = "Follow the revised reviewed procedure."
+    (second_source / "instructions.md").write_text(second_payload, encoding="utf-8")
+    second_asset = ContentAsset(
+        asset_id="base-instructions",
+        kind=AssetKind.INSTRUCTIONS,
+        path="instructions.md",
+        version="2.0.0",
+        source="reviewed-source-v2",
+        applicability="general-content",
+        sha256=hashlib.sha256(second_payload.encode()).hexdigest(),
+    )
+    registry.register(second_source, version="2.0.0", assets=(second_asset,))
+    registry.activate("2.0.0", approval="review-2", gate_passed=True)
+    assert registry.active_version == "2.0.0"
+
     registry.rollback("1.0.0", approval="rollback-review", gate_passed=True)
+    assert registry.active_version == "1.0.0"
     history = (tmp_path / "registry/activation-history.jsonl").read_text().splitlines()
-    assert len(history) == 2
+    assert len(history) == 3
     assert json.loads(history[-1])["action"] == "rollback"
 
 
