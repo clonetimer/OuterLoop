@@ -19,7 +19,7 @@ def main() -> int:
         rows = read_inspect_samples(args.log_path)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
-            json.dumps(rows, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(rows, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         print(f"exported {len(rows)} original Inspect sample scores to {args.output}")
