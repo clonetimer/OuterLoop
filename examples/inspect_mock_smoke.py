@@ -31,7 +31,7 @@ def main() -> None:
         if len(candidates) != 1:
             raise RuntimeError(f"expected one Inspect log, found {len(candidates)}")
         rows = read_inspect_samples(candidates[0])
-        if len(rows) != 1 or rows[0]["item_id"] != "smoke-001" or rows[0]["score"] != 1.0:
+        if len(rows) != 1 or rows[0]["item_id"] != "smoke-001" or rows[0]["score"] != 1.0 or rows[0]["raw_score"] != "C":
             raise RuntimeError(f"unexpected Inspect sample export: {rows!r}")
         print("Inspect mock evaluation and OuterLoop log ingestion PASS")
 
