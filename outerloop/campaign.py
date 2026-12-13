@@ -229,12 +229,16 @@ def run_campaign(
         state.notes.append("experience copied, re-verified, and sealed read-only")
         _write_state(state_file, state)
 
+        if tree_digest(frozen_dir) != state.frozen["tree_sha256"]:
+            raise ValueError("frozen experience changed before R1 execution")
         r1_session = new_session("R1")
         if r1_session == r0_session:
             raise AssertionError("R1 must not reuse the R0 session identity")
         r1_dir = base / "R1"
         r1_dir.mkdir()
         r1_data = r1_runner(r1_session, frozen_dir, r1_dir)
+        if tree_digest(frozen_dir) != state.frozen["tree_sha256"]:
+            raise ValueError("R1 modified the frozen experience package")
         state.r1 = RunResult(
             name="R1",
             session_id=r1_session,
