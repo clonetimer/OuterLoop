@@ -1,0 +1,20 @@
+# Campaign orchestration
+
+run_campaign() ports the one-shot campaign state machine. The callback boundary keeps task-specific evidence selection and model execution outside the shared core.
+
+## Required callback contracts
+
+- r0_runner(session_id, output_dir) returns an object with items (per-item rows containing item_id and score) and optional log_path.
+- evidence_builder(source_run, evidence_dir, r0_result) creates a frozen EvidenceSnapshot. It must call freeze(..., gold_excluded=true); the orchestrator re-opens the snapshot, verifies every file hash and allow-list entry, and records the tree digest.
+- researcher(evidence_dir, experience_dir) writes the candidate package to experience_dir and writes collection.json in its parent directory. The receipt must set completed=true and experience_tree_sha256 to the exact tree digest.
+- r1_runner(session_id, frozen_experience_dir, output_dir) executes the same task/scorer configuration in a fresh session. It receives only the frozen experience directory, not the R0 workspace or source checkpoint.
+
+## State transitions
+
+created -> r0_complete -> evidence_frozen -> collection_complete -> experience_frozen -> r1_complete -> paired_verified
+
+A missing or incomplete collection receipt blocks freezing and R1. Any exception records a failed state and stops the campaign. The campaign root is single-use; run_campaign refuses to reuse an existing root, so interrupted or failed campaigns do not silently receive another evolution budget.
+
+R0 and R1 results are compared by exact item_id pairing. The campaign never re-scores, chooses a better retry, or omits an item. Raw Inspect logs remain in their arm directories; campaign-state.json stores run identity and counts rather than full model responses.
+
+The collection receipt is deliberately outside the experience package. This resolves a structural inconsistency in the supplied prototype: its demo placed the receipt in the package root, while ExperienceSpec requires exactly one root instruction file and rejects other root files.
