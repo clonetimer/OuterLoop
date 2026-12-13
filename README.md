@@ -29,7 +29,25 @@ The first supported evaluation harness is [Inspect AI](https://inspect.aisi.org.
 
 ## Development status
 
-This repository is being bootstrapped from the supplied `outer_loop_evolve.zip` prototype. The implementation is being staged through:
+The initial public package API is implemented under outerloop/. Its evidence snapshot, typed content assets, paired comparison, fail-closed release gate, and optional Inspect AI log adapter are based on the supplied outer_loop_evolve.zip prototype's evidence-first and R0/R1 invariants. The prototype's original campaign implementation is being preserved as a reference for subsequent migration; the normalized API is not a claim that every prototype runtime feature has been migrated.
+
+Install the development package:
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+Install the optional Inspect integration:
+
+```bash
+pip install -e ".[inspect]"
+outerloop inspect-log path/to/run.eval --output samples.json
+```
+
+The Inspect adapter reads scores from Inspect's public Log File API. It does not parse .eval bytes or silently normalize task-specific score values.
+
+The implementation is being staged through:
 
 - **P0 — Engineering foundation:** package structure, reproducible install, tests, CI, security baseline.
 - **P1 — Harness integration:** real Inspect AI tasks, log ingestion, model-backed R0/R1 runs.
