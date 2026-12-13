@@ -112,6 +112,24 @@ class ContentRegistry:
             return None
         return json.loads(self.active_file.read_text(encoding="utf-8"))["version"]
 
+
+    def active_content(self) -> dict[str, str]:
+        """Read verified active text assets for use as proposal context."""
+        version = self.active_version
+        if version is None:
+            return {}
+        manifest = self._verify_version(version)
+        root = self.versions / version
+        content: dict[str, str] = {}
+        for asset in manifest.get("assets", []):
+            relative = safe_relative(asset["path"])
+            path = root / relative
+            try:
+                content[relative.as_posix()] = path.read_text(encoding="utf-8")
+            except UnicodeError as exc:
+                raise ValueError(f"active asset is not UTF-8 text: {relative}") from exc
+        return content
+
     def activate(self, version: str, *, approval: str, gate_passed: bool, action: str = "activate") -> dict:
         version = self._version(version)
         if not gate_passed:
