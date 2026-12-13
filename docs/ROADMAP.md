@@ -81,3 +81,15 @@ Latest full CI evidence is linked from the repository Actions tab. Do not interp
 - P2: `outerloop/trajectory.py` adds tool-trace policy auditing without executing tools.
 - P3: CLI subcommands `rubric-score`, `evidence-check`, `judge-consensus`, and `trajectory-check` write machine-readable reports and return exit code 3 on rejection. Documentation defines what these deterministic checks do and do not prove.
 - No provider credentials are needed. Offline CI validates implementation contracts only; semantic entailment, real judge reliability, and real-model quality remain unverified until appropriate human-reviewed or provider-backed evaluation is available.
+
+
+## P1–P3 continuation increment (2026-12-13)
+
+This increment strengthens offline evaluation governance without changing the real-model exit criteria above.
+
+- **P1 — Historical score comparability:** score results now include a semantic rubric fingerprint in addition to the full versioned rubric hash. The rubric compatibility API classifies identical, version-label-only, and semantically changed rubrics. Historical score comparison is opt-in across version hashes and only allowed when semantic fingerprints and criterion sets match. No automatic score rebasing or criterion mapping is performed.
+- **P2 — Multi-turn Agent session audit:** `outerloop/agent_session.py` verifies ordered turns, stable turn IDs/indexes, context hash continuity, previous-turn hash chaining, tool call/result pairing, tool allow-lists, credential-like argument keys, recovery records for tool errors, terminal state, and completion evidence. It inspects traces without executing tools and does not claim semantic task success.
+- **P3 — Stronger slice governance:** release policy can declare required slice labels and a minimum paired sample count per slice. Missing required slices and underpowered slices block promotion even when aggregate performance is positive.
+- **CLI:** `rubric-compare` and `agent-session-check` expose the new audits. `compare` accepts `--required-slices` and `--min-slice-pairs`.
+- **Offline verification:** deterministic tests cover rubric version-only versus semantic changes, multi-turn context and turn-chain tampering, tool error recovery, required slice presence, and slice sample-size minima.
+- **Remaining boundary:** real-provider R0/R1 and repeated real-model campaigns are still required for the original P1/P3 empirical exit criteria. Offline CI does not certify model quality or semantic task success.
