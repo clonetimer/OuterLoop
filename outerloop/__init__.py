@@ -1,5 +1,3 @@
-"""OuterLoop: evidence-first external content evolution."""
-
 from .campaign import (
     CampaignState,
     RunResult,
@@ -13,6 +11,7 @@ from .docker_sandbox import SandboxResult, run_docker_sandbox
 from .evidence import EvidenceSnapshot, load_evidence_snapshot
 from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
+from .inspect_ai import read_inspect_samples, with_external_instructions
 from .inspect_campaign import run_paired_inspect
 from .isolation import check_isolation, require_isolation
 from .model_relay import (
@@ -56,12 +55,13 @@ __all__ = [
     "make_inspect_generator",
     "new_session",
     "propose_content",
+    "read_inspect_samples",
     "require_collection",
     "require_isolation",
     "run_campaign",
     "run_docker_sandbox",
-    "write_collection_receipt",
     "run_paired_inspect",
     "validate_request",
+    "with_external_instructions",
+    "write_collection_receipt",
 ]
-__version__ = "0.1.0.dev1"
