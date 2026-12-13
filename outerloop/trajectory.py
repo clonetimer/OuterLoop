@@ -1,5 +1,6 @@
 """Deterministic evaluation of agent tool-call trajectories."""
 
+# ruff: noqa: I001
 import dataclasses
 import hashlib
 import json
