@@ -79,11 +79,11 @@ def test_content_registry_requires_gate_and_approval_and_can_rollback(tmp_path):
     source = tmp_path / "candidate"
     source.mkdir()
     payload = "Follow the reviewed procedure."
-    (source / "instructions.md").write_text(payload, encoding="utf-8")
+    (source / "AGENTS.md").write_text(payload, encoding="utf-8")
     asset = ContentAsset(
         asset_id="base-instructions",
         kind=AssetKind.INSTRUCTIONS,
-        path="instructions.md",
+        path="AGENTS.md",
         version="1.0.0",
         source="reviewed-source",
         applicability="general-content",
@@ -101,11 +101,11 @@ def test_content_registry_requires_gate_and_approval_and_can_rollback(tmp_path):
     second_source = tmp_path / "candidate-v2"
     second_source.mkdir()
     second_payload = "Follow the revised reviewed procedure."
-    (second_source / "instructions.md").write_text(second_payload, encoding="utf-8")
+    (second_source / "AGENTS.md").write_text(second_payload, encoding="utf-8")
     second_asset = ContentAsset(
         asset_id="base-instructions",
         kind=AssetKind.INSTRUCTIONS,
-        path="instructions.md",
+        path="AGENTS.md",
         version="2.0.0",
         source="reviewed-source-v2",
         applicability="general-content",
@@ -130,11 +130,12 @@ def test_content_registry_rejects_duplicate_version(tmp_path):
     source = tmp_path / "candidate"
     source.mkdir()
     payload = "candidate"
-    (source / "skill.md").write_text(payload, encoding="utf-8")
+    (source / "skills" / "demo").mkdir(parents=True)
+    (source / "skills" / "demo" / "SKILL.md").write_text(payload, encoding="utf-8")
     asset = ContentAsset(
         asset_id="skill",
         kind=AssetKind.SKILL,
-        path="skill.md",
+        path="skills/demo/SKILL.md",
         version="1",
         source="test",
         applicability="test",
