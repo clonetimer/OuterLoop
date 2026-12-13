@@ -59,3 +59,8 @@ A passing unit test suite or stubbed adapter is not evidence of a real model-bac
 ## Security
 
 See [SECURITY.md](SECURITY.md). Do not commit API keys, model credentials, private evaluation answers, or unredacted traces.
+
+
+## License
+
+No license has been selected yet. Until a license is added, do not assume that public visibility grants permission to redistribute or reuse the code.
