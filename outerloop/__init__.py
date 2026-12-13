@@ -2,7 +2,7 @@
 
 from .campaign import CampaignState, RunResult, new_session, require_collection, run_campaign
 from .content import AssetKind, ContentAsset, ContentManifest
-from .evidence import EvidenceSnapshot
+from .evidence import EvidenceSnapshot, load_evidence_snapshot
 from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_campaign import run_paired_inspect
@@ -40,6 +40,7 @@ __all__ = [
     "forward_headers",
     "freeze_experience",
     "gateway_target",
+    "load_evidence_snapshot",
     "new_session",
     "propose_content",
     "require_collection",
