@@ -298,3 +298,67 @@ def test_absolute_r1_quality_threshold_blocks_low_quality_gain():
     )
     assert not gate.passed
     assert any(reason.startswith("r1_absolute_score_below_threshold") for reason in gate.reasons)
+
+
+def test_slice_stratified_reports_preserve_each_evaluation_stratum():
+    from outerloop import compare_slices
+
+    r1 = [
+        {"item_id": "a1", "score": 1.0, "metadata": {"slice": "easy"}},
+        {"item_id": "a2", "score": 1.0, "metadata": {"slice": "easy"}},
+        {"item_id": "b1", "score": 0.0, "metadata": {"slice": "hard"}},
+        {"item_id": "b2", "score": 0.0, "metadata": {"slice": "hard"}},
+    ]
+    r0 = [
+        {"item_id": "a1", "score": 0.0, "metadata": {"slice": "easy"}},
+        {"item_id": "a2", "score": 0.0, "metadata": {"slice": "easy"}},
+        {"item_id": "b1", "score": 1.0, "metadata": {"slice": "hard"}},
+        {"item_id": "b2", "score": 1.0, "metadata": {"slice": "hard"}},
+    ]
+    slices = compare_slices(r1, r0)
+    assert set(slices) == {"easy", "hard"}
+    assert slices["easy"].mean_delta == 1.0
+    assert slices["hard"].mean_delta == -1.0
+
+
+def test_slice_gate_rejects_hidden_stratum_regression_despite_positive_overall_mean():
+    from outerloop import compare_slices
+
+    r1 = [
+        {"item_id": "easy-1", "score": 1.0, "metadata": {"slice": "easy"}},
+        {"item_id": "easy-2", "score": 1.0, "metadata": {"slice": "easy"}},
+        {"item_id": "hard-1", "score": 0.0, "metadata": {"slice": "hard"}},
+    ]
+    r0 = [
+        {"item_id": "easy-1", "score": 0.0, "metadata": {"slice": "easy"}},
+        {"item_id": "easy-2", "score": 0.0, "metadata": {"slice": "easy"}},
+        {"item_id": "hard-1", "score": 0.5, "metadata": {"slice": "hard"}},
+    ]
+    overall = compare_rows(r1, r0)
+    slices = compare_slices(r1, r0)
+    assert overall.mean_delta > 0
+    result = evaluate_gate(
+        overall,
+        GatePolicy(
+            min_pairs=1,
+            min_ci_lower=None,
+            max_p_value=None,
+            min_slice_mean_delta=0.0,
+            max_slice_regression_fraction=0.5,
+        ),
+        safety_passed=True,
+        human_approved=True,
+        slice_reports=slices,
+    )
+    assert not result.passed
+    assert any(reason.startswith("slice_mean_delta_below_threshold:hard") for reason in result.reasons)
+
+
+def test_slice_comparison_fails_closed_when_any_item_is_unlabelled():
+    from outerloop import compare_slices
+
+    with pytest.raises(ValueError, match="has no slice label"):
+        compare_slices(
+            [{"item_id": "a", "score": 1.0}],
+            [{"item_id": "a", "score": 0.0}],
+        )
