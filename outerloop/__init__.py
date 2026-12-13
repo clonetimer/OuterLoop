@@ -9,7 +9,7 @@ from .campaign import (
 from .content import AssetKind, ContentAsset, ContentManifest
 from .docker_sandbox import SandboxResult, run_docker_sandbox
 from .evidence import EvidenceSnapshot, load_evidence_snapshot
-from .evolution_runtime import make_docker_researcher
+from .evolution_runtime import make_docker_researcher, make_inspect_evolution_researcher
 from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_ai import read_inspect_samples, with_external_instructions
@@ -62,6 +62,7 @@ __all__ = [
     "load_evidence_snapshot",
     "make_docker_researcher",
     "make_inspect_evolution_command",
+    "make_inspect_evolution_researcher",
     "make_inspect_generator",
     "make_inspect_runners",
     "new_session",
