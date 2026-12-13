@@ -102,6 +102,7 @@ def make_inspect_evolution_researcher(
     proposal_id: str,
     version: str,
     relay_config: RelayConfig,
+    parent_version: str | None = None,
     timeout_seconds: int = 900,
     cpus: float = 4.0,
     memory: str = "16g",
@@ -114,6 +115,7 @@ def make_inspect_evolution_researcher(
         model_name=model_name,
         proposal_id=proposal_id,
         version=version,
+        parent_version=parent_version,
     )
     return make_docker_researcher(
         image=image,
