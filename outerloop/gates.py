@@ -20,8 +20,6 @@ class GatePolicy:
     max_slice_regression_fraction: float | None = None
     min_slice_pairs: int = 1
     required_slices: tuple[str, ...] = ()
-    min_slice_pairs: int = 1
-    required_slices: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
