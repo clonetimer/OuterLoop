@@ -82,7 +82,7 @@ class Rubric:
         return payload
 
     @classmethod
-    def read(cls, path: str) -> "Rubric":
+    def read(cls, path: str) -> Rubric:
         with open(path, encoding="utf-8") as handle:
             payload = json.load(handle)
         expected = payload.pop("sha256", None)
