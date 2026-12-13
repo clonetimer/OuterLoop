@@ -150,3 +150,25 @@ def test_holm_slice_gate_fails_closed_for_single_pair_slice():
     )
     assert not result.passed
     assert "insufficient_slice_pairs_for_permutation:small" in result.reasons
+
+
+def test_release_gate_can_require_verified_audit_manifest():
+    report = _report()
+    policy = GatePolicy(
+        min_pairs=2,
+        min_ci_lower=None,
+        max_p_value=None,
+        require_audit_manifest=True,
+    )
+    missing = evaluate_gate(report, policy, safety_passed=True, human_approved=True)
+    assert "audit_manifest_missing" in missing.reasons
+    invalid = evaluate_gate(
+        report, policy, safety_passed=True, human_approved=True,
+        audit_manifest_passed=False,
+    )
+    assert "audit_manifest_not_verified" in invalid.reasons
+    valid = evaluate_gate(
+        report, policy, safety_passed=True, human_approved=True,
+        audit_manifest_passed=True,
+    )
+    assert valid.passed
