@@ -109,6 +109,7 @@ class RubricScore:
     rubric_version: str
     rubric_sha256: str
     rubric_semantic_sha256: str
+    rubric_semantics: dict
     critical_failures: tuple[str, ...] = ()
 
 
@@ -132,6 +133,18 @@ def score_rubric(
         for criterion in rubric.criteria
     )
     normalized = (weighted - rubric.score_min) / (rubric.score_max - rubric.score_min)
+    semantic_payload = {
+        "rubric_id": rubric.rubric_id,
+        "score_min": rubric.score_min,
+        "score_max": rubric.score_max,
+        "criteria": [
+            asdict(item)
+            for item in sorted(rubric.criteria, key=lambda value: value.criterion_id)
+        ],
+    }
+    semantic_sha256 = hashlib.sha256(
+        json.dumps(semantic_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
     return RubricScore(
         total=weighted,
         normalized_total=normalized,
@@ -139,22 +152,8 @@ def score_rubric(
         rubric_id=rubric.rubric_id,
         rubric_version=rubric.version,
         rubric_sha256=rubric.sha256,
-        rubric_semantic_sha256=hashlib.sha256(
-            json.dumps(
-                {
-                    "rubric_id": rubric.rubric_id,
-                    "score_min": rubric.score_min,
-                    "score_max": rubric.score_max,
-                    "criteria": [
-                        asdict(item)
-                        for item in sorted(rubric.criteria, key=lambda value: value.criterion_id)
-                    ],
-                },
-                sort_keys=True,
-                separators=(",", ":"),
-                ensure_ascii=False,
-            ).encode("utf-8")
-        ).hexdigest(),
+        rubric_semantic_sha256=semantic_sha256,
+        rubric_semantics=semantic_payload,
         critical_failures=tuple(sorted(
             criterion.criterion_id
             for criterion in rubric.criteria
