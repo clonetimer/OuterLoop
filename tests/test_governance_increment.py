@@ -37,3 +37,27 @@ def test_holm_adjustment():
     )
     with pytest.raises(ValueError):
         holm_adjust({"a": float("nan")})
+
+
+def test_judge_drift_rejects_non_finite_scores():
+    with pytest.raises(ValueError, match="anchor scores"):
+        judge_drift(
+            {"a": 0.1, "b": 0.2, "c": 0.3},
+            {"a": 0.1, "b": 0.2, "c": 0.3},
+            {"a": 0.1, "b": float("nan"), "c": 0.3},
+        )
+
+
+def test_task_outcome_rejects_path_traversal_and_non_bytes():
+    digest = hashlib.sha256(b"ok").hexdigest()
+    with pytest.raises(ValueError, match="canonical relative"):
+        verify_task_outcome({"../outside": digest}, {})
+    with pytest.raises(TypeError, match="must be bytes"):
+        verify_task_outcome({"artifact": digest}, {"artifact": "ok"})
+
+
+def test_audit_manifest_rejects_unsafe_paths_and_holm_nan():
+    with pytest.raises(ValueError, match="canonical relative"):
+        audit_manifest({"../secret": b"x"})
+    with pytest.raises(ValueError, match="valid p-values"):
+        holm_adjust({"a": float("nan")})
