@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -30,6 +30,15 @@ def tree_digest(root: str | Path) -> str:
 
 def safe_relative(value: str) -> Path:
     path = Path(value)
-    if path.is_absolute() or path.anchor or not path.parts or any(p in ("", ".", "..") for p in path.parts):
+    windows_path = PureWindowsPath(value)
+    if (
+        path.is_absolute()
+        or path.anchor
+        or windows_path.is_absolute()
+        or bool(windows_path.drive)
+        or not path.parts
+        or any(p in ("", ".", "..") for p in path.parts)
+        or ".." in windows_path.parts
+    ):
         raise ValueError(f"unsafe relative path: {value!r}")
     return path
