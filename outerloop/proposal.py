@@ -166,6 +166,10 @@ def propose_content(
         seen_ids.add(asset.asset_id)
         seen_paths.add(relative.as_posix())
 
+    instruction_assets = [asset for asset, _content in parsed if asset.kind == AssetKind.INSTRUCTIONS]
+    if len(instruction_assets) != 1:
+        raise ValueError("candidate must contain exactly one root CLAUDE.md or AGENTS.md instruction asset")
+
     target.mkdir(parents=True)
     try:
         for asset, content in parsed:
