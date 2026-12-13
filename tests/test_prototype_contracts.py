@@ -110,7 +110,6 @@ def test_isolation_contract_checks_read_only_evidence_and_local_relay(tmp_path):
 
 def test_inspect_r1_context_includes_instruction_skill_knowledge_and_policy_assets(tmp_path):
     from outerloop.inspect_runtime import _experience_instructions
-    from outerloop.identity import tree_digest
 
     root = tmp_path / "experience"
     (root / "skills" / "preflight").mkdir(parents=True)
