@@ -2,6 +2,9 @@
 
 from .content import AssetKind, ContentAsset, ContentManifest
 from .evidence import EvidenceSnapshot
+from .experience import ExperienceSpec, freeze_experience
+from .isolation import check_isolation, require_isolation
+from .model_relay import allowed_paths, check_base_url, forward_headers, gateway_target, validate_request
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .paired import PairedReport, bootstrap_mean_delta_ci, compare_rows
 from .registry import ContentRegistry
@@ -12,10 +15,19 @@ __all__ = [
     "ContentManifest",
     "ContentRegistry",
     "EvidenceSnapshot",
+    "ExperienceSpec",
     "GatePolicy",
     "GateResult",
     "PairedReport",
+    "allowed_paths",
     "bootstrap_mean_delta_ci",
+    "check_base_url",
+    "check_isolation",
+    "forward_headers",
+    "freeze_experience",
+    "gateway_target",
+    "require_isolation",
+    "validate_request",
     "compare_rows",
     "evaluate_gate",
 ]
