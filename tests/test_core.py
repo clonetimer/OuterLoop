@@ -277,3 +277,23 @@ def test_critical_marker_must_be_boolean():
             [{"item_id": "a", "score": 1.0, "critical": "yes"}],
             [{"item_id": "a", "score": 0.0}],
         )
+
+
+def test_absolute_r1_quality_threshold_blocks_low_quality_gain():
+    report = compare_rows(
+        [{"item_id": str(i), "score": 0.5} for i in range(30)],
+        [{"item_id": str(i), "score": 0.4} for i in range(30)],
+    )
+    gate = evaluate_gate(
+        report,
+        GatePolicy(
+            min_pairs=30,
+            min_r1_mean=0.7,
+            min_ci_lower=None,
+            max_p_value=None,
+        ),
+        safety_passed=True,
+        human_approved=True,
+    )
+    assert not gate.passed
+    assert any(reason.startswith("r1_absolute_score_below_threshold") for reason in gate.reasons)
