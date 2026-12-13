@@ -69,6 +69,7 @@ def evaluate_agent_session(
     violations: list[str] = []
     turn_hashes: list[str] = []
     seen_turn_ids: set[str] = set()
+    seen_call_ids: set[str] = set()
     call_count = 0
     previous_context_after = None
     previous_turn_hash = None
@@ -109,9 +110,15 @@ def evaluate_agent_session(
             kind, call_id = event.get("type"), event.get("call_id")
             if kind == "tool_call":
                 call_count += 1
-                if not isinstance(call_id, str) or not call_id.strip() or call_id in calls:
+                if (
+                    not isinstance(call_id, str)
+                    or not call_id.strip()
+                    or call_id in calls
+                    or call_id in seen_call_ids
+                ):
                     violations.append(f"invalid_or_duplicate_call_id:{expected_index}:{event_index}")
                     continue
+                seen_call_ids.add(call_id)
                 tool = event.get("tool")
                 if not isinstance(tool, str) or tool not in allowed_tools:
                     violations.append(f"tool_not_allowed:{tool}")
