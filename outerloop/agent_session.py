@@ -1,5 +1,6 @@
 """Multi-turn Agent session integrity and recovery-state evaluation."""
 
+# ruff: noqa: I001
 import dataclasses
 import hashlib
 import json
