@@ -83,7 +83,7 @@ def test_cli_compare_writes_slice_reports_and_enforces_slice_gates(tmp_path, mon
 
 def test_cli_replicate_aggregates_multiple_campaign_reports(tmp_path, monkeypatch):
     paths = []
-    for index, delta in enumerate((0.1, 0.12, 0.11)):
+    for index, delta in enumerate((0.1, 0.12, 0.11, 0.09, 0.13)):
         path = tmp_path / f"campaign-{index}.json"
         path.write_text(
             json.dumps({"paired_report": {"n_pairs": 30, "mean_delta": delta}}),
