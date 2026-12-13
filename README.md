@@ -148,3 +148,22 @@ outerloop rubric-score --rubric rubric.json --scores scores.json --evidence-repo
 outerloop judge-consensus --input judges.json --output judge-report.json
 outerloop trajectory-check --input trajectory.json --allowed-tools search read_file write_file --output trajectory-report.json
 ```
+
+
+## Historical rubric comparison and multi-turn Agent audits
+
+Rubric score reports now retain a semantic fingerprint as well as the full versioned artifact hash. Historical score comparison is conservative: cross-version comparisons require explicit opt-in and identical semantic fingerprints. Changed scoring semantics are not silently rebased.
+
+```bash
+outerloop rubric-compare --left score-v1.json --right score-v2.json \
+  --allow-version-equivalence --output comparison.json
+
+outerloop agent-session-check --input session.json \
+  --allowed-tools search read_file write_file --output session-audit.json
+
+outerloop compare --r1 r1.json --r0 r0.json --output gate.json \
+  --slice-field task_family --required-slices navigation planning recovery \
+  --min-slice-pairs 20
+```
+
+The multi-turn session audit checks context continuity, tamper-evident turn chaining, tool-call/result pairing, tool policy, error recovery records, and completion evidence. It does not execute tools or claim semantic task success. Required slice coverage and per-slice sample minima prevent an aggregate mean from hiding missing or underpowered evaluation slices. See [Evaluation Framework](docs/EVALUATION_FRAMEWORK.md).
