@@ -26,3 +26,14 @@ jobs:
       - run: ruff check outerloop tests
       - run: pytest
       - run: python -m build
+
+  inspect-compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[inspect,dev]"
+      - run: python -c "from inspect_ai.log import read_eval_log; from outerloop.inspect_ai import read_inspect_samples; print('Inspect Log API import OK')"
