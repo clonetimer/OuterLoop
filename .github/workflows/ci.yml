@@ -36,4 +36,4 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[inspect,dev]"
-      - run: python -c "from inspect_ai.log import read_eval_log; from outerloop.inspect_ai import read_inspect_samples; print('Inspect Log API import OK')"
+      - run: python -c "from inspect_ai.log import read_eval_log; from inspect_ai.solver import generate; from outerloop.inspect_ai import read_inspect_samples, with_external_instructions; assert len(with_external_instructions(generate(), 'external system instruction')) == 2; print('Inspect Log API and solver injection OK')"
