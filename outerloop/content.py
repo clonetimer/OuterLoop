@@ -31,7 +31,30 @@ class ContentAsset:
     def validate(self) -> None:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}", self.asset_id):
             raise ValueError("invalid asset_id")
-        safe_relative(self.path)
+        relative = safe_relative(self.path)
+        try:
+            kind = AssetKind(self.kind)
+        except ValueError as exc:
+            raise ValueError(f"unsupported content asset kind: {self.kind!r}") from exc
+        parts = relative.parts
+        if kind == AssetKind.INSTRUCTIONS and relative.as_posix() not in {"CLAUDE.md", "AGENTS.md"}:
+            raise ValueError("instruction assets must be root CLAUDE.md or AGENTS.md")
+        if kind == AssetKind.SKILL and not (
+            len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md"
+        ):
+            raise ValueError("skill assets must use skills/<name>/SKILL.md")
+        if kind == AssetKind.KNOWLEDGE and not (
+            len(parts) >= 2 and parts[0] == "knowledge" and relative.suffix.lower() == ".md"
+        ):
+            raise ValueError("knowledge assets must be Markdown files under knowledge/")
+        if kind == AssetKind.POLICY and not (
+            len(parts) >= 2 and parts[0] == "policies" and relative.suffix.lower() == ".md"
+        ):
+            raise ValueError("policy assets must be Markdown files under policies/")
+        if kind == AssetKind.EXPERIENCE and not (
+            len(parts) >= 2 and parts[0] == "experience" and relative.suffix.lower() == ".md"
+        ):
+            raise ValueError("experience assets must be Markdown files under experience/")
         if not all((self.version, self.source, self.applicability, self.sha256)):
             raise ValueError("asset provenance fields are required")
         if not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
