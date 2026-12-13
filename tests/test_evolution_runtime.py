@@ -109,7 +109,7 @@ def test_docker_researcher_selects_codex_api_gateway_path(monkeypatch, tmp_path)
 
 
 def test_inspect_evolution_researcher_builds_relayed_container_command():
-    from outerloop import make_inspect_evolution_command
+    from outerloop.inspect_evolution import make_inspect_evolution_command
 
     command = make_inspect_evolution_command(
         model_name="openai/gpt-test",
