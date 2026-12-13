@@ -1,0 +1,42 @@
+# Prototype migration ledger
+
+Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer_loop_evolve/).
+
+## Source inventory
+
+- infra/agent_runtime.py: deterministic tree identity, atomic identity writes, and ExperienceSpec.
+- evolution/skills_evolve/evidence.py: explicit evidence allow-list, redaction, size bounds, frozen snapshot.
+- evolution/skills_evolve/runtime.py: evolution task and job construction, experience freezing.
+- evolution/skills_evolve/model_relay.py: frozen model endpoint, path allow-list, tool denial.
+- evolution/skills_evolve/isolation.py: contract validation for no-network, no-GPU, CPU/memory bounds, and read-only evidence.
+- evolution/skills_evolve/finish_research.py: container-only completion hook and receipt.
+- campaigns/demo/: campaign-specific evidence selection, feedback extraction, and R0/R1 orchestration.
+- tools/verify_pair.py: complete row-by-row paired report.
+- tests/run_all.py: 17 prototype tests; passed when executed against the supplied archive.
+- examples/demo_run/: deterministic stub run artifacts; not real model evidence.
+
+## Normalized API mapping
+
+| Prototype source | Current package | Migration status |
+|---|---|---|
+| agent_runtime.py tree_digest | outerloop/identity.py | Adapted |
+| EvidenceSnapshot | outerloop/evidence.py | Adapted; stricter cross-platform path checks |
+| ExperienceSpec | — | Not migrated |
+| runtime.py task/job/freeze functions | — | Not migrated |
+| model_relay.py | — | Not migrated |
+| isolation.py | — | Not migrated; no runtime isolation claim |
+| finish_research.py | — | Not migrated |
+| demo campaign | — | Not migrated; intentionally campaign-specific |
+| verify_pair.py | outerloop/paired.py | Simplified normalized API |
+| prototype tests/run_all.py | tests/test_core.py | Partial migration; original 17-test suite remains a separate acceptance obligation |
+
+## Required next migration work
+
+1. Port ExperienceSpec and immutable experience freezing with hash-before/after verification.
+2. Port model relay with strict endpoint, model, path, header, and tool allow-lists.
+3. Replace contract-only isolation checks with an executable container runtime probe.
+4. Port completion receipts and process shutdown into a container-only entrypoint.
+5. Port campaign state machine and fresh-session R1 orchestration as an adapter-neutral API.
+6. Migrate the original 17 prototype tests or document each intentionally replaced assertion.
+
+The repository currently contains a normalized first implementation of the core evidence/content/paired/gate APIs. It does not yet contain the full original prototype source tree. This ledger intentionally makes that boundary explicit.
