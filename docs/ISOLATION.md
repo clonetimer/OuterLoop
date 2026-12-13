@@ -25,3 +25,10 @@ Production acceptance still requires:
 3. a live host-side model relay with request/path/model/tool allow-lists;
 4. an actual untrusted evolution task running end-to-end through the relay;
 5. audit of output collection and secret-free logs.
+
+
+## Full campaign integration test
+
+The Docker CI job also runs examples/docker_campaign_smoke.py. It uses a real digest-pinned Docker container, the host Unix-socket relay, a local mock upstream model endpoint, the one-shot campaign orchestrator, host-issued completion receipt, and a fresh R1 runner. The smoke verifies the container reads only the frozen evidence, generates an ExperienceSpec-valid package, cannot substitute its own provider credential, and cannot proceed to R1 until the host verifies the sandbox exit and output tree.
+
+This is an integration-contract test using a local deterministic upstream. It does not establish real-provider quality improvement or production-grade container escape resistance.
