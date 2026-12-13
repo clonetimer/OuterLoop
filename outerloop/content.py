@@ -74,6 +74,10 @@ class ContentManifest:
         seen: set[str] = set()
         for asset in self.assets:
             asset.validate()
+            if asset.version != self.version:
+                raise ValueError(
+                    f"asset version mismatch for {asset.asset_id}: {asset.version} != {self.version}"
+                )
             if asset.asset_id in seen:
                 raise ValueError(f"duplicate asset_id: {asset.asset_id}")
             seen.add(asset.asset_id)
