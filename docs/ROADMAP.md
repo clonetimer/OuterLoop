@@ -101,3 +101,12 @@ This increment strengthens offline evaluation governance without changing the re
 
 - **P1 — Rubric schema compatibility:** canonical rubric writes use schema v2 to include critical minimum floors; v1 artifacts remain readable only after their original v1 canonical SHA-256 is verified, and are upgraded on rewrite.
 - **P3 — Release gate linkage:** the paired compare gate can require a compliant Agent session audit; the report retains the audit artifact path, SHA-256, and compliance result. The artifact hash is not a digital signature.
+
+
+## P1–P3 governance hardening increment (2026-12-13)
+
+- **P1 — Judge drift:** fixed-gold anchor comparison reports per-anchor error, aggregate bias shift, and MAE increase, with configurable fail/pass thresholds. It does not claim causal diagnosis of drift.
+- **P2 — Task outcome:** deterministic artifact objectives are checked against trusted expected SHA-256 values using actual bytes read from a designated output directory. Canonical relative paths and symlink/path traversal are rejected. This is limited to deterministic artifact tasks and is not an open-ended semantic-success evaluator.
+- **P3 — Audit inventory:** audit-manifest creates or verifies a content-addressed inventory of regular files; its output must be outside the inventoried directory. A hash manifest is not itself immutable storage or a signature.
+- **P3 — Multiple slice testing:** paired compare emits Holm-adjusted permutation p-values for the supplied slice family and can enforce a maximum adjusted p-value gate. Slice families still need to be predeclared.
+- The above workflows have deterministic offline tests and do not require a live model provider.
