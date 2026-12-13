@@ -57,9 +57,16 @@ def analyze_replicates(
         raise ValueError("bootstrap and permutation resamples must be at least 1000")
 
     deltas = []
+    campaign_ids: set[str] = set()
     for index, report in enumerate(reports):
         if not isinstance(report, dict) or int(report.get("n_pairs", 0)) < 1:
             raise ValueError(f"campaign report {index} is missing paired observations")
+        campaign_id = report.get("campaign_id")
+        if not isinstance(campaign_id, str) or not campaign_id.strip():
+            raise ValueError(f"campaign report {index} is missing a unique campaign_id")
+        if campaign_id in campaign_ids:
+            raise ValueError(f"duplicate independent campaign_id: {campaign_id}")
+        campaign_ids.add(campaign_id)
         value = float(report["mean_delta"])
         if not -1.0 <= value <= 1.0:
             raise ValueError(f"campaign mean delta outside [-1,1]: {index}")
