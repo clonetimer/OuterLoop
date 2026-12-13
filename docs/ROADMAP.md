@@ -93,3 +93,7 @@ This increment strengthens offline evaluation governance without changing the re
 - **CLI:** `rubric-compare` and `agent-session-check` expose the new audits. `compare` accepts `--required-slices` and `--min-slice-pairs`.
 - **Offline verification:** deterministic tests cover rubric version-only versus semantic changes, multi-turn context and turn-chain tampering, tool error recovery, required slice presence, and slice sample-size minima.
 - **Remaining boundary:** real-provider R0/R1 and repeated real-model campaigns are still required for the original P1/P3 empirical exit criteria. Offline CI does not certify model quality or semantic task success.
+
+
+- **P3 — Agent release integration:** `compare` can now require a compliant Agent session audit report. Missing or non-compliant session evidence blocks promotion; the paired report records the supplied audit artifact hash and compliance status. The hash is an identity/tamper check against a retained artifact, not a signature or authorship proof.
+- **Rubric report integrity:** score reports embed canonical rubric semantics as well as a recomputable semantic SHA-256. Cross-version comparison verifies the embedded payload and requires explicit operator opt-in; immutable/signed storage remains necessary for authenticity.
