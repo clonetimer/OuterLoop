@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .evidence import load_evidence_snapshot
 from .experience import freeze_experience
 from .identity import tree_digest
 from .paired import compare_rows
@@ -19,6 +20,14 @@ class RunResult:
     session_id: str
     items: list[dict]
     log_path: str | None = None
+
+    def as_dict(self) -> dict:
+        return {
+            "name": self.name,
+            "session_id": self.session_id,
+            "n_items": len(self.items),
+            "log_path": self.log_path,
+        }
 
 
 @dataclass
@@ -38,11 +47,11 @@ class CampaignState:
         return {
             "status": self.status,
             "phase": self.phase,
-            "r0": asdict(self.r0) if self.r0 else None,
+            "r0": self.r0.as_dict() if self.r0 else None,
             "evidence_receipt": self.evidence_receipt,
             "collection": self.collection,
             "frozen": self.frozen,
-            "r1": asdict(self.r1) if self.r1 else None,
+            "r1": self.r1.as_dict() if self.r1 else None,
             "paired_report": self.paired_report,
             "notes": list(self.notes),
             "failure": self.failure,
@@ -60,8 +69,8 @@ def require_collection(collection_path: str | Path, experience_dir: str | Path) 
     """Require a completed receipt outside the experience package and verify its seal."""
     receipt_path = Path(collection_path)
     package_path = Path(experience_dir)
-    if not receipt_path.is_file():
-        raise ValueError("evolution collection receipt is missing")
+    if receipt_path.is_symlink() or not receipt_path.is_file():
+        raise ValueError("evolution collection receipt is missing or unsafe")
     if receipt_path.resolve().is_relative_to(package_path.resolve()):
         raise ValueError("collection receipt must be outside the frozen experience package")
     data = json.loads(receipt_path.read_text(encoding="utf-8"))
@@ -125,9 +134,21 @@ def run_campaign(
         _write_state(state_file, state)
 
         evidence_dir = base / "evidence"
-        state.evidence_receipt = evidence_builder(source_run, evidence_dir, state.r0)
-        if not evidence_dir.is_dir():
-            raise ValueError("evidence builder did not produce a frozen evidence directory")
+        builder_receipt = evidence_builder(source_run, evidence_dir, state.r0)
+        manifest, _evidence_text, evidence_tree = load_evidence_snapshot(
+            evidence_dir,
+            require_gold_excluded=True,
+        )
+        if builder_receipt.get("tree_sha256") and builder_receipt["tree_sha256"] != evidence_tree:
+            raise ValueError("evidence builder receipt does not match the frozen evidence tree")
+        state.evidence_receipt = {
+            "tree_sha256": evidence_tree,
+            "source_run_id": manifest["source_run_id"],
+            "task_revision": manifest["task_revision"],
+            "gold_excluded": True,
+            "files": manifest["files"],
+            "omitted": manifest.get("omitted", []),
+        }
         state.phase = "evidence_frozen"
         state.notes.append("evidence frozen by campaign-owned explicit selection")
         _write_state(state_file, state)
