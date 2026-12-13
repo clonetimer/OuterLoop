@@ -105,3 +105,103 @@ def test_cli_replicate_aggregates_multiple_campaign_reports(tmp_path, monkeypatc
     payload = json.loads(output.read_text(encoding="utf-8"))
     assert payload["replication_report"]["n_campaigns"] == 5
     assert payload["gate"]["passed"] is True
+
+
+def test_cli_rubric_score_and_evidence_check_are_offline(tmp_path, monkeypatch):
+    from outerloop.rubric import Rubric, RubricCriterion
+
+    rubric_path = tmp_path / "rubric.json"
+    Rubric(
+        rubric_id="offline",
+        version="1.0",
+        criteria=(
+            RubricCriterion("accuracy", "Accuracy", 0.6),
+            RubricCriterion("evidence", "Evidence", 0.4, evidence_required=True),
+        ),
+    ).write(str(rubric_path))
+    scores_path = tmp_path / "scores.json"
+    scores_path.write_text(json.dumps({"accuracy": 0.9, "evidence": 0.8}), encoding="utf-8")
+    score_output = tmp_path / "score-report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "rubric-score", "--rubric", str(rubric_path),
+         "--scores", str(scores_path), "--output", str(score_output)],
+    )
+    assert main() == 0
+    assert json.loads(score_output.read_text())["normalized_total"] == pytest.approx(0.86)
+
+    evidence_input = tmp_path / "evidence-input.json"
+    evidence_input.write_text(json.dumps({
+        "evidence": {"spec.md": "The platform stores immutable campaign records."},
+        "claims": [{
+            "claim_id": "claim-1",
+            "citations": [{"source": "spec.md", "quote": "immutable campaign records"}],
+        }],
+    }), encoding="utf-8")
+    evidence_output = tmp_path / "evidence-report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "evidence-check", "--input", str(evidence_input),
+         "--output", str(evidence_output)],
+    )
+    assert main() == 0
+    assert json.loads(evidence_output.read_text())["passed"] is True
+
+
+def test_cli_evidence_check_returns_rejection_for_unsupported_claim(tmp_path, monkeypatch):
+    source = tmp_path / "claims.json"
+    source.write_text(json.dumps({
+        "evidence": {"source.md": "Only a verifiable source sentence exists."},
+        "claims": [{
+            "claim_id": "unsupported",
+            "citations": [{"source": "source.md", "quote": "fabricated unsupported sentence"}],
+        }],
+    }), encoding="utf-8")
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "evidence-check", "--input", str(source), "--output", str(output)],
+    )
+    assert main() == 3
+    assert json.loads(output.read_text())["passed"] is False
+
+
+def test_cli_trajectory_check_and_judge_consensus(tmp_path, monkeypatch):
+    trajectory_path = tmp_path / "trajectory.json"
+    trajectory_path.write_text(json.dumps({
+        "task_id": "agent-1",
+        "steps": [{
+            "call_id": "call-1", "tool": "search", "arguments": {},
+            "result": {"status": "ok"},
+        }],
+        "completion": {"claimed": True, "evidence": "result artifact sha256: 12345678"},
+    }), encoding="utf-8")
+    trajectory_output = tmp_path / "trajectory-report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "trajectory-check", "--input", str(trajectory_path),
+         "--allowed-tools", "search", "--output", str(trajectory_output)],
+    )
+    assert main() == 0
+    assert json.loads(trajectory_output.read_text())["policy_compliant"] is True
+
+    judge_path = tmp_path / "judges.json"
+    judge_path.write_text(json.dumps({
+        "gold_scores": {"a": 1, "b": 0, "c": 0.5},
+        "anchor_scores": {
+            "j1": {"a": 1, "b": 0, "c": 0.5},
+            "j2": {"a": 0.9, "b": 0.1, "c": 0.5},
+        },
+        "ratings": [
+            {"judge_id": "j1", "criterion_id": "accuracy", "score": 0.9},
+            {"judge_id": "j2", "criterion_id": "accuracy", "score": 0.8},
+        ],
+    }), encoding="utf-8")
+    judge_output = tmp_path / "judge-report.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "judge-consensus", "--input", str(judge_path),
+         "--output", str(judge_output)],
+    )
+    assert main() == 0
+    assert json.loads(judge_output.read_text())["passed"] is True
