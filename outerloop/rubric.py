@@ -70,7 +70,7 @@ class Rubric:
         payload["sha256"] = self.sha256
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, sort_keys=True, indent=2)
-            handle.write("\\n")
+            handle.write("\n")
         return payload
 
     @classmethod
