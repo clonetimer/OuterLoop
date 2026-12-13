@@ -8,8 +8,8 @@ and tool allow-lists before forwarding to the configured upstream provider.
 from __future__ import annotations
 
 import http.client
-import logging
 import json
+import logging
 import socketserver
 import ssl
 from dataclasses import dataclass, field
