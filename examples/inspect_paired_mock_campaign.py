@@ -1,5 +1,6 @@
 """Offline R0/R1 campaign using Inspect's MockLLM (no provider credentials)."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -26,12 +27,21 @@ def task_factory(instructions: str) -> Task:
     )
 
 
+def task_fingerprint(task: Task) -> str:
+    sample_ids = [sample.id for sample in task.dataset]
+    return json.dumps(
+        {"task_revision": "mock-task-v1", "scorer_revision": "inspect-match-v1", "sample_ids": sample_ids},
+        sort_keys=True,
+    )
+
+
 def main() -> None:
     with TemporaryDirectory(prefix="outerloop-paired-") as temporary:
         output_dir = Path(temporary) / "campaign"
         result = run_paired_inspect(
             model="mockllm/model",
             task_factory=task_factory,
+            task_fingerprint=task_fingerprint,
             baseline_instructions="R0 baseline instructions.",
             candidate_instructions="R1 candidate instructions.",
             task_revision="mock-task-v1",
