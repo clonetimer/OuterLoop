@@ -20,6 +20,7 @@ class GatePolicy:
     max_slice_regression_fraction: float | None = None
     min_slice_pairs: int = 1
     required_slices: tuple[str, ...] = ()
+    require_agent_session: bool = False
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,7 @@ def evaluate_gate(
     safety_passed: bool = False,
     human_approved: bool = False,
     slice_reports: dict[str, PairedReport] | None = None,
+    agent_session_passed: bool | None = None,
 ) -> GateResult:
     reasons: list[str] = []
     if policy.min_pairs < 1 or policy.min_slice_pairs < 1:
@@ -119,6 +121,12 @@ def evaluate_gate(
                     reasons.append(f"slice_regression_fraction_exceeded:{label}:{slice_regression:.6f}")
                 if policy.require_zero_critical_regressions and slice_report.critical_regressions:
                     reasons.append(f"slice_critical_regressions:{label}:{slice_report.critical_regressions}")
+    if policy.require_agent_session and agent_session_passed is not True:
+        reasons.append(
+            "agent_session_report_missing"
+            if agent_session_passed is None
+            else "agent_session_not_compliant"
+        )
     if not safety_passed:
         reasons.append("safety_not_passed")
     if not human_approved:
