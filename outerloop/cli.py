@@ -57,6 +57,8 @@ def main() -> int:
     compare.add_argument("--campaign-id", default=None, help="stable unique ID for later independent replication")
     compare.add_argument("--agent-session-report", type=Path, default=None)
     compare.add_argument("--require-agent-session", action="store_true")
+    compare.add_argument("--audit-manifest-report", type=Path, default=None)
+    compare.add_argument("--require-audit-manifest", action="store_true")
 
     replicate = commands.add_parser(
         "replicate",
@@ -407,8 +409,16 @@ def main() -> int:
             agent_session_sha256 = hashlib.sha256(agent_session_bytes).hexdigest()
         if args.require_agent_session and args.agent_session_report is None:
             agent_session_passed = None
+        audit_manifest_passed = None
+        audit_manifest_sha256 = None
+        if args.audit_manifest_report is not None:
+            audit_bytes = args.audit_manifest_report.read_bytes()
+            audit_payload = json.loads(audit_bytes.decode("utf-8"))
+            audit_manifest_passed = audit_payload.get("passed") is True
+            audit_manifest_sha256 = hashlib.sha256(audit_bytes).hexdigest()
         policy = GatePolicy(**(asdict(policy) | {
-            "require_agent_session": bool(args.require_agent_session or args.agent_session_report)
+            "require_agent_session": bool(args.require_agent_session or args.agent_session_report),
+            "require_audit_manifest": bool(args.require_audit_manifest or args.audit_manifest_report),
         }))
         gate = evaluate_gate(
             report,
@@ -417,6 +427,7 @@ def main() -> int:
             human_approved=bool(args.approval_record.strip()),
             slice_reports=slice_reports,
             agent_session_passed=agent_session_passed,
+            audit_manifest_passed=audit_manifest_passed,
         )
         payload = {
             "schema_version": 1,
@@ -444,6 +455,9 @@ def main() -> int:
             "agent_session_report": str(args.agent_session_report) if args.agent_session_report else None,
             "agent_session_sha256": agent_session_sha256,
             "agent_session_compliant": agent_session_passed,
+            "audit_manifest_report": str(args.audit_manifest_report) if args.audit_manifest_report else None,
+            "audit_manifest_report_sha256": audit_manifest_sha256,
+            "audit_manifest_verified": audit_manifest_passed,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
