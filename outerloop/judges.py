@@ -42,7 +42,9 @@ def calibrate_judges(
     if not isinstance(anchor_scores, dict) or not anchor_scores:
         raise ValueError("at least one calibrated judge is required")
     if not isinstance(gold_scores, dict) or len(gold_scores) < min_anchors:
-        raise ValueError(f"at least {min_anchors} fixed gold anchors are required")
+        raise ValueError(
+            f"insufficient matching gold anchors: at least {min_anchors} fixed gold anchors are required"
+        )
     result = {}
     expected_anchors = set(gold_scores)
     for judge_id, values in sorted(anchor_scores.items()):
