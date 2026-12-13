@@ -47,11 +47,13 @@ def task_fingerprint(task: Task) -> str:
 
 
 def main() -> None:
-    source_run = Path(TemporaryDirectory(prefix="outerloop-inspect-source-").name)
-    source_run.mkdir()
-    (source_run / "trace.txt").write_text("The prior agent skipped preflight.", encoding="utf-8")
     with TemporaryDirectory(prefix="outerloop-inspect-campaign-") as temporary:
         root = Path(temporary)
+        source_run = root / "source-run"
+        source_run.mkdir()
+        (source_run / "trace.txt").write_text(
+            "The prior agent skipped preflight.", encoding="utf-8"
+        )
         r0_runner, r1_runner = make_inspect_runners(
             model=None,
             task_factory=task_factory,
