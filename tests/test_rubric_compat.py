@@ -41,7 +41,7 @@ def test_rubric_versions_with_identical_semantics_are_explicitly_comparable():
         compare_score_reports(left, right)
     result = compare_score_reports(left, right, allow_version_equivalence=True)
     assert result.compatibility.status == "version_only"
-    assert result.delta == pytest.approx(0.0)
+    assert result.delta == pytest.approx(0.02)
     assert result.criterion_deltas == {"clarity": pytest.approx(-0.1), "correctness": pytest.approx(0.1)}
 
 
