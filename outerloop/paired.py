@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from collections.abc import Iterable
 from dataclasses import dataclass
-from statistics import mean
+from statistics import mean, median, stdev
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,8 @@ class PairedReport:
     regressed: int
     unchanged: int
     per_item: tuple[dict, ...]
+    median_delta: float
+    stddev_delta: float
 
 
 def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> PairedReport:
@@ -48,6 +50,8 @@ def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> Pai
         regressed=sum(d < 0 for d in deltas),
         unchanged=sum(d == 0 for d in deltas),
         per_item=items,
+        median_delta=median(deltas),
+        stddev_delta=stdev(deltas) if len(deltas) > 1 else 0.0,
     )
 
 
@@ -75,3 +79,31 @@ def bootstrap_mean_delta_ci(
     lower = estimates[int(alpha * (resamples - 1))]
     upper = estimates[int((1.0 - alpha) * (resamples - 1))]
     return lower, upper
+
+
+def paired_permutation_p_value(
+    report: PairedReport,
+    *,
+    resamples: int = 10000,
+    seed: int = 0,
+) -> float:
+    """One-sided paired sign-flip permutation p-value for positive mean delta.
+
+    The test assumes exchangeability of paired differences under the null.
+    Monte Carlo p-values use the +1 correction and a fixed seed for reproducibility.
+    """
+    if resamples < 1000:
+        raise ValueError("resamples must be at least 1000")
+    deltas = [float(row["delta"]) for row in report.per_item]
+    if len(deltas) < 2:
+        raise ValueError("at least two pairs are required for permutation testing")
+    observed = mean(deltas)
+    if observed <= 0:
+        return 1.0
+    rng = random.Random(seed)
+    extreme = 0
+    for _ in range(resamples):
+        permuted = mean(value if rng.getrandbits(1) else -value for value in deltas)
+        if permuted >= observed:
+            extreme += 1
+    return (extreme + 1) / (resamples + 1)
