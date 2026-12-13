@@ -112,3 +112,12 @@ This increment strengthens offline evaluation governance without changing the re
 - The above workflows have deterministic offline tests and do not require a live model provider.
 
 - **P3 — Audit gate integration:** the paired release gate can require a verified audit-manifest report; the report path, report-byte hash, and verification result are retained in the gate artifact. Stronger authenticity still requires signed or append-only storage.
+
+
+## P1–P2 fail-closed and registry hardening (2026-12-13)
+
+- **P1 — Empty evidence evaluations:** claim-level evidence verification rejects an empty claim set. An empty input can no longer produce a vacuous all-pass report.
+- **P1 — Judge anchor comparability:** judge calibration requires a non-empty judge set, at least three fixed gold anchors, and exactly identical anchor-ID coverage for every judge. Empty consensus inputs are rejected rather than returning an empty successful result.
+- **P2 — Registry control-file safety:** registry initialization and activation reject symlinked control directories/files. Activation history is opened with O_NOFOLLOW where supported, appended with explicit flush/fsync, and cannot silently follow a pre-existing symlink.
+- **Regression coverage:** new tests cover empty evidence claims, fixed-anchor coverage mismatch, empty judge consensus, symlinked active pointer/history, and ordinary valid evaluation paths.
+- **Verification boundary:** these changes harden local fail-closed behavior; they do not replace signed/append-only remote audit storage or adversarial container escape testing.
