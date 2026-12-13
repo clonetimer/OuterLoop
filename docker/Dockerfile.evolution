@@ -5,4 +5,4 @@ WORKDIR /opt/outerloop
 COPY pyproject.toml README.md ./
 COPY outerloop ./outerloop
 
-RUN python -m pip install --no-cache-dir .
+RUN python -m pip install --no-cache-dir ".[inspect]"
