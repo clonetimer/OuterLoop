@@ -2,17 +2,43 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict
 from pathlib import Path
 
+from .gates import GatePolicy, evaluate_gate
 from .inspect_ai import read_inspect_samples
+from .paired import compare_rows
+
+
+def _read_rows(path: Path) -> list[dict]:
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read score rows from {path}") from exc
+    if not isinstance(rows, list):
+        raise ValueError(f"score file must contain a JSON list: {path}")
+    return rows
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="outerloop")
     commands = parser.add_subparsers(dest="command", required=True)
+
     inspect_log = commands.add_parser("inspect-log", help="export original Inspect sample scores")
     inspect_log.add_argument("log_path", type=Path)
     inspect_log.add_argument("--output", type=Path, required=True)
+
+    compare = commands.add_parser("compare", help="pair R1/R0 scores and evaluate release gate")
+    compare.add_argument("--r1", type=Path, required=True, help="R1 Inspect score export JSON")
+    compare.add_argument("--r0", type=Path, required=True, help="R0 Inspect score export JSON")
+    compare.add_argument("--output", type=Path, required=True)
+    compare.add_argument("--min-pairs", type=int, default=30)
+    compare.add_argument("--min-mean-delta", type=float, default=0.0)
+    compare.add_argument("--max-regression-fraction", type=float, default=0.10)
+    compare.add_argument("--max-p-value", type=float, default=0.05)
+    compare.add_argument("--safety-passed", action="store_true")
+    compare.add_argument("--approval-record", default="")
+
     args = parser.parse_args()
 
     if args.command == "inspect-log":
@@ -24,4 +50,39 @@ def main() -> int:
         )
         print(f"exported {len(rows)} original Inspect sample scores to {args.output}")
         return 0
+
+    if args.command == "compare":
+        report = compare_rows(_read_rows(args.r1), _read_rows(args.r0))
+        policy = GatePolicy(
+            min_pairs=args.min_pairs,
+            min_mean_delta=args.min_mean_delta,
+            max_regression_fraction=args.max_regression_fraction,
+            max_p_value=args.max_p_value,
+        )
+        gate = evaluate_gate(
+            report,
+            policy,
+            safety_passed=args.safety_passed,
+            human_approved=bool(args.approval_record.strip()),
+        )
+        payload = {
+            "schema_version": 1,
+            "r1_file": str(args.r1),
+            "r0_file": str(args.r0),
+            "paired_report": asdict(report),
+            "gate": asdict(gate),
+            "safety_evidence_supplied": args.safety_passed,
+            "approval_record": args.approval_record.strip() or None,
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"pairs={report.n_pairs} mean_delta={report.mean_delta:.6f} "
+            f"ci_lower={gate.ci_lower} p_value={gate.p_value} gate_passed={gate.passed}"
+        )
+        return 0 if gate.passed else 3
+
     return 2
