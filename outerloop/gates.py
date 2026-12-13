@@ -61,8 +61,9 @@ def evaluate_gate(
     regression_fraction = report.regressed / report.n_pairs if report.n_pairs else 1.0
     if regression_fraction > policy.max_regression_fraction:
         reasons.append(f"regression_fraction_exceeded:{regression_fraction:.6f}")
-    if policy.require_zero_critical_regressions and critical_regressions:
-        reasons.append(f"critical_regressions:{critical_regressions}")
+    detected_critical_regressions = max(critical_regressions, report.critical_regressions)
+    if policy.require_zero_critical_regressions and detected_critical_regressions:
+        reasons.append(f"critical_regressions:{detected_critical_regressions}")
     if not safety_passed:
         reasons.append("safety_not_passed")
     if not human_approved:
