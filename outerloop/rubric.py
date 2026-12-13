@@ -138,6 +138,22 @@ def score_rubric(
         rubric_id=rubric.rubric_id,
         rubric_version=rubric.version,
         rubric_sha256=rubric.sha256,
+        rubric_semantic_sha256=hashlib.sha256(
+            json.dumps(
+                {
+                    "rubric_id": rubric.rubric_id,
+                    "score_min": rubric.score_min,
+                    "score_max": rubric.score_max,
+                    "criteria": [
+                        asdict(item)
+                        for item in sorted(rubric.criteria, key=lambda value: value.criterion_id)
+                    ],
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest(),
         critical_failures=tuple(sorted(
             criterion.criterion_id
             for criterion in rubric.criteria
