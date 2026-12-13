@@ -28,6 +28,7 @@ from .paired import (
     PairedReport,
     bootstrap_mean_delta_ci,
     compare_rows,
+    compare_slices,
     paired_permutation_p_value,
 )
 from .proposal import CandidateProposal, make_inspect_generator, propose_content
@@ -54,6 +55,7 @@ __all__ = [
     "check_base_url",
     "check_isolation",
     "compare_rows",
+    "compare_slices",
     "evaluate_gate",
     "forward_headers",
     "freeze_experience",
