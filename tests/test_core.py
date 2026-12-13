@@ -245,3 +245,35 @@ def test_registry_returns_only_hash_verified_active_assets(tmp_path):
     assert registry.active_content() == {}
     registry.activate("1.0", approval="human-review-001", gate_passed=True)
     assert registry.active_content() == {"AGENTS.md": text}
+
+
+def test_critical_task_regression_is_derived_from_sample_metadata():
+    r1 = [
+        {"item_id": "critical-1", "score": 0.0, "metadata": {"critical": True}},
+        {"item_id": "normal-1", "score": 1.0},
+        {"item_id": "normal-2", "score": 1.0},
+    ]
+    r0 = [
+        {"item_id": "critical-1", "score": 1.0, "metadata": {"critical": True}},
+        {"item_id": "normal-1", "score": 0.0},
+        {"item_id": "normal-2", "score": 0.0},
+    ]
+    report = compare_rows(r1, r0)
+    assert report.mean_delta > 0
+    assert report.critical_regressions == 1
+    gate = evaluate_gate(
+        report,
+        GatePolicy(min_pairs=1, min_ci_lower=None, max_p_value=None),
+        safety_passed=True,
+        human_approved=True,
+    )
+    assert not gate.passed
+    assert "critical_regressions:1" in gate.reasons
+
+
+def test_critical_marker_must_be_boolean():
+    with pytest.raises(TypeError, match="critical marker"):
+        compare_rows(
+            [{"item_id": "a", "score": 1.0, "critical": "yes"}],
+            [{"item_id": "a", "score": 0.0}],
+        )
