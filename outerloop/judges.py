@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 from statistics import mean
 
@@ -85,7 +85,7 @@ def aggregate_judges(
     for row in ratings:
         judge, criterion, value = row.get("judge_id"), row.get("criterion_id"), row.get("score")
         if not isinstance(judge, str) or not isinstance(criterion, str):
-            raise ValueError("judge_id and criterion_id are required")
+            raise TypeError("judge_id and criterion_id must be strings")
         value = float(value)
         if not math.isfinite(value) or not 0 <= value <= 1:
             raise ValueError("judge score must be in [0,1]")
