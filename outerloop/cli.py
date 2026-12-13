@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -50,6 +51,8 @@ def main() -> int:
     compare.add_argument("--safety-passed", action="store_true")
     compare.add_argument("--approval-record", default="")
     compare.add_argument("--campaign-id", default=None, help="stable unique ID for later independent replication")
+    compare.add_argument("--agent-session-report", type=Path, default=None)
+    compare.add_argument("--require-agent-session", action="store_true")
 
     replicate = commands.add_parser(
         "replicate",
@@ -275,6 +278,9 @@ def main() -> int:
             "gate": gate,
             "safety_evidence_supplied": args.safety_passed,
             "approval_record": args.approval_record.strip() or None,
+            "agent_session_report": str(args.agent_session_report) if args.agent_session_report else None,
+            "agent_session_sha256": agent_session_sha256,
+            "agent_session_compliant": agent_session_passed,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
@@ -311,12 +317,26 @@ def main() -> int:
             min_slice_pairs=args.min_slice_pairs,
             required_slices=tuple(args.required_slices),
         )
+        agent_session_payload = None
+        agent_session_passed = None
+        agent_session_sha256 = None
+        if args.agent_session_report is not None:
+            agent_session_bytes = args.agent_session_report.read_bytes()
+            agent_session_payload = json.loads(agent_session_bytes.decode("utf-8"))
+            agent_session_passed = agent_session_payload.get("session_compliant") is True
+            agent_session_sha256 = hashlib.sha256(agent_session_bytes).hexdigest()
+        if args.require_agent_session and args.agent_session_report is None:
+            agent_session_passed = None
+        policy = GatePolicy(**(asdict(policy) | {
+            "require_agent_session": bool(args.require_agent_session or args.agent_session_report)
+        }))
         gate = evaluate_gate(
             report,
             policy,
             safety_passed=args.safety_passed,
             human_approved=bool(args.approval_record.strip()),
             slice_reports=slice_reports,
+            agent_session_passed=agent_session_passed,
         )
         payload = {
             "schema_version": 1,
