@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
 
-from .audit_bundle import audit_manifest, holm_adjust
+from .audit_bundle import audit_manifest, holm_adjust, verify_audit_manifest
 from .evidence_review import evidence_manifest, verify_claim_evidence
 from .gates import GatePolicy, evaluate_gate
 from .inspect_ai import read_inspect_samples
@@ -297,8 +297,14 @@ def main() -> int:
                 artifacts[path.relative_to(args.artifacts_dir).as_posix()] = path.read_bytes()
         manifest = audit_manifest(artifacts)
         if args.expected is not None:
-            expected = json.loads(args.expected.read_text(encoding="utf-8"))
-            passed = expected == manifest
+            expected_payload = json.loads(args.expected.read_text(encoding="utf-8"))
+            # Accept both the raw path->digest inventory and a prior CLI report.
+            expected = (
+                expected_payload.get("sha256", expected_payload)
+                if isinstance(expected_payload, dict)
+                else expected_payload
+            )
+            passed = verify_audit_manifest(expected, artifacts)
         else:
             passed = True
         payload = {"sha256": manifest, "passed": passed}
