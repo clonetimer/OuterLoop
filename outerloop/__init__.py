@@ -1,5 +1,6 @@
 """OuterLoop: evidence-first external content evolution."""
 
+from .campaign import CampaignState, RunResult, new_session, require_collection, run_campaign
 from .content import AssetKind, ContentAsset, ContentManifest
 from .evidence import EvidenceSnapshot
 from .experience import ExperienceSpec, freeze_experience
@@ -19,6 +20,7 @@ from .registry import ContentRegistry
 
 __all__ = [
     "AssetKind",
+    "CampaignState",
     "CandidateProposal",
     "ContentAsset",
     "ContentManifest",
@@ -28,6 +30,7 @@ __all__ = [
     "GatePolicy",
     "GateResult",
     "PairedReport",
+    "RunResult",
     "allowed_paths",
     "bootstrap_mean_delta_ci",
     "check_base_url",
@@ -38,7 +41,10 @@ __all__ = [
     "freeze_experience",
     "gateway_target",
     "propose_content",
+    "new_session",
+    "require_collection",
     "require_isolation",
+    "run_campaign",
     "run_paired_inspect",
     "validate_request",
 ]
