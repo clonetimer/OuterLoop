@@ -9,7 +9,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .content import ContentAsset, ContentManifest
+from .content import AssetKind, ContentAsset, ContentManifest
 from .identity import safe_relative
 
 
@@ -82,6 +82,44 @@ class ContentRegistry:
             shutil.rmtree(target, ignore_errors=True)
             raise
         return target
+
+
+    def register_proposal(self, experience_dir: str | Path) -> Path:
+        """Register a validated Inspect proposal package as an immutable candidate version."""
+        package = Path(experience_dir)
+        if package.is_symlink() or not package.is_dir():
+            raise ValueError("proposal experience must be a real directory")
+        receipt_path = package / "metadata" / "proposal.json"
+        if receipt_path.is_symlink() or not receipt_path.is_file():
+            raise ValueError("host-collected proposal receipt is missing")
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if receipt.get("status") != "candidate_not_approved":
+            raise PermissionError("only unapproved candidate proposal receipts can be registered")
+        version = receipt.get("version")
+        raw_assets = receipt.get("assets")
+        if not isinstance(version, str) or not isinstance(raw_assets, list) or not raw_assets:
+            raise ValueError("proposal receipt lacks versioned asset metadata")
+        assets = []
+        for raw in raw_assets:
+            if not isinstance(raw, dict):
+                raise ValueError("proposal asset metadata must be an object")
+            try:
+                asset = ContentAsset(
+                    asset_id=raw["asset_id"],
+                    kind=AssetKind(raw["kind"]),
+                    path=raw["path"],
+                    version=raw["version"],
+                    source=raw["source"],
+                    applicability=raw["applicability"],
+                    sha256=raw["sha256"],
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError("proposal asset metadata is invalid") from exc
+            if asset.version != version:
+                raise ValueError("proposal asset version differs from proposal version")
+            asset.validate()
+            assets.append(asset)
+        return self.register(package, version=version, assets=tuple(assets))
 
     def _verify_version(self, version: str) -> dict:
         path = self.versions / self._version(version)
