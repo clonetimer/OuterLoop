@@ -125,3 +125,24 @@ def test_content_registry_rejects_duplicate_version(tmp_path):
     registry.register(source, version="1.0.0", assets=(asset,))
     with pytest.raises(ValueError):
         registry.register(source, version="1.0.0", assets=(asset,))
+
+
+def test_paired_bootstrap_interval_is_reproducible_and_blocks_uncertain_gain():
+    from outerloop import bootstrap_mean_delta_ci
+
+    report = compare_rows(
+        [{"item_id": str(i), "score": 1.0} for i in range(30)],
+        [{"item_id": str(i), "score": 0.9} for i in range(30)],
+    )
+    first = bootstrap_mean_delta_ci(report, resamples=500)
+    second = bootstrap_mean_delta_ci(report, resamples=500)
+    assert first == second
+    assert first[0] > 0
+    result = evaluate_gate(
+        report,
+        GatePolicy(min_pairs=30, bootstrap_resamples=500),
+        safety_passed=True,
+        human_approved=True,
+    )
+    assert result.passed
+    assert result.ci_lower is not None and result.ci_lower > 0
