@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
-from dataclasses import dataclass
 
 
 _FORBIDDEN_KEYS = {
@@ -13,7 +13,7 @@ _FORBIDDEN_KEYS = {
 }
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class TrajectoryReport:
     task_id: str
     n_steps: int
