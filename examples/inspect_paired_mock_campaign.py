@@ -54,7 +54,24 @@ def main() -> None:
             raise RuntimeError(f"unexpected paired mock report: {report!r}")
         if not (output_dir / "campaign.json").is_file():
             raise RuntimeError("campaign provenance record was not written")
-        print("Inspect fresh-session R0/R1 paired campaign PASS (mock only)")
+        try:
+            run_paired_inspect(
+                model="mockllm/model",
+                task_factory=task_factory,
+                task_fingerprint=lambda task: str(id(task)),
+                baseline_instructions="R0 baseline instructions.",
+                candidate_instructions="R1 candidate instructions.",
+                task_revision="mock-task-v1",
+                scorer_revision="inspect-match-v1",
+                output_dir=Path(temporary) / "invalid-paired-campaign",
+                run_kwargs={"display": "none"},
+            )
+        except ValueError as exc:
+            if "fingerprints differ" not in str(exc):
+                raise
+        else:
+            raise RuntimeError("paired campaign accepted mismatched task fingerprints")
+        print("Inspect fresh-session R0/R1 paired campaign and fingerprint gate PASS (mock only)")
 
 
 if __name__ == "__main__":
