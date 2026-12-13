@@ -87,3 +87,33 @@ def test_release_gate_can_require_agent_session_compliance():
         agent_session_passed=True,
     )
     assert passed.passed
+
+
+def test_release_gate_applies_holm_adjusted_slice_significance():
+    report = _report(n=12, delta=0.2)
+    policy = GatePolicy(
+        min_pairs=2,
+        min_ci_lower=None,
+        max_p_value=None,
+        min_slice_pairs=2,
+        max_slice_adjusted_p_value=0.0,
+    )
+    result = evaluate_gate(
+        report,
+        policy,
+        safety_passed=True,
+        human_approved=True,
+        slice_reports={"reasoning": report},
+    )
+    assert not result.passed
+    assert any(reason.startswith("slice_adjusted_p_value_above_threshold:reasoning") for reason in result.reasons)
+
+
+def test_release_gate_rejects_invalid_holm_threshold():
+    with pytest.raises(ValueError, match="must be in"):
+        evaluate_gate(
+            _report(),
+            GatePolicy(min_ci_lower=None, max_p_value=None, max_slice_adjusted_p_value=1.1),
+            safety_passed=True,
+            human_approved=True,
+        )
