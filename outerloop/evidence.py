@@ -85,7 +85,13 @@ class EvidenceSnapshot:
         self._omitted.append({"path": rel.as_posix(), "reason": reason})
         return False
 
-    def freeze(self, *, source_run_id: str, task_revision: str) -> dict:
+    def freeze(
+        self,
+        *,
+        source_run_id: str,
+        task_revision: str,
+        gold_excluded: bool = False,
+    ) -> dict:
         if self._frozen:
             raise ValueError("snapshot already frozen")
         if not source_run_id or not task_revision:
@@ -94,6 +100,7 @@ class EvidenceSnapshot:
             "schema_version": 1,
             "source_run_id": source_run_id,
             "task_revision": task_revision,
+            "gold_excluded": bool(gold_excluded),
             "files": dict(sorted(self._files.items())),
             "omitted": self._omitted,
             "audit": None,
