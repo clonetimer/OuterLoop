@@ -3,11 +3,11 @@
 from .content import AssetKind, ContentAsset, ContentManifest
 from .evidence import EvidenceSnapshot
 from .gates import GatePolicy, GateResult, evaluate_gate
-from .paired import PairedReport, compare_rows
+from .paired import PairedReport, bootstrap_mean_delta_ci, compare_rows
 from .registry import ContentRegistry
 
 __all__ = [
     "AssetKind", "ContentAsset", "ContentManifest", "EvidenceSnapshot",
-    "ContentRegistry", "GatePolicy", "GateResult", "PairedReport", "compare_rows", "evaluate_gate",
+    "ContentRegistry", "GatePolicy", "GateResult", "PairedReport", "bootstrap_mean_delta_ci", "compare_rows", "evaluate_gate",
 ]
 __version__ = "0.1.0.dev1"
