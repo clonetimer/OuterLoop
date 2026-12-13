@@ -97,3 +97,7 @@ This increment strengthens offline evaluation governance without changing the re
 
 - **P3 — Agent release integration:** `compare` can now require a compliant Agent session audit report. Missing or non-compliant session evidence blocks promotion; the paired report records the supplied audit artifact hash and compliance status. The hash is an identity/tamper check against a retained artifact, not a signature or authorship proof.
 - **Rubric report integrity:** score reports embed canonical rubric semantics as well as a recomputable semantic SHA-256. Cross-version comparison verifies the embedded payload and requires explicit operator opt-in; immutable/signed storage remains necessary for authenticity.
+
+
+- **P1 — Rubric schema compatibility:** canonical rubric writes use schema v2 to include critical minimum floors; v1 artifacts remain readable only after their original v1 canonical SHA-256 is verified, and are upgraded on rewrite.
+- **P3 — Release gate linkage:** the paired compare gate can require a compliant Agent session audit; the report retains the audit artifact path, SHA-256, and compliance result. The artifact hash is not a digital signature.
