@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .audit_bundle import holm_adjust
 from .paired import PairedReport, bootstrap_mean_delta_ci, paired_permutation_p_value
 
 
@@ -21,6 +22,7 @@ class GatePolicy:
     min_slice_pairs: int = 1
     required_slices: tuple[str, ...] = ()
     require_agent_session: bool = False
+    max_slice_adjusted_p_value: float | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,8 @@ def evaluate_gate(
         raise ValueError("minimum pair counts must be positive")
     if len(set(policy.required_slices)) != len(policy.required_slices):
         raise ValueError("required_slices must not contain duplicates")
+    if policy.max_slice_adjusted_p_value is not None and not 0 <= policy.max_slice_adjusted_p_value <= 1:
+        raise ValueError("max_slice_adjusted_p_value must be in [0,1]")
     ci_lower = ci_upper = p_value = None
     if report.n_pairs < policy.min_pairs:
         reasons.append(f"insufficient_pairs:{report.n_pairs}<{policy.min_pairs}")
@@ -121,6 +125,23 @@ def evaluate_gate(
                     reasons.append(f"slice_regression_fraction_exceeded:{label}:{slice_regression:.6f}")
                 if policy.require_zero_critical_regressions and slice_report.critical_regressions:
                     reasons.append(f"slice_critical_regressions:{label}:{slice_report.critical_regressions}")
+    if slice_reports and policy.max_slice_adjusted_p_value is not None:
+        raw_p_values = {
+            label: paired_permutation_p_value(value)
+            for label, value in slice_reports.items()
+        }
+        adjusted = holm_adjust(raw_p_values)
+        slice_results = [
+            item | {"p_value_holm_adjusted": adjusted[item["slice"]]}
+            for item in slice_results
+        ]
+        for label, adjusted_p in adjusted.items():
+            if adjusted_p > policy.max_slice_adjusted_p_value:
+                reasons.append(
+                    f"slice_adjusted_p_value_above_threshold:{label}:{adjusted_p:.6f}"
+                )
+    elif policy.max_slice_adjusted_p_value is not None:
+        reasons.append("slice_reports_missing_for_adjusted_significance")
     if policy.require_agent_session and agent_session_passed is not True:
         reasons.append(
             "agent_session_report_missing"
