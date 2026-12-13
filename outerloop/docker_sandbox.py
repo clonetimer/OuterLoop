@@ -30,7 +30,10 @@ class SandboxResult:
 
 
 def _validate_image(image: str) -> None:
-    if not re.fullmatch(r"[A-Za-z0-9./_:-]+@sha256:[0-9a-f]{64}", image):
+    if not (
+        re.fullmatch(r"[A-Za-z0-9./_:-]+@sha256:[0-9a-f]{64}", image)
+        or re.fullmatch(r"sha256:[0-9a-f]{64}", image)
+    ):
         raise ValueError("sandbox image must be pinned by an immutable sha256 digest")
 
 
