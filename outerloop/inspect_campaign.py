@@ -38,7 +38,10 @@ def run_paired_inspect(
         raise ValueError("campaign output_dir must not already exist")
 
     kwargs = dict(run_kwargs or {})
-    forbidden = {"api_key", "authorization", "access_token", "secret", "password"}
+    forbidden = {
+        "api_key", "authorization", "access_token", "token", "secret",
+        "password", "headers", "extra_headers", "model", "log_dir",
+    }
 
     def inspect_keys(value: object) -> None:
         if isinstance(value, dict):
