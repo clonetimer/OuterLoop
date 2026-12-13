@@ -31,7 +31,7 @@ def test_unix_model_relay_filters_tools_and_uses_host_credentials(tmp_path):
                 "path": self.path,
                 "authorization": self.headers.get("Authorization"),
                 "api_key": self.headers.get("X-Api-Key"),
-                "trace_id": self.headers.get("X-Attacker-Key"),
+                "trace_id": self.headers.get("X-Trace-Id"),
                 "body": json.loads(body),
             })
             response = json.dumps({"ok": True, "model": "frozen-model"}).encode()
@@ -82,7 +82,7 @@ def test_unix_model_relay_filters_tools_and_uses_host_credentials(tmp_path):
         sent = upstream_requests[0]
         assert sent["authorization"] == "Bearer host-secret"
         assert sent["api_key"] == "host-api-secret"
-        assert sent["attacker_key"] == "should-not-be-secret"
+        assert sent["trace_id"] == "trace-123"
         assert sent["body"]["model"] == "frozen-model"
 
         blocked = UnixHTTPConnection(socket_dir / "endpoint.sock")
