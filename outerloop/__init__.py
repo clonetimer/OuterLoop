@@ -2,6 +2,7 @@
 
 from .campaign import CampaignState, RunResult, new_session, require_collection, run_campaign
 from .content import AssetKind, ContentAsset, ContentManifest
+from .docker_sandbox import SandboxResult, run_docker_sandbox
 from .evidence import EvidenceSnapshot, load_evidence_snapshot
 from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
@@ -31,6 +32,7 @@ __all__ = [
     "GateResult",
     "PairedReport",
     "RunResult",
+    "SandboxResult",
     "allowed_paths",
     "bootstrap_mean_delta_ci",
     "check_base_url",
@@ -47,6 +49,7 @@ __all__ = [
     "require_collection",
     "require_isolation",
     "run_campaign",
+    "run_docker_sandbox",
     "run_paired_inspect",
     "validate_request",
 ]
