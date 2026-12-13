@@ -52,7 +52,7 @@ The mock smoke campaign verifies the Harness execution and log-ingestion contrac
 
 ## Paired R0/R1 orchestration
 
-Use run_paired_inspect() when the same task factory can create a fresh Inspect Task for each external instruction asset. The helper creates separate R0 and R1 log directories, calls Inspect twice with the same model identifier and JSON-serializable run configuration, ingests the raw per-sample scores, requires an exact item-ID match, and writes campaign.json with task/scorer revisions and content/config hashes.
+Use run_paired_inspect() when the same task factory can create a fresh Inspect Task for each external instruction asset. The helper creates separate R0 and R1 log directories, calls Inspect twice with the same model identifier and JSON-serializable run configuration, requires a caller-supplied task_fingerprint callback to return the same non-empty task/dataset/scorer signature for both fresh Task objects, ingests the raw per-sample scores, requires an exact item-ID match, and writes campaign.json with task/scorer revisions and content/config/task-fingerprint hashes.
 
 The helper deliberately does not promote content. Pass its PairedReport to the release gate separately, then require safety evidence and a human approval record before ContentRegistry.activate().
 
