@@ -25,3 +25,8 @@ Evidence and current content are explicitly framed as untrusted data. Model outp
 The proposal receipt is written with status candidate_not_approved. The caller may register the candidate as an immutable version, run the paired R0/R1 evaluation, and pass its report through the release gate. ContentRegistry.activate() separately requires gate_passed=true and a non-empty human approval record.
 
 The proposal engine never calls activation, release, or deployment APIs. Failed or incomplete campaigns remain candidates and must not be promoted.
+
+
+## Critical-task annotations
+
+Inspect sample metadata may contain `critical: true`. The paired comparator preserves this marker per item and detects any critical item whose R1 score is lower than its R0 score. The release gate rejects such regressions by default, even when the overall mean score and confidence interval improve. A caller-supplied critical regression count can add findings but cannot override or erase the automatically detected count.
