@@ -37,3 +37,21 @@ def read_inspect_samples(log_path: str | Path) -> list[dict]:
     if not output:
         raise ValueError("Inspect log contains no scored samples")
     return output
+
+
+def with_external_instructions(solver, instructions: str):
+    """Prepend versioned external instructions to an existing Inspect solver chain.
+
+    The caller keeps the task, scorer, model, and Harness code fixed; only the
+    supplied external instruction text changes between R0 and R1.
+    """
+    if not isinstance(instructions, str) or not instructions.strip():
+        raise ValueError("external instructions must be non-empty text")
+    try:
+        from inspect_ai.solver import system_message
+    except ImportError as exc:
+        raise RuntimeError("Install OuterLoop with pip install outerloop[inspect]") from exc
+    if solver is None:
+        raise ValueError("an explicit base solver is required")
+    chain = list(solver) if isinstance(solver, (list, tuple)) else [solver]
+    return [system_message(instructions), *chain]
