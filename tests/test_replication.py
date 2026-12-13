@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from outerloop.replication import analyze_replicates, evaluate_replication_gate
