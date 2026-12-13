@@ -1,4 +1,4 @@
-import pytest
+import pytest  # noqa: I001
 
 from outerloop.judges import aggregate_judges, calibrate_judges
 
