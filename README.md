@@ -64,3 +64,30 @@ See [SECURITY.md](SECURITY.md). Do not commit API keys, model credentials, priva
 ## License
 
 No license has been selected yet. Until a license is added, do not assume that public visibility grants permission to redistribute or reuse the code.
+
+
+## Compare and release-gate R0/R1
+
+Export each Inspect log without changing its original score:
+
+```bash
+outerloop inspect-log path/to/R0.eval --output r0.json
+outerloop inspect-log path/to/R1.eval --output r1.json
+```
+
+Run the paired comparison and write a complete audit report:
+
+```bash
+outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json
+```
+
+The command fails closed by default. To satisfy the non-statistical release prerequisites, supply independently reviewed safety evidence and an explicit human approval record:
+
+```bash
+outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json \
+  --safety-passed --approval-record "review-ticket-123"
+```
+
+The gate still checks minimum pairs, mean delta, paired bootstrap lower confidence bound, regression fraction, critical regressions, and paired sign-flip permutation significance. The CLI writes the report and exits with code 3 when the gate does not pass.
+
+For iterative candidate generation, use `ContentRegistry.active_content()` to retrieve only hash-verified assets from the currently approved version and pass that mapping as `current_content` to `propose_content()`. Candidate generation does not activate the new version.
