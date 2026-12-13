@@ -54,8 +54,14 @@ class ContentRegistry:
         *,
         version: str,
         assets: tuple[ContentAsset, ...],
+        parent_version: str | None = None,
     ) -> Path:
         version = self._version(version)
+        if parent_version is not None:
+            parent_version = self._version(parent_version)
+            if parent_version == version:
+                raise ValueError("content version cannot be its own parent")
+            self._verify_version(parent_version)
         source_path = Path(source)
         target = self.versions / version
         if source_path.is_symlink() or not source_path.is_dir():
@@ -73,7 +79,7 @@ class ContentRegistry:
 
         shutil.copytree(source_path, target)
         try:
-            ContentManifest(version, assets).write(target)
+            ContentManifest(version, assets, parent_version=parent_version).write(target)
             for path in target.rglob("*"):
                 if path.is_file():
                     path.chmod(0o444)
@@ -99,6 +105,9 @@ class ContentRegistry:
         raw_assets = receipt.get("assets")
         if not isinstance(version, str) or not isinstance(raw_assets, list) or not raw_assets:
             raise ValueError("proposal receipt lacks versioned asset metadata")
+        parent_version = receipt.get("parent_version")
+        if parent_version is not None and not isinstance(parent_version, str):
+            raise TypeError("proposal parent_version must be a string or null")
         assets = []
         for raw in raw_assets:
             if not isinstance(raw, dict):
@@ -119,10 +128,20 @@ class ContentRegistry:
                 raise ValueError("proposal asset version differs from proposal version")
             asset.validate()
             assets.append(asset)
-        return self.register(package, version=version, assets=tuple(assets))
+        return self.register(
+            package,
+            version=version,
+            assets=tuple(assets),
+            parent_version=parent_version,
+        )
 
-    def _verify_version(self, version: str) -> dict:
-        path = self.versions / self._version(version)
+    def _verify_version(self, version: str, _seen: set[str] | None = None) -> dict:
+        version = self._version(version)
+        seen = set() if _seen is None else set(_seen)
+        if version in seen:
+            raise ValueError("content lineage contains a cycle")
+        seen.add(version)
+        path = self.versions / version
         if path.is_symlink() or not path.is_dir():
             raise ValueError(f"unknown content version: {version}")
         manifest_path = path / "content-manifest.json"
@@ -144,6 +163,11 @@ class ContentRegistry:
         actual_tree = self._tree_digest_without_manifest(path)
         if actual_tree != manifest.get("tree_sha256"):
             raise ValueError("content tree integrity failure")
+        parent_version = manifest.get("parent_version")
+        if parent_version is not None:
+            if not isinstance(parent_version, str):
+                raise ValueError("content parent_version must be a string or null")
+            self._verify_version(parent_version, seen)
         return manifest
 
     @property
