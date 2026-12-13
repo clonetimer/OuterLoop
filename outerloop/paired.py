@@ -119,3 +119,40 @@ def paired_permutation_p_value(
         if permuted >= observed:
             extreme += 1
     return (extreme + 1) / (resamples + 1)
+
+
+def compare_slices(
+    with_rows: Iterable[dict],
+    without_rows: Iterable[dict],
+    *,
+    slice_field: str = "slice",
+) -> dict[str, PairedReport]:
+    """Compute independent paired reports for every declared evaluation slice.
+
+    Slice labels may be top-level fields or entries in Inspect sample metadata.
+    Both arms must contain the same non-empty slice set; no unlabelled sample is
+    silently dropped.
+    """
+    if not slice_field or not isinstance(slice_field, str):
+        raise ValueError("slice_field must be a non-empty string")
+
+    def group(rows: Iterable[dict], arm: str) -> dict[str, list[dict]]:
+        result: dict[str, list[dict]] = {}
+        for row in rows:
+            metadata = row.get("metadata")
+            value = row.get(slice_field)
+            if value is None and isinstance(metadata, dict):
+                value = metadata.get(slice_field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{arm} item {row.get('item_id')} has no slice label: {slice_field}")
+            result.setdefault(value, []).append(row)
+        return result
+
+    with_groups = group(with_rows, "R1")
+    without_groups = group(without_rows, "R0")
+    if not with_groups or set(with_groups) != set(without_groups):
+        raise ValueError("paired arms must contain the same non-empty slice set")
+    return {
+        label: compare_rows(with_groups[label], without_groups[label])
+        for label in sorted(with_groups)
+    }
