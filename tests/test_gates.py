@@ -119,3 +119,34 @@ def test_release_gate_rejects_invalid_holm_threshold():
             safety_passed=True,
             human_approved=True,
         )
+
+
+def test_holm_slice_gate_fails_closed_for_single_pair_slice():
+    overall = _report(n=3, delta=0.2)
+    one_pair = PairedReport(
+        n_pairs=1,
+        mean_with=0.9,
+        mean_without=0.8,
+        mean_delta=0.1,
+        improved=1,
+        regressed=0,
+        unchanged=0,
+        per_item=({"item_id": "one", "with": 0.9, "without": 0.8, "delta": 0.1, "critical": False},),
+        median_delta=0.1,
+        stddev_delta=0.0,
+        critical_regressions=0,
+    )
+    result = evaluate_gate(
+        overall,
+        GatePolicy(
+            min_pairs=2,
+            min_ci_lower=None,
+            max_p_value=None,
+            max_slice_adjusted_p_value=0.05,
+        ),
+        safety_passed=True,
+        human_approved=True,
+        slice_reports={"small": one_pair},
+    )
+    assert not result.passed
+    assert "insufficient_slice_pairs_for_permutation:small" in result.reasons
