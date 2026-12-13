@@ -19,8 +19,8 @@ from .inspect_ai import read_inspect_samples, with_external_instructions
 from .inspect_campaign import run_paired_inspect
 from .inspect_runtime import make_inspect_runners
 from .isolation import check_isolation, require_isolation
-from .judges import ConsensusScore, JudgeCalibration, aggregate_judges, calibrate_judges
 from .judge_drift import judge_drift
+from .judges import ConsensusScore, JudgeCalibration, aggregate_judges, calibrate_judges
 from .model_relay import (
     allowed_paths,
     check_base_url,
