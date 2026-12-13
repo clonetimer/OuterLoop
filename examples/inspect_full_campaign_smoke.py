@@ -103,6 +103,12 @@ def main() -> None:
             raise RuntimeError("R0/R1 task fingerprints differ")
         if state.r0.task_revision != state.r1.task_revision:
             raise RuntimeError("R0/R1 task revisions differ")
+        if state.r0.model_spec != state.r1.model_spec:
+            raise RuntimeError("R0/R1 model specifications differ")
+        if state.r0.run_config_sha256 != state.r1.run_config_sha256:
+            raise RuntimeError("R0/R1 sampling configurations differ")
+        if state.r0.instructions_sha256 == state.r1.instructions_sha256:
+            raise RuntimeError("R1 did not receive a distinct frozen instruction revision")
         print("Inspect MockLLM full R0/evidence/freeze/fresh-R1 campaign PASS")
 
 
