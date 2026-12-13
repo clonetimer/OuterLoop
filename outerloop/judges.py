@@ -39,11 +39,20 @@ def calibrate_judges(
         raise ValueError("tolerance must be in (0, 1]")
     if min_anchors < 3:
         raise ValueError("min_anchors must be at least 3")
-    if not gold_scores:
-        raise ValueError("gold anchor scores are required")
+    if not isinstance(anchor_scores, dict) or not anchor_scores:
+        raise ValueError("at least one calibrated judge is required")
+    if not isinstance(gold_scores, dict) or len(gold_scores) < min_anchors:
+        raise ValueError(f"at least {min_anchors} fixed gold anchors are required")
     result = {}
+    expected_anchors = set(gold_scores)
     for judge_id, values in sorted(anchor_scores.items()):
-        common = sorted(set(values) & set(gold_scores))
+        if not isinstance(judge_id, str) or not judge_id.strip() or not isinstance(values, dict):
+            raise TypeError("judge IDs and anchor score mappings must be valid")
+        if set(values) != expected_anchors:
+            raise ValueError(
+                f"judge must use the identical fixed gold anchor set: {judge_id}"
+            )
+        common = sorted(expected_anchors)
         if len(common) < min_anchors:
             raise ValueError(
                 f"judge has insufficient matching gold anchors: {judge_id} "
@@ -81,6 +90,8 @@ def aggregate_judges(
     """Produce reliability-weighted consensus; mark unresolved disagreement explicitly."""
     if min_judges < 2 or not 0 <= max_spread <= 1:
         raise ValueError("invalid judge consensus thresholds")
+    if not ratings or not calibration:
+        raise ValueError("non-empty ratings and calibrated judges are required")
     grouped: dict[str, dict[str, float]] = defaultdict(dict)
     for row in ratings:
         judge, criterion, value = row.get("judge_id"), row.get("criterion_id"), row.get("score")
