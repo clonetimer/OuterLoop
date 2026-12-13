@@ -106,3 +106,19 @@ def test_docker_researcher_selects_codex_api_gateway_path(monkeypatch, tmp_path)
     )
     result = researcher(evidence_dir, collected / "experience")
     assert result.exit_code == 0
+
+
+def test_inspect_evolution_researcher_builds_relayed_container_command():
+    from outerloop import make_inspect_evolution_command
+
+    command = make_inspect_evolution_command(
+        model_name="openai/gpt-test",
+        proposal_id="proposal-42",
+        version="0.2.0",
+    )
+    assert command[:4] == ["python", "-m", "outerloop.inspect_evolution", "--model"]
+    assert "openai/gpt-test" in command
+    assert "--evidence-dir" in command
+    assert "/evidence" in command
+    assert "--output-dir" in command
+    assert "/output/experience" in command
