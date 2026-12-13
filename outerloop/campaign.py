@@ -8,8 +8,9 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .docker_sandbox import SandboxResult
 from .evidence import load_evidence_snapshot
-from .experience import freeze_experience
+from .experience import ExperienceSpec, freeze_experience
 from .identity import tree_digest
 from .paired import compare_rows
 
@@ -74,14 +75,62 @@ def require_collection(collection_path: str | Path, experience_dir: str | Path) 
     if receipt_path.resolve().is_relative_to(package_path.resolve()):
         raise ValueError("collection receipt must be outside the frozen experience package")
     data = json.loads(receipt_path.read_text(encoding="utf-8"))
-    if data.get("completed") is not True:
-        raise ValueError("evolution did not complete; no new R1 budget is granted")
+    if (
+        data.get("completed") is not True
+        or data.get("exit_code") != 0
+        or data.get("timed_out") is not False
+        or not data.get("image")
+    ):
+        raise ValueError("evolution did not complete in the approved sandbox; no new R1 budget is granted")
     if package_path.is_symlink() or not package_path.is_dir():
         raise ValueError("collected experience directory is missing")
     expected = data.get("experience_tree_sha256")
     if not expected or tree_digest(package_path) != expected:
         raise ValueError("collection receipt does not seal the experience package")
     return data
+
+
+def write_collection_receipt(
+    collection_dir: str | Path,
+    experience_dir: str | Path,
+    sandbox_result: SandboxResult,
+) -> dict:
+    """Host-side completion receipt; the untrusted container cannot self-attest."""
+    if sandbox_result.timed_out or sandbox_result.exit_code != 0:
+        raise ValueError("evolution sandbox did not complete successfully")
+    if not (
+        sandbox_result.image.startswith("sha256:")
+        or "@sha256:" in sandbox_result.image
+    ):
+        raise ValueError("collection receipt requires an immutable sandbox image digest")
+    collection_root = Path(collection_dir)
+    package = Path(experience_dir)
+    if package.is_symlink() or not package.is_dir():
+        raise ValueError("sandbox did not produce an experience package")
+    if collection_root.is_symlink() or not collection_root.is_dir():
+        raise ValueError("collection output directory is missing")
+    receipt_path = collection_root / "collection.json"
+    if receipt_path.exists() or receipt_path.is_symlink():
+        raise ValueError("collection receipt is host-owned and must not be supplied by the container")
+    digest = tree_digest(package)
+    summary = ExperienceSpec(package, digest).verify()
+    receipt = {
+        "completed": True,
+        "exit_code": sandbox_result.exit_code,
+        "timed_out": False,
+        "image": sandbox_result.image,
+        "experience_tree_sha256": digest,
+        "experience_files": summary["files"],
+        "experience_bytes": summary["bytes"],
+        "evidence_tree_sha256": sandbox_result.evidence_tree_sha256,
+    }
+    temporary = receipt_path.with_suffix(".tmp")
+    temporary.write_text(
+        json.dumps(receipt, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(receipt_path)
+    return receipt
 
 
 def _write_state(path: Path, state: CampaignState) -> None:
@@ -99,7 +148,7 @@ def run_campaign(
     source_run: str | Path,
     r0_runner: Callable[[str, Path], dict],
     evidence_builder: Callable[[str | Path, Path, RunResult], dict],
-    researcher: Callable[[Path, Path], None],
+    researcher: Callable[[Path, Path], SandboxResult],
     r1_runner: Callable[[str, Path, Path], dict],
 ) -> CampaignState:
     """Execute exactly one campaign. Failed/interrupted campaigns are not auto-retried.
@@ -156,7 +205,10 @@ def run_campaign(
         collected = base / "collected"
         experience_dir = collected / "experience"
         collected.mkdir()
-        researcher(evidence_dir, experience_dir)
+        sandbox_result = researcher(evidence_dir, experience_dir)
+        if sandbox_result.evidence_tree_sha256 != state.evidence_receipt["tree_sha256"]:
+            raise ValueError("evolution sandbox used a different evidence snapshot")
+        write_collection_receipt(collected, experience_dir, sandbox_result)
         state.collection = require_collection(collected / "collection.json", experience_dir)
         state.phase = "collection_complete"
         state.notes.append("collection completion receipt verified before freezing")
@@ -205,4 +257,5 @@ __all__ = [
     "new_session",
     "require_collection",
     "run_campaign",
+    "write_collection_receipt",
 ]
