@@ -4,6 +4,7 @@ from .content import AssetKind, ContentAsset, ContentManifest
 from .evidence import EvidenceSnapshot
 from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
+from .inspect_campaign import run_paired_inspect
 from .isolation import check_isolation, require_isolation
 from .model_relay import (
     allowed_paths,
@@ -35,6 +36,7 @@ __all__ = [
     "freeze_experience",
     "gateway_target",
     "require_isolation",
+    "run_paired_inspect",
     "validate_request",
 ]
 __version__ = "0.1.0.dev1"
