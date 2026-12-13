@@ -63,3 +63,10 @@ registry.activate(
 ```
 
 The gate result must be produced from the corresponding R0/R1 paired report. Candidate generation, registration, and activation are deliberately separate operations.
+
+
+## Parent-version lineage for iterative evolution
+
+Each candidate proposal may declare a `parent_version`. The host carries this value into the immutable content manifest when `register_proposal()` is called. A parent must already exist and pass its own integrity verification; self-parenting, missing parents, and lineage cycles are rejected. The manifest therefore records a verifiable ancestry chain without mutating prior versions.
+
+The isolated Inspect evolution command accepts `--parent-version`, and `make_inspect_evolution_researcher(parent_version=...)` forwards the lineage identifier. A child remains an inactive candidate until it independently passes paired evaluation and approval.
