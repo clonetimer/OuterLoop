@@ -63,3 +63,27 @@ def test_release_gate_rejects_underpowered_slice_even_when_mean_is_positive():
     )
     assert not result.passed
     assert "insufficient_slice_pairs:hard:2<3" in result.reasons
+
+
+def test_release_gate_can_require_agent_session_compliance():
+    report = _report()
+    policy = GatePolicy(
+        min_pairs=2,
+        min_ci_lower=None,
+        max_p_value=None,
+        require_agent_session=True,
+    )
+    missing = evaluate_gate(
+        report, policy, safety_passed=True, human_approved=True,
+    )
+    assert "agent_session_report_missing" in missing.reasons
+    failed = evaluate_gate(
+        report, policy, safety_passed=True, human_approved=True,
+        agent_session_passed=False,
+    )
+    assert "agent_session_not_compliant" in failed.reasons
+    passed = evaluate_gate(
+        report, policy, safety_passed=True, human_approved=True,
+        agent_session_passed=True,
+    )
+    assert passed.passed
