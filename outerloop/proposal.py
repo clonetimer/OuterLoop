@@ -202,3 +202,43 @@ def propose_content(
         assets=tuple(asset for asset, _ in parsed),
         rationale=rationale,
     )
+
+
+def make_inspect_generator(
+    model_name: str,
+    *,
+    model_args: dict | None = None,
+    config=None,
+) -> Callable[[str], str]:
+    """Build a synchronous proposal callback backed by Inspect's model API.
+
+    Provider credentials must come from environment variables. A fresh,
+    non-memoized Inspect model client is opened and closed for each proposal
+    request so event-loop-bound HTTP clients are not reused across asyncio.run.
+    """
+    if not isinstance(model_name, str) or not model_name.strip():
+        raise ValueError("Inspect model name is required")
+    arguments = dict(model_args or {})
+    forbidden = {"api_key", "authorization", "access_token", "token", "secret", "password", "headers"}
+    if any(str(key).lower() in forbidden for key in arguments):
+        raise ValueError("provider credentials must be supplied through environment variables")
+
+    def generate(prompt: str) -> str:
+        async def request() -> str:
+            try:
+                from inspect_ai.model import get_model
+            except ImportError as exc:
+                raise RuntimeError("Install OuterLoop with pip install outerloop[inspect]") from exc
+            async with get_model(model_name, memoize=False, **arguments) as model:
+                if config is None:
+                    output = await model.generate(prompt)
+                else:
+                    output = await model.generate(prompt, config=config)
+                return output.completion
+
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(request())
+        raise RuntimeError("make_inspect_generator is synchronous and cannot run inside an active event loop")
+
