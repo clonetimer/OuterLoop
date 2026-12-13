@@ -10,7 +10,7 @@ Gold-like path components (for example gold, answer_key, and ground_truth) are r
 
 ## Proposal contract
 
-propose_content() accepts a generator callback with the contract:
+propose_content() accepts a generator callback with the contract. make_inspect_generator() supplies a callback backed by Inspect's model API, using a fresh non-memoized model client per proposal and provider credentials from environment variables.
 
 - Input: one prompt containing the frozen evidence manifest, evidence text, and optional current content.
 - Output: one JSON object with rationale and assets.
