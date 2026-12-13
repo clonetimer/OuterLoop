@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .content import AssetKind, ContentAsset
+from .evidence import load_evidence_snapshot
 from .identity import safe_relative, sha256_bytes
 
 MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
@@ -30,37 +31,10 @@ class CandidateProposal:
 
 
 def _load_evidence(root: str | Path) -> tuple[dict, dict[str, str]]:
-    base = Path(root)
-    if base.is_symlink() or not base.is_dir():
-        raise ValueError("evidence must be a real frozen directory")
-    manifest_path = base / "evidence.json"
-    if manifest_path.is_symlink() or not manifest_path.is_file():
-        raise ValueError("frozen evidence manifest is missing")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("gold_excluded") is not True:
-        raise PermissionError("candidate generation requires explicit gold_excluded=true attestation")
-    files = manifest.get("files")
-    if not isinstance(files, dict) or not files:
-        raise ValueError("evidence manifest contains no allow-listed files")
-    evidence: dict[str, str] = {}
-    total = 0
-    for raw_path, expected_hash in sorted(files.items()):
-        relative = safe_relative(raw_path)
-        if any(part.lower() in {"gold", "golden", "answer_key", "ground_truth"} for part in relative.parts):
-            raise PermissionError(f"gold-like evidence path is forbidden: {relative}")
-        source = base / relative
-        if source.is_symlink() or not source.is_file():
-            raise ValueError(f"evidence file missing or unsafe: {relative}")
-        data = source.read_bytes()
-        total += len(data)
-        if total > MAX_EVIDENCE_BYTES:
-            raise ValueError("evidence exceeds candidate-generation size limit")
-        if sha256_bytes(data) != expected_hash:
-            raise ValueError(f"evidence hash mismatch: {relative}")
-        try:
-            evidence[relative.as_posix()] = data.decode("utf-8")
-        except UnicodeDecodeError as exc:
-            raise ValueError(f"evidence must be UTF-8 text: {relative}") from exc
+    manifest, evidence, _tree_sha256 = load_evidence_snapshot(
+        root,
+        require_gold_excluded=True,
+    )
     return manifest, evidence
 
 
