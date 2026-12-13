@@ -8,6 +8,7 @@ from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_campaign import run_paired_inspect
 from .isolation import check_isolation, require_isolation
+from .model_relay_server import RelayConfig, UnixModelRelay
 from .model_relay import (
     allowed_paths,
     check_base_url,
@@ -31,8 +32,10 @@ __all__ = [
     "GatePolicy",
     "GateResult",
     "PairedReport",
+    "RelayConfig",
     "RunResult",
     "SandboxResult",
+    "UnixModelRelay",
     "allowed_paths",
     "bootstrap_mean_delta_ci",
     "check_base_url",
