@@ -22,9 +22,22 @@ class ContentRegistry:
             raise ValueError("registry root cannot be a symlink")
         self.root.mkdir(parents=True, exist_ok=True)
         self.versions = self.root / "versions"
+        if self.versions.is_symlink():
+            raise ValueError("registry versions directory cannot be a symlink")
         self.versions.mkdir(exist_ok=True)
         self.active_file = self.root / "active.json"
         self.history_file = self.root / "activation-history.jsonl"
+        self._validate_control_paths()
+
+    def _validate_control_paths(self) -> None:
+        if self.root.is_symlink() or self.versions.is_symlink():
+            raise ValueError("registry control directories cannot be symlinks")
+        if self.active_file.is_symlink() or self.history_file.is_symlink():
+            raise ValueError("registry control files cannot be symlinks")
+        if self.active_file.exists() and not self.active_file.is_file():
+            raise ValueError("registry active pointer must be a regular file")
+        if self.history_file.exists() and not self.history_file.is_file():
+            raise ValueError("registry activation history must be a regular file")
 
     @staticmethod
     def _version(value: str) -> str:
@@ -172,6 +185,7 @@ class ContentRegistry:
 
     @property
     def active_version(self) -> str | None:
+        self._validate_control_paths()
         if not self.active_file.exists():
             return None
         return json.loads(self.active_file.read_text(encoding="utf-8"))["version"]
@@ -195,6 +209,7 @@ class ContentRegistry:
         return content
 
     def activate(self, version: str, *, approval: str, gate_passed: bool, action: str = "activate") -> dict:
+        self._validate_control_paths()
         version = self._version(version)
         if not gate_passed:
             raise PermissionError("release gate did not pass")
