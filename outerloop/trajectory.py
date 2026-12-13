@@ -1,7 +1,5 @@
 """Deterministic evaluation of agent tool-call trajectories."""
 
-from __future__ import annotations
-
 import dataclasses
 import hashlib
 import json
