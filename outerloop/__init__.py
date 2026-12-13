@@ -8,7 +8,6 @@ from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_campaign import run_paired_inspect
 from .isolation import check_isolation, require_isolation
-from .model_relay_server import RelayConfig, UnixModelRelay
 from .model_relay import (
     allowed_paths,
     check_base_url,
@@ -16,6 +15,7 @@ from .model_relay import (
     gateway_target,
     validate_request,
 )
+from .model_relay_server import RelayConfig, UnixModelRelay
 from .paired import PairedReport, bootstrap_mean_delta_ci, compare_rows
 from .proposal import CandidateProposal, make_inspect_generator, propose_content
 from .registry import ContentRegistry
