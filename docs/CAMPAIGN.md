@@ -24,6 +24,6 @@ The collection receipt is deliberately outside the experience package. This reso
 
 make_inspect_runners() supplies the R0/R1 callbacks directly to run_campaign(). It constructs a fresh Inspect Task for each arm, verifies an identical task/scorer fingerprint, executes Inspect, reads the original per-sample scores, and returns task/scorer revision metadata for campaign-state persistence.
 
-For R1, it validates the frozen ExperienceSpec and injects the root CLAUDE.md or AGENTS.md together with each skills/<name>/SKILL.md file as external system context. The R1 run never receives the R0 workspace.
+For R1, it validates the frozen ExperienceSpec and injects the root CLAUDE.md or AGENTS.md together with each skills/<name>/SKILL.md and Markdown assets under instructions/, knowledge/, and policies/ as external system context. The R1 run never receives the R0 workspace.
 
 CI runs examples/inspect_full_campaign_smoke.py to verify the complete Inspect MockLLM R0 → evidence → collection receipt → frozen experience → fresh R1 path. This is an execution-contract test, not real-provider efficacy evidence.
