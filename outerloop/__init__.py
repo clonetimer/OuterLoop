@@ -33,6 +33,7 @@ from .paired import (
 )
 from .proposal import CandidateProposal, make_inspect_generator, propose_content
 from .registry import ContentRegistry
+from .replication import ReplicationReport, analyze_replicates, evaluate_replication_gate
 
 __all__ = [
     "AssetKind",
@@ -41,6 +42,9 @@ __all__ = [
     "ContentAsset",
     "ContentManifest",
     "ContentRegistry",
+    "ReplicationReport",
+    "analyze_replicates",
+    "evaluate_replication_gate",
     "EvidenceSnapshot",
     "ExperienceSpec",
     "GatePolicy",
