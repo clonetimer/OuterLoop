@@ -98,7 +98,10 @@ def compare_score_reports(
     Cross-version comparison is opt-in. A changed criterion description, weight,
     critical floor, evidence requirement, criterion set, or score range blocks it.
     """
-    required = {"rubric_id", "rubric_version", "rubric_sha256", "criterion_scores"}
+    required = {
+        "rubric_id", "rubric_version", "rubric_sha256",
+        "rubric_semantic_sha256", "rubric_semantics", "criterion_scores",
+    }
     for label, report in (("left", left), ("right", right)):
         if not isinstance(report, dict) or not required.issubset(report):
             raise ValueError(f"{label} score report lacks rubric provenance")
@@ -115,23 +118,36 @@ def compare_score_reports(
                 raise ValueError(f"{label} contains invalid criterion score")
         if not math.isfinite(float(report.get("normalized_total", float("nan")))):
             raise ValueError(f"{label} normalized_total must be finite")
+        semantics = report["rubric_semantics"]
+        if not isinstance(semantics, dict) or _digest(semantics) != report["rubric_semantic_sha256"]:
+            raise ValueError(f"{label} canonical rubric semantics do not match their fingerprint")
+        if semantics.get("rubric_id") != report["rubric_id"]:
+            raise ValueError(f"{label} semantic rubric payload does not match rubric_id")
+        criteria = semantics.get("criteria")
+        if not isinstance(criteria, list):
+            raise ValueError(f"{label} semantic rubric payload has no criteria list")
+        criterion_ids = {
+            item.get("criterion_id") for item in criteria if isinstance(item, dict)
+        }
+        if criterion_ids != set(report["criterion_scores"]):
+            raise ValueError(f"{label} score criterion IDs do not match canonical rubric semantics")
+        score_min, score_max = semantics.get("score_min"), semantics.get("score_max")
+        if not isinstance(score_min, (int, float)) or not isinstance(score_max, (int, float)) or score_max <= score_min:
+            raise ValueError(f"{label} semantic rubric score bounds are invalid")
+        if not 0.0 <= float(report["normalized_total"]) <= 1.0:
+            raise ValueError(f"{label} normalized_total must be in [0,1]")
+        for criterion_id, value in report["criterion_scores"].items():
+            if not score_min <= float(value) <= score_max:
+                raise ValueError(f"{label} criterion score outside rubric bounds: {criterion_id}")
 
     if left["rubric_id"] != right["rubric_id"]:
         raise ValueError("score reports use different rubric IDs")
-    if left["rubric_sha256"] != right["rubric_sha256"]:
-        if not allow_version_equivalence:
-            raise ValueError("rubric hashes differ; explicit version-equivalence approval is required")
-        left_semantics, right_semantics = left.get("rubric_semantics"), right.get("rubric_semantics")
-        if not isinstance(left_semantics, dict) or not isinstance(right_semantics, dict):
-            raise ValueError("cross-version comparison requires canonical rubric semantic payloads")
-        left_semantic_digest, right_semantic_digest = _digest(left_semantics), _digest(right_semantics)
-        if (
-            left.get("rubric_semantic_sha256") != left_semantic_digest
-            or right.get("rubric_semantic_sha256") != right_semantic_digest
-            or left_semantic_digest != right_semantic_digest
-            or left_semantics != right_semantics
-        ):
-            raise ValueError("cross-version comparison requires matching verified semantic hashes")
+    if left["rubric_semantics"] != right["rubric_semantics"]:
+        raise ValueError("score reports have different rubric semantics")
+    if left["rubric_sha256"] != right["rubric_sha256"] and not allow_version_equivalence:
+        raise ValueError("rubric hashes differ; explicit version-equivalence approval is required")
+    if left["rubric_semantic_sha256"] != right["rubric_semantic_sha256"]:
+        raise ValueError("score reports have different rubric semantic fingerprints")
         if left_semantics.get("rubric_id") != left["rubric_id"]:
             raise ValueError("left semantic rubric payload does not match rubric_id")
         semantic_criterion_ids = {
@@ -147,8 +163,8 @@ def compare_score_reports(
         key: float(right["criterion_scores"][key]) - float(left["criterion_scores"][key])
         for key in sorted(left["criterion_scores"])
     }
-    semantic_left = left.get("rubric_semantic_sha256", left["rubric_sha256"])
-    semantic_right = right.get("rubric_semantic_sha256", right["rubric_sha256"])
+    semantic_left = left["rubric_semantic_sha256"]
+    semantic_right = right["rubric_semantic_sha256"]
     status = "identical" if left["rubric_sha256"] == right["rubric_sha256"] else "version_only"
     compatibility = RubricCompatibility(
         rubric_id=left["rubric_id"],
