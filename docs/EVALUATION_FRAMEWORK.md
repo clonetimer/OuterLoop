@@ -207,3 +207,14 @@ outerloop compare --r1 r1.json --r0 r0.json --output paired.json \
   --slice-field task_family --required-slices reasoning planning recovery \
   --min-slice-pairs 20 --max-slice-adjusted-p-value 0.05
 ```
+
+
+### Audit inventory as a release prerequisite
+
+The paired compare gate can require a verified audit-manifest report. The CLI records the report path, SHA-256 of the report bytes, and verification boolean in the paired gate artifact. This ties the release decision to a specific retained inventory report. It does not itself make the inventory immutable; store the report and its source artifacts in access-controlled, append-only or signed storage for stronger provenance.
+
+```bash
+outerloop compare --r1 r1.json --r0 r0.json --output release-gate.json \
+  --audit-manifest-report audit-verification.json --require-audit-manifest \
+  --safety-passed --approval-record "release-review-2026-001"
+```
