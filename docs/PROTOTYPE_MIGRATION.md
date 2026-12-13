@@ -23,7 +23,7 @@ Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer
 | EvidenceSnapshot | outerloop/evidence.py | Adapted; stricter cross-platform path checks |
 | ExperienceSpec | outerloop/experience.py | Adapted; includes structural validation and read-only freeze |
 | runtime.py task/job/freeze functions | — | Not migrated; Harbor-specific task/job layer needs an Inspect-native design |
-| model_relay.py | outerloop/model_relay.py | Pure request guards adapted; no live socket proxy is started |
+| model_relay.py | outerloop/model_relay.py, model_relay_server.py, relay_bridge.py | Request guards, host Unix-socket HTTP relay, and in-container loopback bridge implemented; Docker CI verifies upstream credential isolation |
 | isolation.py | outerloop/isolation.py and outerloop/docker_sandbox.py | Contract checks plus digest-pinned Docker runtime runner and CI smoke; production relay/isolation audit remains open |
 | finish_research.py | — | Not migrated |
 | demo campaign | outerloop/campaign.py | Adapter-neutral one-shot state machine ported; evidence selection remains callback-owned |
@@ -50,4 +50,4 @@ The normalized package now also exposes the ExperienceSpec/freeze contract, mode
 The original demo's collection receipt and experience package shared a directory, while ExperienceSpec rejects unexpected root files. The normalized campaign separates collected/collection.json from collected/experience/ and verifies the receipt's experience_tree_sha256 before freezing. This avoids freezing the completion receipt into the agent-facing package.
 
 
-The Docker runtime is a new hardened implementation rather than a verbatim port of the prototype's contract-only checker. It is tested with a digest-pinned BusyBox image in CI. The model relay mount is only a socket contract; the host-side HTTP relay server remains unimplemented.
+The Docker runtime is a new hardened implementation rather than a verbatim port of the prototype's contract-only checker. It is tested with a digest-pinned BusyBox image in CI. The host-side relay and in-container TCP-to-Unix bridge are now implemented and exercised together by Docker CI. Production provider-specific review, adversarial relay tests, and real external-model campaign remain open.
