@@ -78,7 +78,8 @@ outerloop inspect-log path/to/R1.eval --output r1.json
 Run the paired comparison and write a complete audit report:
 
 ```bash
-outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json
+outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json \
+  --campaign-id "campaign-2026-001"
 ```
 
 The command fails closed by default. To satisfy the non-statistical release prerequisites, supply independently reviewed safety evidence and an explicit human approval record:
@@ -126,4 +127,4 @@ outerloop replicate --reports campaign-01.json campaign-02.json campaign-03.json
   --safety-passed --approval-record "replication-review-123"
 ```
 
-Replication statistics treat each campaign—not each item—as the independent unit. The report includes between-campaign dispersion, confidence interval, sign-flip significance, and the fraction of campaigns that regressed. The default gate requires at least three campaigns, no negative campaign, safety evidence, and human approval.
+Each paired report must include a unique `campaign_id` (supply it with `outerloop compare --campaign-id`). Duplicate or missing campaign identities are rejected. Replication statistics treat each campaign—not each item—as the independent unit. The report includes between-campaign dispersion, confidence interval, sign-flip significance, and the fraction of campaigns that regressed. The default gate requires at least three campaigns, no negative campaign, safety evidence, and human approval.
