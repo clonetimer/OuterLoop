@@ -84,6 +84,23 @@ def main() -> int:
     trajectory_check.add_argument("--allowed-tools", nargs="+", required=True)
     trajectory_check.add_argument("--output", type=Path, required=True)
 
+    rubric_compare = commands.add_parser(
+        "rubric-compare",
+        help="compare score reports only when rubric semantics are compatible",
+    )
+    rubric_compare.add_argument("--left", type=Path, required=True)
+    rubric_compare.add_argument("--right", type=Path, required=True)
+    rubric_compare.add_argument("--allow-version-equivalence", action="store_true")
+    rubric_compare.add_argument("--output", type=Path, required=True)
+
+    agent_session_check = commands.add_parser(
+        "agent-session-check",
+        help="audit a multi-turn Agent session trace",
+    )
+    agent_session_check.add_argument("--input", type=Path, required=True)
+    agent_session_check.add_argument("--allowed-tools", nargs="+", required=True)
+    agent_session_check.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
 
     if args.command == "rubric-score":
@@ -101,6 +118,7 @@ def main() -> int:
             "rubric_id": result.rubric_id,
             "rubric_version": result.rubric_version,
             "rubric_sha256": result.rubric_sha256,
+            "rubric_semantic_sha256": result.rubric_semantic_sha256,
             "critical_failures": result.critical_failures,
             "passed": not result.critical_failures,
         }
@@ -152,6 +170,52 @@ def main() -> int:
         args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"judges={len(calibration)} criteria={len(consensus)} calibrated={payload['passed']}")
         return 0 if payload["passed"] else 3
+
+    if args.command == "rubric-compare":
+        from .rubric_compat import compare_score_reports
+
+        left = json.loads(args.left.read_text(encoding="utf-8"))
+        right = json.loads(args.right.read_text(encoding="utf-8"))
+        try:
+            result = compare_score_reports(
+                left,
+                right,
+                allow_version_equivalence=args.allow_version_equivalence,
+            )
+            passed = True
+            error = None
+            comparison = {
+                "compatibility": asdict(result.compatibility),
+                "left_score": result.left_score,
+                "right_score": result.right_score,
+                "delta": result.delta,
+                "criterion_deltas": result.criterion_deltas,
+            }
+        except (TypeError, ValueError) as exc:
+            passed = False
+            error = str(exc)
+            comparison = None
+        payload = {
+            "schema_version": 1,
+            "passed": passed,
+            "error": error,
+            "comparison": comparison,
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"rubric_comparison_passed={passed}")
+        return 0 if passed else 3
+
+    if args.command == "agent-session-check":
+        from .agent_session import evaluate_agent_session
+
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        result = evaluate_agent_session(source, allowed_tools=set(args.allowed_tools))
+        payload = result.as_dict()
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"turns={result.n_turns} session_compliant={result.session_compliant}")
+        return 0 if result.session_compliant else 3
 
     if args.command == "trajectory-check":
         source = json.loads(args.input.read_text(encoding="utf-8"))
