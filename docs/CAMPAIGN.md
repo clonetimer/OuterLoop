@@ -18,3 +18,12 @@ A missing or incomplete collection receipt blocks freezing and R1. Any exception
 R0 and R1 results are compared by exact item_id pairing. The campaign never re-scores, chooses a better retry, or omits an item. Raw Inspect logs remain in their arm directories; campaign-state.json stores run identity and counts rather than full model responses.
 
 The collection receipt is deliberately outside the experience package. This resolves a structural inconsistency in the supplied prototype: its demo placed the receipt in the package root, while ExperienceSpec requires exactly one root instruction file and rejects other root files.
+
+
+## Inspect-native runner integration
+
+make_inspect_runners() supplies the R0/R1 callbacks directly to run_campaign(). It constructs a fresh Inspect Task for each arm, verifies an identical task/scorer fingerprint, executes Inspect, reads the original per-sample scores, and returns task/scorer revision metadata for campaign-state persistence.
+
+For R1, it validates the frozen ExperienceSpec and injects the root CLAUDE.md or AGENTS.md together with each skills/<name>/SKILL.md file as external system context. The R1 run never receives the R0 workspace.
+
+CI runs examples/inspect_full_campaign_smoke.py to verify the complete Inspect MockLLM R0 → evidence → collection receipt → frozen experience → fresh R1 path. This is an execution-contract test, not real-provider efficacy evidence.
