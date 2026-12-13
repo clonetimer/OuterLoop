@@ -7,6 +7,7 @@ resource limits, dropped Linux capabilities, and a non-root UID.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -94,6 +95,8 @@ def run_docker_sandbox(
     output.mkdir(parents=True)
     output.chmod(0o770)
     container_gid = output.stat().st_gid
+    host_uid = os.getuid() if hasattr(os, "getuid") else 65534
+    container_uid = host_uid if host_uid != 0 else 65534
 
     mounts = [
         f"type=bind,src={evidence.resolve()},dst=/evidence,readonly",
@@ -147,7 +150,7 @@ def run_docker_sandbox(
         "--read-only",
         "--security-opt=no-new-privileges:true",
         "--cap-drop=ALL",
-        f"--user=65534:{container_gid}",
+        f"--user={container_uid}:{container_gid}",
         "--ipc=private",
         "--shm-size=64m",
         "--workdir=/workspace",
