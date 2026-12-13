@@ -141,6 +141,7 @@ class _RelayHandler(BaseHTTPRequestHandler):
         else:
             connection = http.client.HTTPConnection(host, port, timeout=config.timeout_seconds)
 
+        response_started = False
         try:
             connection.request("POST", self.path, body=raw_body, headers=headers)
             upstream = connection.getresponse()
@@ -162,6 +163,7 @@ class _RelayHandler(BaseHTTPRequestHandler):
                 self.send_header("Transfer-Encoding", "chunked")
             self.send_header("Connection", "close")
             self.end_headers()
+            response_started = True
             self.close_connection = True
 
             if not no_body:
@@ -180,8 +182,10 @@ class _RelayHandler(BaseHTTPRequestHandler):
                     self.wfile.write(b"0\r\n\r\n")
                     self.wfile.flush()
         except (OSError, http.client.HTTPException, TimeoutError):
-            if not self.wfile.closed:
+            if not response_started:
                 self._reply(502, "Configured model upstream is unavailable")
+            else:
+                self.close_connection = True
         finally:
             connection.close()
 
