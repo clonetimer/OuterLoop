@@ -8,7 +8,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .docker_sandbox import SandboxResult, run_docker_sandbox
-from .inspect_evolution import make_inspect_evolution_command
 from .model_relay import gateway_target
 from .model_relay_server import RelayConfig, UnixModelRelay
 
@@ -109,6 +108,8 @@ def make_inspect_evolution_researcher(
     pids_limit: int = 128,
 ) -> Callable[[Path, Path], SandboxResult]:
     """Create a complete isolated Inspect-backed content evolution callback."""
+    from .inspect_evolution import make_inspect_evolution_command
+
     command = make_inspect_evolution_command(
         model_name=model_name,
         proposal_id=proposal_id,
