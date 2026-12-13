@@ -243,3 +243,4 @@ def make_inspect_generator(
             return asyncio.run(request())
         raise RuntimeError("make_inspect_generator is synchronous and cannot run inside an active event loop")
 
+    return generate
