@@ -101,5 +101,5 @@ def test_cli_replicate_aggregates_multiple_campaign_reports(tmp_path, monkeypatc
     )
     assert main() == 0
     payload = json.loads(output.read_text(encoding="utf-8"))
-    assert payload["replication_report"]["n_campaigns"] == 3
+    assert payload["replication_report"]["n_campaigns"] == 5
     assert payload["gate"]["passed"] is True
