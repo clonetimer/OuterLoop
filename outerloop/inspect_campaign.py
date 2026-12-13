@@ -16,6 +16,7 @@ def run_paired_inspect(
     *,
     model: str,
     task_factory: Callable[[str], object],
+    task_fingerprint: Callable[[object], str],
     baseline_instructions: str,
     candidate_instructions: str,
     task_revision: str,
@@ -59,10 +60,18 @@ def run_paired_inspect(
     except TypeError as exc:
         raise ValueError("run_kwargs must be JSON-serializable for reproducible provenance") from exc
 
+    if not callable(task_fingerprint):
+        raise TypeError("task_fingerprint callback is required to attest fixed task/scorer configuration")
     task_r0 = task_factory(baseline_instructions)
     task_r1 = task_factory(candidate_instructions)
     if task_r0 is task_r1:
         raise ValueError("task_factory must return a fresh Task for each campaign arm")
+    fingerprint_r0 = task_fingerprint(task_r0)
+    fingerprint_r1 = task_fingerprint(task_r1)
+    if not isinstance(fingerprint_r0, str) or not fingerprint_r0.strip():
+        raise ValueError("R0 task fingerprint must be a non-empty string")
+    if fingerprint_r0 != fingerprint_r1:
+        raise ValueError("R0 and R1 task/scorer fingerprints differ; paired campaign is invalid")
 
     destination.mkdir(parents=True)
     arms: dict[str, dict] = {}
@@ -97,6 +106,7 @@ def run_paired_inspect(
         "model": model,
         "task_revision": task_revision,
         "scorer_revision": scorer_revision,
+        "task_fingerprint_sha256": hashlib.sha256(fingerprint_r0.encode()).hexdigest(),
         "run_kwargs_sha256": hashlib.sha256(config_text.encode()).hexdigest(),
         "baseline_instructions_sha256": hashlib.sha256(baseline_instructions.encode()).hexdigest(),
         "candidate_instructions_sha256": hashlib.sha256(candidate_instructions.encode()).hexdigest(),
