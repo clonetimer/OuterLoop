@@ -21,6 +21,9 @@ class RunResult:
     session_id: str
     items: list[dict]
     log_path: str | None = None
+    task_fingerprint: str | None = None
+    task_revision: str | None = None
+    scorer_revision: str | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -28,6 +31,9 @@ class RunResult:
             "session_id": self.session_id,
             "n_items": len(self.items),
             "log_path": self.log_path,
+            "task_fingerprint": self.task_fingerprint,
+            "task_revision": self.task_revision,
+            "scorer_revision": self.scorer_revision,
         }
 
 
@@ -177,6 +183,9 @@ def run_campaign(
             session_id=r0_session,
             items=r0_data["items"],
             log_path=r0_data.get("log_path"),
+            task_fingerprint=r0_data.get("task_fingerprint"),
+            task_revision=r0_data.get("task_revision"),
+            scorer_revision=r0_data.get("scorer_revision"),
         )
         state.phase = "r0_complete"
         state.notes.append("R0 complete; original per-item scores retained without rescoring")
@@ -231,6 +240,9 @@ def run_campaign(
             session_id=r1_session,
             items=r1_data["items"],
             log_path=r1_data.get("log_path"),
+            task_fingerprint=r1_data.get("task_fingerprint"),
+            task_revision=r1_data.get("task_revision"),
+            scorer_revision=r1_data.get("scorer_revision"),
         )
         state.phase = "r1_complete"
         state.notes.append("R1 ran in a fresh session with only the frozen package injected")
