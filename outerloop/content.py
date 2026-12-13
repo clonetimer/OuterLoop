@@ -66,6 +66,7 @@ class ContentManifest:
     version: str
     assets: tuple[ContentAsset, ...]
     tree_sha256: str = ""
+    parent_version: str | None = None
 
     def write(self, root: str | Path) -> Path:
         base = Path(root)
@@ -95,6 +96,7 @@ class ContentManifest:
         payload = {
             "schema_version": 1,
             "version": self.version,
+            "parent_version": self.parent_version,
             "tree_sha256": actual_tree,
             "assets": [asdict(a) | {"kind": a.kind.value} for a in self.assets],
         }
