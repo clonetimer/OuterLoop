@@ -18,6 +18,8 @@ class GatePolicy:
     max_p_value: float | None = 0.05
     min_slice_mean_delta: float | None = None
     max_slice_regression_fraction: float | None = None
+    min_slice_pairs: int = 1
+    required_slices: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,10 @@ def evaluate_gate(
     slice_reports: dict[str, PairedReport] | None = None,
 ) -> GateResult:
     reasons: list[str] = []
+    if policy.min_pairs < 1 or policy.min_slice_pairs < 1:
+        raise ValueError("minimum pair counts must be positive")
+    if len(set(policy.required_slices)) != len(policy.required_slices):
+        raise ValueError("required_slices must not contain duplicates")
     ci_lower = ci_upper = p_value = None
     if report.n_pairs < policy.min_pairs:
         reasons.append(f"insufficient_pairs:{report.n_pairs}<{policy.min_pairs}")
@@ -72,11 +78,23 @@ def evaluate_gate(
     if policy.require_zero_critical_regressions and detected_critical_regressions:
         reasons.append(f"critical_regressions:{detected_critical_regressions}")
     slice_results: list[dict] = []
-    if policy.min_slice_mean_delta is not None or policy.max_slice_regression_fraction is not None:
+    slice_gates_enabled = (
+        policy.min_slice_mean_delta is not None
+        or policy.max_slice_regression_fraction is not None
+        or bool(policy.required_slices)
+    )
+    if slice_gates_enabled:
         if not slice_reports:
             reasons.append("slice_reports_missing")
         else:
+            missing_slices = sorted(set(policy.required_slices) - set(slice_reports))
+            if missing_slices:
+                reasons.append(f"required_slices_missing:{','.join(missing_slices)}")
             for label, slice_report in sorted(slice_reports.items()):
+                if slice_report.n_pairs < policy.min_slice_pairs:
+                    reasons.append(
+                        f"insufficient_slice_pairs:{label}:{slice_report.n_pairs}<{policy.min_slice_pairs}"
+                    )
                 slice_regression = (
                     slice_report.regressed / slice_report.n_pairs
                     if slice_report.n_pairs else 1.0
