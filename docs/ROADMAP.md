@@ -48,3 +48,15 @@
 4. A stubbed adapter is not a real Harness integration test.
 5. Candidate content cannot alter the evaluator, Harness implementation, or release gate.
 6. Production promotion is blocked on unresolved safety or critical regression findings.
+
+
+## Current implementation snapshot
+
+This snapshot is intentionally separate from the phase exit criteria above.
+
+- P0: package metadata, CLI, Python 3.10–3.13 CI, lint, tests, and wheel build are implemented. The supplied prototype's 17 tests passed locally, but full source/test migration remains open.
+- P1: Inspect public Log File API import and external system-instruction solver injection are implemented. CI installs Inspect AI and checks both APIs. No real model-backed paired campaign has been run.
+- P2: typed five-kind assets, integrity manifests, immutable version registration, approved activation, activation history, and rollback pointer are implemented. Full source runtime, model relay, and production container isolation remain open.
+- P3: fail-closed gate checks minimum pair count, mean delta, paired bootstrap confidence lower bound, regression fraction, critical regressions, safety result, and human approval. Repeated real campaigns and production rollout remain open.
+
+Latest full CI evidence is linked from the repository Actions tab. Do not interpret a passing CI matrix as evidence of real-model quality improvement or production isolation.
