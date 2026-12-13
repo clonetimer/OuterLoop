@@ -231,8 +231,14 @@ class ContentRegistry:
         finally:
             if os.path.exists(temp_name):
                 os.unlink(temp_name)
-        with self.history_file.open("a", encoding="utf-8") as handle:
+        flags = os.O_APPEND | os.O_CREAT | os.O_WRONLY
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        history_fd = os.open(self.history_file, flags, 0o600)
+        with os.fdopen(history_fd, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
         return record
 
     def rollback(self, version: str, *, approval: str, gate_passed: bool) -> dict:
