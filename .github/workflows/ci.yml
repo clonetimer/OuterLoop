@@ -50,6 +50,11 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[dev]"
-      - run: docker pull busybox:1.36.1
-      - run: echo "OUTERLOOP_TEST_IMAGE=$(docker image inspect --format='{{index .RepoDigests 0}}' busybox:1.36.1)" >> "$GITHUB_ENV"
+      - name: Build digest-pinned evolution image
+        run: |
+          docker pull python:3.12-slim
+          base_image=$(docker image inspect --format='{{index .RepoDigests 0}}' python:3.12-slim)
+          docker build --build-arg PYTHON_BASE_IMAGE="$base_image" -f docker/Dockerfile.evolution -t outerloop-evolution:ci .
+          image_id=$(docker image inspect --format='{{.Id}}' outerloop-evolution:ci)
+          echo "OUTERLOOP_TEST_IMAGE=$image_id" >> "$GITHUB_ENV"
       - run: python examples/docker_sandbox_smoke.py
