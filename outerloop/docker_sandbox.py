@@ -105,6 +105,19 @@ def run_docker_sandbox(
         mounts.append(f"type=bind,src={socket_dir.resolve()},dst=/run/model-api,readonly")
 
     env = dict(environment or {})
+    container_command = list(command)
+    if model_socket_dir is not None:
+        if env.get("REMOTE_PROXY") not in (None, "http://127.0.0.1:8765"):
+            raise ValueError("REMOTE_PROXY must target the isolated loopback relay")
+        env["REMOTE_PROXY"] = "http://127.0.0.1:8765"
+        container_command = [
+            "python", "-m", "outerloop.relay_bridge",
+            "--socket", "/run/model-api/endpoint.sock",
+            "--listen-host", "127.0.0.1",
+            "--port", "8765",
+            "--",
+            *command,
+        ]
     _validate_env(env)
     env["NVIDIA_VISIBLE_DEVICES"] = "void"
     env["CUDA_VISIBLE_DEVICES"] = ""
@@ -133,7 +146,7 @@ def run_docker_sandbox(
     for key, value in sorted(env.items()):
         args.extend(["--env", f"{key}={value}"])
     args.append(image)
-    args.extend(command)
+    args.extend(container_command)
 
     started = time.monotonic()
     timed_out = False
