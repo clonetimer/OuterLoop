@@ -1,6 +1,6 @@
 import json
 
-from outerloop import EvidenceSnapshot
+from outerloop import ContentRegistry, EvidenceSnapshot
 from outerloop.experience import ExperienceSpec
 from outerloop.identity import tree_digest
 from outerloop.inspect_evolution import run_evolution
@@ -68,6 +68,11 @@ def test_relayed_inspect_evolution_materializes_valid_unapproved_experience(monk
     assert (output / "policies/safety.md").is_file()
     assert (output / "metadata/proposal.json").is_file()
     assert ExperienceSpec(output, receipt["experience_tree_sha256"]).verify()["files"] == 4
+    registry = ContentRegistry(tmp_path / "registry")
+    registered = registry.register_proposal(output)
+    assert registered.is_dir()
+    assert registry.active_version is None
+    assert registry.active_content() == {}
 
 
 def test_relayed_inspect_evolution_rejects_non_loopback_proxy(monkeypatch, tmp_path):
