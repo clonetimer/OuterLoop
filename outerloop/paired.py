@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import random
 from collections.abc import Iterable
 from dataclasses import dataclass
 from statistics import mean
-import random
 
 
 @dataclass(frozen=True)
