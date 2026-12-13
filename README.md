@@ -164,6 +164,11 @@ outerloop agent-session-check --input session.json \
 outerloop compare --r1 r1.json --r0 r0.json --output gate.json \
   --slice-field task_family --required-slices navigation planning recovery \
   --min-slice-pairs 20
+
+# Require a successful multi-turn Agent session audit before promotion
+outerloop compare --r1 r1.json --r0 r0.json --output gate.json \
+  --agent-session-report session-audit.json --require-agent-session \
+  --safety-passed --approval-record "agent-review-2026-01"
 ```
 
 The multi-turn session audit checks context continuity, tamper-evident turn chaining, tool-call/result pairing, tool policy, error recovery records, and completion evidence. It does not execute tools or claim semantic task success. Required slice coverage and per-slice sample minima prevent an aggregate mean from hiding missing or underpowered evaluation slices. See [Evaluation Framework](docs/EVALUATION_FRAMEWORK.md).
