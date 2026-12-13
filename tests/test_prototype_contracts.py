@@ -106,3 +106,28 @@ def test_isolation_contract_checks_read_only_evidence_and_local_relay(tmp_path):
     assert check_isolation(job, task_toml) == []
     job["environment"]["mounts"][0]["read_only"] = False
     assert any("read-only" in item for item in check_isolation(job, task_toml))
+
+
+def test_inspect_r1_context_includes_instruction_skill_knowledge_and_policy_assets(tmp_path):
+    from outerloop.inspect_runtime import _experience_instructions
+    from outerloop.identity import tree_digest
+
+    root = tmp_path / "experience"
+    (root / "skills" / "preflight").mkdir(parents=True)
+    (root / "knowledge").mkdir()
+    (root / "policies").mkdir()
+    (root / "instructions").mkdir()
+    (root / "CLAUDE.md").write_text("Root instructions.", encoding="utf-8")
+    (root / "skills" / "preflight" / "SKILL.md").write_text("Preflight skill.", encoding="utf-8")
+    (root / "knowledge" / "telemetry.md").write_text("Telemetry knowledge.", encoding="utf-8")
+    (root / "policies" / "safety.md").write_text("Safety policy.", encoding="utf-8")
+    (root / "instructions" / "format.md").write_text("Output format.", encoding="utf-8")
+    context = _experience_instructions(root)
+    for expected in (
+        "Root instructions.",
+        "Preflight skill.",
+        "Telemetry knowledge.",
+        "Safety policy.",
+        "Output format.",
+    ):
+        assert expected in context
