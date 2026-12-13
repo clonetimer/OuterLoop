@@ -208,8 +208,8 @@ class UnixModelRelay:
         self._server.relay_config = config  # type: ignore[attr-defined]
         # The isolated container runs as UID 65534 and must traverse the bind-mounted
         # directory to reach the socket. The directory contains only endpoint.sock.
-        parent.chmod(0o755)
-        self.socket_path.chmod(0o666)
+        parent.chmod(0o750)
+        self.socket_path.chmod(0o660)
 
     def serve_forever(self) -> None:
         self._server.serve_forever(poll_interval=0.2)
