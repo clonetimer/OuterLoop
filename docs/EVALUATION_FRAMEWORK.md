@@ -159,3 +159,10 @@ When required, a missing session report or a report with `session_compliant: fal
 ### Integrity limitation for rubric semantic fingerprints
 
 The score report embeds the canonical semantic payload and its SHA-256 so cross-version comparison can recompute and verify the fingerprint rather than trusting a bare hash field. SHA-256 detects accidental or post-hoc changes relative to a retained report, but does not authenticate the report producer. For high-assurance historical comparisons, preserve the original score report and rubric artifact in immutable or signed storage. Semantic equivalence means identical rubric definition, not that the scoring process itself was unbiased.
+
+
+## 11. Rubric artifact schema migration
+
+Rubric artifacts now write schema version 2 because critical criterion minimum floors became part of the canonical definition. The reader continues to accept schema version 1 by reconstructing the original v1 canonical payload (without the new field) and verifying its original SHA-256 before returning the normalized in-memory rubric. Rewriting a verified v1 artifact emits schema version 2. Unknown schema versions and hash mismatches are rejected.
+
+This preserves historical rubric files without silently treating the new v2 hash as if it were the old v1 hash.
