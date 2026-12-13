@@ -1,6 +1,6 @@
-from outerloop.judges import aggregate_judges, calibrate_judges
-
 import pytest
+
+from outerloop.judges import aggregate_judges, calibrate_judges
 
 
 GOLD = {"a": 0.9, "b": 0.7, "c": 0.8}
