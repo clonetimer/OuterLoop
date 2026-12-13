@@ -8,6 +8,7 @@ and tool allow-lists before forwarding to the configured upstream provider.
 from __future__ import annotations
 
 import http.client
+import logging
 import json
 import socketserver
 import ssl
@@ -18,6 +19,7 @@ from urllib.parse import urlsplit
 
 from .model_relay import check_base_url, forward_headers, validate_request
 
+logger = logging.getLogger(__name__)
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 HOP_HEADERS = {
     "connection", "content-length", "host", "keep-alive", "proxy-authenticate",
@@ -119,6 +121,12 @@ class _RelayHandler(BaseHTTPRequestHandler):
             codex=config.codex,
         )
         if status != 200:
+            logger.warning(
+                "blocked model relay request status=%s path=%s reason=%s",
+                status,
+                urlsplit(self.path).path,
+                reason,
+            )
             self._reply(status, reason)
             return
 
@@ -144,6 +152,12 @@ class _RelayHandler(BaseHTTPRequestHandler):
         try:
             connection.request("POST", self.path, body=raw_body, headers=headers)
             upstream = connection.getresponse()
+            if upstream.status >= 400:
+                logger.warning(
+                    "model upstream returned status=%s path=%s",
+                    upstream.status,
+                    urlsplit(self.path).path,
+                )
             response_headers = upstream.getheaders()
             response_length = upstream.getheader("Content-Length")
             is_chunked = upstream.chunked
