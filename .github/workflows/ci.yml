@@ -40,3 +40,16 @@ jobs:
       - run: python examples/inspect_mock_smoke.py
       - run: python examples/inspect_paired_mock_campaign.py
       - run: python examples/inspect_proposal_smoke.py
+
+  docker-sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: docker pull busybox:1.36.1
+      - run: echo "OUTERLOOP_TEST_IMAGE=$(docker image inspect --format='{{index .RepoDigests 0}}' busybox:1.36.1)" >> "$GITHUB_ENV"
+      - run: python examples/docker_sandbox_smoke.py
