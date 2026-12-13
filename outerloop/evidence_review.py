@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -67,10 +67,11 @@ def verify_claim_evidence(
             reasons.append("no_valid_citation")
         findings.append(EvidenceFinding(
             claim_id=claim_id,
-            supported=bool(citations) and valid > 0 and not any(
-                reason in {"source_not_in_frozen_evidence", "quote_not_found_verbatim"}
-                for reason in reasons
-            ) if require_citation else (not citations or valid > 0),
+            supported=(
+                bool(citations) and valid == len(citations) and not reasons
+                if require_citation
+                else (not citations or (valid == len(citations) and not reasons))
+            ),
             citations_checked=len(citations),
             valid_citations=valid,
             reasons=tuple(reasons),
