@@ -195,3 +195,28 @@ def test_campaign_rejects_r0_r1_sampling_configuration_drift(tmp_path):
             researcher=_researcher(),
             r1_runner=r1_runner,
         )
+
+
+def test_campaign_rejects_missing_provenance_from_one_paired_arm(tmp_path):
+    source_run = tmp_path / "source-run"
+    source_run.mkdir()
+    (source_run / "trace.txt").write_text("trace", encoding="utf-8")
+
+    def r0_runner(session_id, output_dir):
+        return {
+            "items": [{"item_id": "a", "score": 0.5}],
+            "task_fingerprint": "b" * 64,
+        }
+
+    def r1_runner(session_id, frozen_dir, output_dir):
+        return {"items": [{"item_id": "a", "score": 0.6}]}
+
+    with pytest.raises(ValueError, match="provenance is missing from one arm: task_fingerprint"):
+        run_campaign(
+            tmp_path / "campaign",
+            source_run=source_run,
+            r0_runner=r0_runner,
+            evidence_builder=_build_evidence,
+            researcher=_researcher(),
+            r1_runner=r1_runner,
+        )
