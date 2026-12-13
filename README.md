@@ -128,3 +128,23 @@ outerloop replicate --reports campaign-01.json campaign-02.json campaign-03.json
 ```
 
 Each paired report must include a unique `campaign_id` (supply it with `outerloop compare --campaign-id`). Duplicate or missing campaign identities are rejected. Replication statistics treat each campaign—not each item—as the independent unit. The report includes between-campaign dispersion, confidence interval, sign-flip significance, and the fraction of campaigns that regressed. The default gate requires at least three campaigns, no negative campaign, safety evidence, and human approval.
+
+
+## Evaluation framework: Rubrics, evidence, judges, and Agent traces
+
+The offline evaluation layer now includes:
+- **Versioned Rubrics:** canonical SHA-256 identity, normalized criterion weights, exact criterion coverage, evidence prerequisites, and critical criterion minimum-score failures.
+- **Claim-level evidence checks:** exact quote/source verification against frozen evidence, with per-source hashes and fail-closed handling of unsupported citations.
+- **Multi-judge calibration:** at least three fixed gold anchors per judge, reliability-weighted criterion consensus, spread reporting, and explicit adjudication status.
+- **Agent trajectory audits:** tool allow-list, unique call IDs, result presence, credential-key screening, completion evidence pointer, and trajectory hash.
+
+These are independent evaluation dimensions, not a single opaque quality score. Exact quote matching is provenance validation, not semantic entailment; trajectory policy compliance is not task-success proof. See [Evaluation Framework](docs/EVALUATION_FRAMEWORK.md).
+
+Offline CLI examples:
+
+```bash
+outerloop evidence-check --input claims-and-evidence.json --output evidence-report.json
+outerloop rubric-score --rubric rubric.json --scores scores.json --evidence-report evidence-report.json --output rubric-report.json
+outerloop judge-consensus --input judges.json --output judge-report.json
+outerloop trajectory-check --input trajectory.json --allowed-tools search read_file write_file --output trajectory-report.json
+```
