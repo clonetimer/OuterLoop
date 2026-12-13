@@ -58,7 +58,7 @@ class Rubric:
     def canonical_dict(self) -> dict:
         self.validate()
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "rubric_id": self.rubric_id,
             "version": self.version,
             "score_min": self.score_min,
@@ -86,7 +86,8 @@ class Rubric:
         with open(path, encoding="utf-8") as handle:
             payload = json.load(handle)
         expected = payload.pop("sha256", None)
-        if payload.get("schema_version") != 1:
+        schema_version = payload.get("schema_version")
+        if schema_version not in {1, 2}:
             raise ValueError("unsupported rubric schema version")
         rubric = cls(
             rubric_id=payload["rubric_id"],
@@ -95,7 +96,29 @@ class Rubric:
             score_max=float(payload["score_max"]),
             criteria=tuple(RubricCriterion(**item) for item in payload["criteria"]),
         )
-        if expected != rubric.sha256:
+        if schema_version == 1:
+            legacy = {
+                "schema_version": 1,
+                "rubric_id": rubric.rubric_id,
+                "version": rubric.version,
+                "score_min": rubric.score_min,
+                "score_max": rubric.score_max,
+                "criteria": [
+                    {
+                        "criterion_id": item.criterion_id,
+                        "description": item.description,
+                        "weight": item.weight,
+                        "critical": item.critical,
+                        "evidence_required": item.evidence_required,
+                    }
+                    for item in sorted(rubric.criteria, key=lambda value: value.criterion_id)
+                ],
+            }
+            legacy_json = json.dumps(legacy, sort_keys=True, separators=(",", ":"))
+            actual = hashlib.sha256(legacy_json.encode("utf-8")).hexdigest()
+        else:
+            actual = rubric.sha256
+        if expected != actual:
             raise ValueError("rubric SHA-256 integrity failure")
         return rubric
 
