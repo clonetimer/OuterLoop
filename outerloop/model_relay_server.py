@@ -206,6 +206,9 @@ class UnixModelRelay:
         _validate_config(config)
         self._server = _ThreadingUnixHTTPServer(str(self.socket_path), _RelayHandler)
         self._server.relay_config = config  # type: ignore[attr-defined]
+        # The isolated container runs as UID 65534 and must traverse the bind-mounted
+        # directory to reach the socket. The directory contains only endpoint.sock.
+        parent.chmod(0o755)
         self.socket_path.chmod(0o666)
 
     def serve_forever(self) -> None:
