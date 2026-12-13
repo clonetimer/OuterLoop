@@ -269,7 +269,9 @@ def run_campaign(
         ):
             before = getattr(state.r0, field_name)
             after = getattr(state.r1, field_name)
-            if before is not None and after is not None and before != after:
+            if (before is None) != (after is None):
+                raise ValueError(f"R0/R1 evaluation provenance is missing from one arm: {field_name}")
+            if before is not None and before != after:
                 raise ValueError(f"R0/R1 evaluation provenance mismatch: {field_name}")
         state.phase = "r1_complete"
         state.notes.append("R1 ran in a fresh session with only the frozen package injected")
