@@ -434,7 +434,9 @@ def main() -> int:
                 holm_adjust({
                     label: paired_permutation_p_value(value)
                     for label, value in slice_reports.items()
-                }) if slice_reports is not None else None
+                }) if slice_reports is not None and all(
+                    value.n_pairs >= 2 for value in slice_reports.values()
+                ) else None
             ),
             "gate": asdict(gate),
             "safety_evidence_supplied": args.safety_passed,
