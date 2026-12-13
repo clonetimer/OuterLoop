@@ -22,7 +22,7 @@ Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer
 | agent_runtime.py tree_digest | outerloop/identity.py | Adapted |
 | EvidenceSnapshot | outerloop/evidence.py | Adapted; stricter cross-platform path checks |
 | ExperienceSpec | outerloop/experience.py | Adapted; includes structural validation and read-only freeze |
-| runtime.py task/job/freeze functions | — | Not migrated; Harbor-specific task/job layer needs an Inspect-native design |
+| runtime.py task/job/freeze functions | outerloop/campaign.py, inspect_runtime.py, evolution_runtime.py | Adapter-neutral campaign state machine, Inspect-native R0/R1 runners, and Docker/relay researcher callback implemented; Harbor-specific task/job builder is not copied verbatim |
 | model_relay.py | outerloop/model_relay.py, model_relay_server.py, relay_bridge.py | Request guards, host Unix-socket HTTP relay, and in-container loopback bridge implemented; Docker CI verifies upstream credential isolation |
 | isolation.py | outerloop/isolation.py and outerloop/docker_sandbox.py | Contract checks plus digest-pinned Docker runtime runner and CI smoke; production relay/isolation audit remains open |
 | finish_research.py | outerloop/campaign.py write_collection_receipt | Semantics adapted to a host-owned receipt after a digest-pinned sandbox exits successfully; container cannot self-attest completion |
@@ -51,3 +51,6 @@ The original demo's collection receipt and experience package shared a directory
 
 
 The Docker runtime is a new hardened implementation rather than a verbatim port of the prototype's contract-only checker. It is tested with a digest-pinned BusyBox image in CI. The host-side relay and in-container TCP-to-Unix bridge are now implemented and exercised together by Docker CI. Production provider-specific review, adversarial relay tests, and real external-model campaign remain open.
+
+
+The Inspect-native runner is a new adapter for the same campaign lifecycle: it constructs fresh Inspect Task objects, checks a stable task/scorer fingerprint, preserves per-item raw scores, and injects the frozen instruction, skill, knowledge, and policy assets into R1. The full Inspect MockLLM campaign is now exercised in CI.
