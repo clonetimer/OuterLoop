@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import http.client
 import json
-import socket
 import socketserver
 import ssl
 from dataclasses import dataclass, field
@@ -21,7 +20,7 @@ from .model_relay import check_base_url, forward_headers, validate_request
 
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 HOP_HEADERS = {
-    "connection", "content-length", "keep-alive", "proxy-authenticate",
+    "connection", "content-length", "host", "keep-alive", "proxy-authenticate",
     "proxy-authorization", "proxy-connection", "te", "trailer",
     "transfer-encoding", "upgrade",
 }
