@@ -35,15 +35,15 @@ def _relay_generator(model_name: str, base_url: str):
                 from inspect_ai.model import get_model
             except ImportError as exc:
                 raise RuntimeError("The evolution image must install outerloop[inspect]") from exc
-            async with get_model(
-                model_name,
-                base_url=base_url,
-                api_key="outerloop-relay-placeholder",
-                max_retries=0,
-                timeout=15,
-                streaming=False,
-                memoize=False,
-            ) as model:
+            model_args = {
+                "base_url": base_url,
+                "api_key": "outerloop-relay-placeholder",
+                "max_retries": 0,
+                "timeout": 15,
+            }
+            if model_name.startswith("anthropic/"):
+                model_args["streaming"] = False
+            async with get_model(model_name, memoize=False, **model_args) as model:
                 output = await model.generate(prompt)
                 return output.completion
 
