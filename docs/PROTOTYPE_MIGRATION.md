@@ -26,7 +26,7 @@ Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer
 | model_relay.py | outerloop/model_relay.py | Pure request guards adapted; no live socket proxy is started |
 | isolation.py | outerloop/isolation.py | Contract checks adapted; no live Docker runtime probe |
 | finish_research.py | — | Not migrated |
-| demo campaign | — | Not migrated; intentionally campaign-specific |
+| demo campaign | outerloop/campaign.py | Adapter-neutral one-shot state machine ported; evidence selection remains callback-owned |
 | verify_pair.py | outerloop/paired.py | Simplified normalized API |
 | prototype tests/run_all.py | tests/test_core.py | Partial migration; original 17-test suite remains a separate acceptance obligation |
 
@@ -45,3 +45,6 @@ The repository currently contains a normalized first implementation of the core 
 ## Follow-up implementation
 
 The normalized package now also exposes the ExperienceSpec/freeze contract, model relay request guards, and isolation job contract checks. These are pure validation utilities. They do not start a proxy server, launch Docker, or claim process-level isolation.
+
+
+The original demo's collection receipt and experience package shared a directory, while ExperienceSpec rejects unexpected root files. The normalized campaign separates collected/collection.json from collected/experience/ and verifies the receipt's experience_tree_sha256 before freezing. This avoids freezing the completion receipt into the agent-facing package.
