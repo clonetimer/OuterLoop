@@ -6,7 +6,7 @@ run_campaign() ports the one-shot campaign state machine. The callback boundary 
 
 - r0_runner(session_id, output_dir) returns an object with items (per-item rows containing item_id and score) and optional log_path.
 - evidence_builder(source_run, evidence_dir, r0_result) creates a frozen EvidenceSnapshot. It must call freeze(..., gold_excluded=true); the orchestrator re-opens the snapshot, verifies every file hash and allow-list entry, and records the tree digest.
-- researcher(evidence_dir, experience_dir) writes the candidate package to experience_dir and writes collection.json in its parent directory. The receipt must set completed=true and experience_tree_sha256 to the exact tree digest.
+- researcher(evidence_dir, experience_dir) runs the evolution sandbox and returns SandboxResult. The untrusted container writes only the experience package; the host writes collection.json after a zero exit code, no timeout, a valid ExperienceSpec, and a matching evidence tree hash.
 - r1_runner(session_id, frozen_experience_dir, output_dir) executes the same task/scorer configuration in a fresh session. It receives only the frozen experience directory, not the R0 workspace or source checkpoint.
 
 ## State transitions
