@@ -110,3 +110,5 @@ This increment strengthens offline evaluation governance without changing the re
 - **P3 — Audit inventory:** audit-manifest creates or verifies a content-addressed inventory of regular files; its output must be outside the inventoried directory. A hash manifest is not itself immutable storage or a signature.
 - **P3 — Multiple slice testing:** paired compare emits Holm-adjusted permutation p-values for the supplied slice family and can enforce a maximum adjusted p-value gate. Slice families still need to be predeclared.
 - The above workflows have deterministic offline tests and do not require a live model provider.
+
+- **P3 — Audit gate integration:** the paired release gate can require a verified audit-manifest report; the report path, report-byte hash, and verification result are retained in the gate artifact. Stronger authenticity still requires signed or append-only storage.
