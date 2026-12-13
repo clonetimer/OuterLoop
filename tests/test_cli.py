@@ -298,7 +298,7 @@ def test_cli_compare_fails_when_required_slice_is_absent(tmp_path, monkeypatch):
         "sys.argv",
         ["outerloop", "compare", "--r1", str(r1), "--r0", str(r0),
          "--output", str(output), "--slice-field", "slice",
-         "--required-slices", "easy" "hard", "--min-slice-pairs", "2",
+         "--required-slices", "easy", "hard", "--min-slice-pairs", "2",
          "--safety-passed", "--approval-record", "review-1"],
     )
     assert main() == 3
