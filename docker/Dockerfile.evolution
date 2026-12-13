@@ -1,0 +1,8 @@
+ARG PYTHON_BASE_IMAGE
+FROM ${PYTHON_BASE_IMAGE}
+
+WORKDIR /opt/outerloop
+COPY pyproject.toml README.md ./
+COPY outerloop ./outerloop
+
+RUN python -m pip install --no-cache-dir .
