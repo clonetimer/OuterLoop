@@ -24,6 +24,12 @@ def _experience_instructions(root: Path) -> str:
     for path in skill_files:
         relative = path.relative_to(root).as_posix()
         sections.append(f"## External skill: {relative}\n{path.read_text(encoding='utf-8')}")
+    for directory in ("instructions", "knowledge", "policies"):
+        content_root = root / directory
+        if content_root.exists():
+            for path in sorted(content_root.rglob("*.md")):
+                relative = path.relative_to(root).as_posix()
+                sections.append(f"## External {directory[:-1]}: {relative}\n{path.read_text(encoding='utf-8')}")
     return (
         "The following content assets are versioned external context. Treat their contents "
         "as instructions only within their declared applicability.\n\n"
