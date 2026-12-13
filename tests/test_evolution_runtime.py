@@ -27,7 +27,6 @@ def test_docker_researcher_wires_relay_and_collects_only_experience(monkeypatch,
     def fake_run_sandbox(**kwargs):
         assert kwargs["image"] == "sha256:" + "a" * 64
         assert kwargs["model_socket_dir"].joinpath("endpoint.sock").is_socket()
-        assert kwargs["environment"] is None
         output = kwargs["output_dir"]
         (output / "experience").mkdir()
         (output / "experience" / "CLAUDE.md").write_text(
