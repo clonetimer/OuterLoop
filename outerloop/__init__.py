@@ -1,3 +1,4 @@
+from .agent_session import AgentSessionReport, evaluate_agent_session
 from .campaign import (
     CampaignState,
     RunResult,
@@ -37,10 +38,17 @@ from .proposal import CandidateProposal, make_inspect_generator, propose_content
 from .registry import ContentRegistry
 from .replication import ReplicationReport, analyze_replicates, evaluate_replication_gate
 from .rubric import Rubric, RubricCriterion, RubricScore, score_rubric
+from .rubric_compat import (
+    RubricCompatibility,
+    ScoreComparison,
+    compare_rubric_versions,
+    compare_score_reports,
+)
 from .series import EvolutionSeriesState, run_evolution_series
 from .trajectory import TrajectoryReport, evaluate_trajectory
 
 __all__ = [
+    "AgentSessionReport",
     "AssetKind",
     "CampaignState",
     "CandidateProposal",
@@ -59,10 +67,12 @@ __all__ = [
     "RelayConfig",
     "ReplicationReport",
     "Rubric",
+    "RubricCompatibility",
     "RubricCriterion",
     "RubricScore",
     "RunResult",
     "SandboxResult",
+    "ScoreComparison",
     "TrajectoryReport",
     "UnixModelRelay",
     "aggregate_judges",
@@ -73,7 +83,10 @@ __all__ = [
     "check_base_url",
     "check_isolation",
     "compare_rows",
+    "compare_rubric_versions",
+    "compare_score_reports",
     "compare_slices",
+    "evaluate_agent_session",
     "evaluate_gate",
     "evaluate_replication_gate",
     "evaluate_trajectory",
