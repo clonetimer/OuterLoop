@@ -133,14 +133,16 @@ def evaluate_gate(
             reasons.append(
                 f"insufficient_slice_pairs_for_permutation:{','.join(sorted(underpowered))}"
             )
-        raw_p_values = {
-            label: paired_permutation_p_value(value)
-            for label, value in slice_reports.items()
-            if value.n_pairs >= 2
-        }
+        raw_p_values = (
+            {
+                label: paired_permutation_p_value(value)
+                for label, value in slice_reports.items()
+            }
+            if not underpowered else {}
+        )
         adjusted = holm_adjust(raw_p_values) if raw_p_values else {}
         slice_results = [
-            item | {"p_value_holm_adjusted": adjusted[item["slice"]]}
+            item | {"p_value_holm_adjusted": adjusted.get(item["slice"])}
             for item in slice_results
         ]
         for label, adjusted_p in adjusted.items():
