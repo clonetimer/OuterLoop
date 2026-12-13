@@ -129,13 +129,13 @@ class ContentRegistry:
         fd, temp_name = tempfile.mkstemp(prefix="active-", suffix=".json", dir=self.root)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(json.dumps(record, sort_keys=True, indent=2) + "\\n")
+                handle.write(json.dumps(record, sort_keys=True, indent=2) + "\n")
             os.replace(temp_name, self.active_file)
         finally:
             if os.path.exists(temp_name):
                 os.unlink(temp_name)
         with self.history_file.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record, sort_keys=True) + "\\n")
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
         return record
 
     def rollback(self, version: str, *, approval: str, gate_passed: bool) -> dict:
