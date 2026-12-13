@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .paired import PairedReport
+from .paired import PairedReport, bootstrap_mean_delta_ci
 
 
 @dataclass(frozen=True)
@@ -11,12 +11,16 @@ class GatePolicy:
     min_mean_delta: float = 0.0
     max_regression_fraction: float = 0.10
     require_zero_critical_regressions: bool = True
+    min_ci_lower: float | None = 0.0
+    bootstrap_resamples: int = 5000
 
 
 @dataclass(frozen=True)
 class GateResult:
     passed: bool
     reasons: tuple[str, ...]
+    ci_lower: float | None = None
+    ci_upper: float | None = None
 
 
 def evaluate_gate(
@@ -28,10 +32,20 @@ def evaluate_gate(
     human_approved: bool = False,
 ) -> GateResult:
     reasons: list[str] = []
+    ci_lower = ci_upper = None
     if report.n_pairs < policy.min_pairs:
         reasons.append(f"insufficient_pairs:{report.n_pairs}<{policy.min_pairs}")
     if report.mean_delta < policy.min_mean_delta:
         reasons.append(f"mean_delta_below_threshold:{report.mean_delta:.6f}")
+    if policy.min_ci_lower is not None:
+        if report.n_pairs < 2:
+            reasons.append("insufficient_pairs_for_confidence_interval")
+        else:
+            ci_lower, ci_upper = bootstrap_mean_delta_ci(
+                report, resamples=policy.bootstrap_resamples
+            )
+            if ci_lower <= policy.min_ci_lower:
+                reasons.append(f"confidence_interval_lower_not_above_threshold:{ci_lower:.6f}")
     regression_fraction = report.regressed / report.n_pairs if report.n_pairs else 1.0
     if regression_fraction > policy.max_regression_fraction:
         reasons.append(f"regression_fraction_exceeded:{regression_fraction:.6f}")
@@ -41,4 +55,4 @@ def evaluate_gate(
         reasons.append("safety_not_passed")
     if not human_approved:
         reasons.append("human_approval_missing")
-    return GateResult(not reasons, tuple(reasons))
+    return GateResult(not reasons, tuple(reasons), ci_lower, ci_upper)
