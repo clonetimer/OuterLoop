@@ -24,11 +24,13 @@ def test_cli_compare_writes_auditable_gate_report(tmp_path, monkeypatch):
             "--output", str(output),
             "--safety-passed",
             "--approval-record", "human-review-001",
+            "--campaign-id", "campaign-cli-001",
         ],
     )
     assert main() == 0
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["paired_report"]["n_pairs"] == 30
+    assert report["campaign_id"] == "campaign-cli-001"
     assert report["gate"]["passed"] is True
     assert report["approval_record"] == "human-review-001"
 
