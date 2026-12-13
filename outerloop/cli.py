@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from dataclasses import asdict
+from pathlib import PurePosixPath
 from pathlib import Path
 
 from .audit_bundle import audit_manifest, holm_adjust
@@ -256,9 +257,23 @@ def main() -> int:
     if args.command == "task-outcome-check":
         source = json.loads(args.input.read_text(encoding="utf-8"))
         artifact_bytes = {}
+        root = args.artifacts_dir.resolve()
         for objective_id in source["objectives"]:
-            path = args.artifacts_dir / objective_id
-            if path.is_symlink() or not path.is_file():
+            if (
+                not isinstance(objective_id, str)
+                or not objective_id
+                or "\\" in objective_id
+                or PurePosixPath(objective_id).is_absolute()
+                or any(part in {"", ".", ".."} for part in objective_id.split("/"))
+            ):
+                raise ValueError("objective IDs must be canonical relative artifact paths")
+            path = args.artifacts_dir.joinpath(*objective_id.split("/"))
+            if any(parent.is_symlink() for parent in [path, *path.parents] if parent != args.artifacts_dir.parent):
+                raise ValueError(f"symlink is not allowed in task artifact path: {objective_id}")
+            resolved = path.resolve()
+            if not resolved.is_relative_to(root):
+                raise ValueError(f"task artifact escapes artifacts directory: {objective_id}")
+            if not path.is_file():
                 continue
             artifact_bytes[objective_id] = path.read_bytes()
         result = verify_task_outcome(source["objectives"], artifact_bytes)
@@ -268,6 +283,10 @@ def main() -> int:
         return 0 if result["passed"] else 3
 
     if args.command == "audit-manifest":
+        root = args.artifacts_dir.resolve()
+        output_resolved = args.output.resolve()
+        if output_resolved.is_relative_to(root):
+            raise ValueError("audit manifest output must be outside the inventoried artifacts directory")
         artifacts = {}
         for path in sorted(args.artifacts_dir.rglob("*")):
             if path.is_symlink():
