@@ -11,8 +11,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .content import AssetKind
-from .experience import ExperienceSpec
 from .evidence import load_evidence_snapshot
+from .experience import ExperienceSpec
 from .identity import safe_relative, tree_digest
 from .proposal import propose_content
 
