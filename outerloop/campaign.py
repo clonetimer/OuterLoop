@@ -260,6 +260,17 @@ def run_campaign(
             run_config_sha256=r1_data.get("run_config_sha256"),
             instructions_sha256=r1_data.get("instructions_sha256"),
         )
+        for field_name in (
+            "model_spec",
+            "run_config_sha256",
+            "task_fingerprint",
+            "task_revision",
+            "scorer_revision",
+        ):
+            before = getattr(state.r0, field_name)
+            after = getattr(state.r1, field_name)
+            if before is not None and after is not None and before != after:
+                raise ValueError(f"R0/R1 evaluation provenance mismatch: {field_name}")
         state.phase = "r1_complete"
         state.notes.append("R1 ran in a fresh session with only the frozen package injected")
         _write_state(state_file, state)
