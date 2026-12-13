@@ -232,3 +232,42 @@ def test_rubric_evidence_prerequisite_and_critical_minimum_gate():
         evidence_passed=True,
     )
     assert score.critical_failures == ("correctness",)
+
+
+def test_rubric_schema_v1_artifacts_remain_hash_verifiable(tmp_path):
+    import hashlib
+
+    legacy = {
+        "schema_version": 1,
+        "rubric_id": "legacy",
+        "version": "1.0.0",
+        "score_min": 0.0,
+        "score_max": 1.0,
+        "criteria": [
+            {
+                "criterion_id": "accuracy",
+                "description": "Accuracy",
+                "weight": 0.6,
+                "critical": True,
+                "evidence_required": False,
+            },
+            {
+                "criterion_id": "clarity",
+                "description": "Clarity",
+                "weight": 0.4,
+                "critical": False,
+                "evidence_required": False,
+            },
+        ],
+    }
+    canonical = json.dumps(legacy, sort_keys=True, separators=(",", ":"))
+    legacy["sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    path = tmp_path / "legacy-rubric.json"
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+
+    loaded = Rubric.read(str(path))
+    assert loaded.rubric_id == "legacy"
+    upgraded_path = tmp_path / "upgraded-rubric.json"
+    upgraded = loaded.write(str(upgraded_path))
+    assert upgraded["schema_version"] == 2
+    assert Rubric.read(str(upgraded_path)).sha256 == loaded.sha256
