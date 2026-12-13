@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .experience import ExperienceSpec
 from .identity import tree_digest
-from .inspect_ai import read_inspect_samples, with_external_instructions
+from .inspect_ai import read_inspect_samples
 
 
 def _experience_instructions(root: Path) -> str:
