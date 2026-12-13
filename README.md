@@ -172,3 +172,26 @@ outerloop compare --r1 r1.json --r0 r0.json --output gate.json \
 ```
 
 The multi-turn session audit checks context continuity, tamper-evident turn chaining, tool-call/result pairing, tool policy, error recovery records, and completion evidence. It does not execute tools or claim semantic task success. Required slice coverage and per-slice sample minima prevent an aggregate mean from hiding missing or underpowered evaluation slices. See [Evaluation Framework](docs/EVALUATION_FRAMEWORK.md).
+
+
+## Judge drift, deterministic task outcomes, and audit packages
+
+The latest offline governance increment adds three additional CLI workflows:
+
+```bash
+# Compare current judge scores against the same fixed gold anchors
+outerloop judge-drift --input judge-anchors.json --output judge-drift.json
+
+# Verify deterministic task artifacts against trusted expected hashes
+outerloop task-outcome-check --input objectives.json \
+  --artifacts-dir ./task-output --output outcome.json
+
+# Create and later verify an inventory of a retained audit package
+outerloop audit-manifest --artifacts-dir ./audit-package --output ./audit-manifest.json
+outerloop audit-manifest --artifacts-dir ./audit-package \
+  --expected ./trusted-manifest.json --output ./audit-verification.json
+```
+
+For multi-slice paired evaluation, `compare` now supports `--max-slice-adjusted-p-value` to enforce Holm family-wise error correction across the declared slice family. At least two paired observations per slice are required for permutation significance; underpowered slices fail closed when this gate is enabled.
+
+The deterministic artifact checker is intended for tasks with exact expected outputs. It is not a substitute for semantic assessment of open-ended Agent tasks. Hash inventories provide tamper evidence only when compared with a separately retained trusted manifest; they are not signatures or immutable storage.
