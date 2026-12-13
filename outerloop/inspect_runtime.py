@@ -77,6 +77,10 @@ def make_inspect_runners(
     inspect_keys(kwargs)
     json.dumps(kwargs, sort_keys=True, separators=(",", ":"))
     expected_fingerprint: str | None = None
+    run_config_sha256 = hashlib.sha256(
+        json.dumps(kwargs, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    model_spec = model or "task-bound"
 
     def execute(session_id: str, output_dir: Path, instructions: str) -> dict:
         nonlocal expected_fingerprint
@@ -110,6 +114,9 @@ def make_inspect_runners(
             "task_fingerprint": hashlib.sha256(fingerprint.encode()).hexdigest(),
             "task_revision": task_revision,
             "scorer_revision": scorer_revision,
+            "model_spec": model_spec,
+            "run_config_sha256": run_config_sha256,
+            "instructions_sha256": hashlib.sha256(instructions.encode("utf-8")).hexdigest(),
         }
 
     def r0_runner(session_id: str, output_dir: Path) -> dict:
