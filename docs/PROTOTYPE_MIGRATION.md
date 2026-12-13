@@ -25,7 +25,7 @@ Source inspected: the conversation attachment outer_loop_evolve.zip (root: outer
 | runtime.py task/job/freeze functions | — | Not migrated; Harbor-specific task/job layer needs an Inspect-native design |
 | model_relay.py | outerloop/model_relay.py, model_relay_server.py, relay_bridge.py | Request guards, host Unix-socket HTTP relay, and in-container loopback bridge implemented; Docker CI verifies upstream credential isolation |
 | isolation.py | outerloop/isolation.py and outerloop/docker_sandbox.py | Contract checks plus digest-pinned Docker runtime runner and CI smoke; production relay/isolation audit remains open |
-| finish_research.py | — | Not migrated |
+| finish_research.py | outerloop/campaign.py write_collection_receipt | Semantics adapted to a host-owned receipt after a digest-pinned sandbox exits successfully; container cannot self-attest completion |
 | demo campaign | outerloop/campaign.py | Adapter-neutral one-shot state machine ported; evidence selection remains callback-owned |
 | verify_pair.py | outerloop/paired.py | Simplified normalized API |
 | prototype tests/run_all.py | tests/test_core.py | Partial migration; original 17-test suite remains a separate acceptance obligation |
