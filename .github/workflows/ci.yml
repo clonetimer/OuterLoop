@@ -38,3 +38,4 @@ jobs:
       - run: pip install -e ".[inspect,dev]"
       - run: python -c "from inspect_ai.log import read_eval_log; from inspect_ai.solver import generate; from outerloop.inspect_ai import read_inspect_samples, with_external_instructions; assert len(with_external_instructions(generate(), 'external system instruction')) == 2; print('Inspect Log API and solver injection OK')"
       - run: python examples/inspect_mock_smoke.py
+      - run: python examples/inspect_paired_mock_campaign.py
