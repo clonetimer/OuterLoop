@@ -14,7 +14,6 @@ from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_ai import read_inspect_samples, with_external_instructions
 from .inspect_campaign import run_paired_inspect
-from .inspect_evolution import make_inspect_evolution_command
 from .inspect_runtime import make_inspect_runners
 from .isolation import check_isolation, require_isolation
 from .model_relay import (
@@ -61,7 +60,6 @@ __all__ = [
     "gateway_target",
     "load_evidence_snapshot",
     "make_docker_researcher",
-    "make_inspect_evolution_command",
     "make_inspect_evolution_researcher",
     "make_inspect_generator",
     "make_inspect_runners",
