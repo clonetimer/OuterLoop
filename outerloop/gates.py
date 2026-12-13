@@ -126,11 +126,19 @@ def evaluate_gate(
                 if policy.require_zero_critical_regressions and slice_report.critical_regressions:
                     reasons.append(f"slice_critical_regressions:{label}:{slice_report.critical_regressions}")
     if slice_reports and policy.max_slice_adjusted_p_value is not None:
+        underpowered = [
+            label for label, value in slice_reports.items() if value.n_pairs < 2
+        ]
+        if underpowered:
+            reasons.append(
+                f"insufficient_slice_pairs_for_permutation:{','.join(sorted(underpowered))}"
+            )
         raw_p_values = {
             label: paired_permutation_p_value(value)
             for label, value in slice_reports.items()
+            if value.n_pairs >= 2
         }
-        adjusted = holm_adjust(raw_p_values)
+        adjusted = holm_adjust(raw_p_values) if raw_p_values else {}
         slice_results = [
             item | {"p_value_holm_adjusted": adjusted[item["slice"]]}
             for item in slice_results
