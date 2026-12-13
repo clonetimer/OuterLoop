@@ -24,6 +24,9 @@ class RunResult:
     task_fingerprint: str | None = None
     task_revision: str | None = None
     scorer_revision: str | None = None
+    model_spec: str | None = None
+    run_config_sha256: str | None = None
+    instructions_sha256: str | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -34,6 +37,9 @@ class RunResult:
             "task_fingerprint": self.task_fingerprint,
             "task_revision": self.task_revision,
             "scorer_revision": self.scorer_revision,
+            "model_spec": self.model_spec,
+            "run_config_sha256": self.run_config_sha256,
+            "instructions_sha256": self.instructions_sha256,
         }
 
 
@@ -186,6 +192,9 @@ def run_campaign(
             task_fingerprint=r0_data.get("task_fingerprint"),
             task_revision=r0_data.get("task_revision"),
             scorer_revision=r0_data.get("scorer_revision"),
+            model_spec=r0_data.get("model_spec"),
+            run_config_sha256=r0_data.get("run_config_sha256"),
+            instructions_sha256=r0_data.get("instructions_sha256"),
         )
         state.phase = "r0_complete"
         state.notes.append("R0 complete; original per-item scores retained without rescoring")
@@ -247,6 +256,9 @@ def run_campaign(
             task_fingerprint=r1_data.get("task_fingerprint"),
             task_revision=r1_data.get("task_revision"),
             scorer_revision=r1_data.get("scorer_revision"),
+            model_spec=r1_data.get("model_spec"),
+            run_config_sha256=r1_data.get("run_config_sha256"),
+            instructions_sha256=r1_data.get("instructions_sha256"),
         )
         state.phase = "r1_complete"
         state.notes.append("R1 ran in a fresh session with only the frozen package injected")
