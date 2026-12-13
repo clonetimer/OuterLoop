@@ -58,3 +58,4 @@ jobs:
           image_id=$(docker image inspect --format='{{.Id}}' outerloop-evolution:ci)
           echo "OUTERLOOP_TEST_IMAGE=$image_id" >> "$GITHUB_ENV"
       - run: python examples/docker_sandbox_smoke.py
+      - run: python examples/docker_campaign_smoke.py
