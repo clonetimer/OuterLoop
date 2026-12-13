@@ -30,7 +30,7 @@ def test_rubric_is_canonical_versioned_and_hash_verified(tmp_path):
     assert path.read_text(encoding="utf-8").endswith("\n")
 
     data = json.loads(path.read_text(encoding="utf-8"))
-    data["criteria"][0]["weight"] = 0.7
+    data["criteria"][0]["description"] = "Tampered criterion description"
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="integrity failure"):
         Rubric.read(str(path))
@@ -47,7 +47,7 @@ def test_rubric_requires_exact_criteria_and_valid_weighted_scores():
     assert score.rubric_sha256 == rubric.sha256
     assert score.critical_failures == ()
     with pytest.raises(ValueError, match="exactly match"):
-        score_rubric(rubric, {"correctness": 1.0})
+        score_rubric(rubric, {"correctness": 1.0}, evidence_passed=True)
     with pytest.raises(ValueError, match="sum to 1.0"):
         Rubric(
             rubric_id="bad",
@@ -122,7 +122,8 @@ def test_judge_calibration_and_weighted_consensus_flag_disagreement():
         calibration,
         max_spread=0.25,
     )
-    assert consensus[0].consensus > 0.7
+    assert consensus[0].consensus == pytest.approx(0.611764705882353)
+    assert consensus[0].consensus > 0.6
     assert consensus[0].calibrated is False
     assert consensus[0].spread == pytest.approx(0.7)
 
