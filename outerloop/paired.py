@@ -18,11 +18,12 @@ class PairedReport:
     per_item: tuple[dict, ...]
     median_delta: float
     stddev_delta: float
+    critical_regressions: int
 
 
 def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> PairedReport:
-    def index(rows: Iterable[dict], arm: str) -> dict[str, float]:
-        result: dict[str, float] = {}
+    def index(rows: Iterable[dict], arm: str) -> dict[str, tuple[float, bool]]:
+        result: dict[str, tuple[float, bool]] = {}
         for row in rows:
             item = str(row["item_id"])
             if item in result:
@@ -30,14 +31,24 @@ def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> Pai
             score = float(row["score"])
             if not 0.0 <= score <= 1.0:
                 raise ValueError(f"score outside [0,1]: {item}")
-            result[item] = score
+            metadata = row.get("metadata")
+            critical = row.get("critical", metadata.get("critical", False) if isinstance(metadata, dict) else False)
+            if not isinstance(critical, bool):
+                raise TypeError(f"critical marker must be boolean: {item}")
+            result[item] = (score, critical)
         return result
 
     a, b = index(with_rows, "with"), index(without_rows, "without")
     if not a or set(a) != set(b):
         raise ValueError("paired arms must contain the same non-empty item_id set")
     items = tuple(
-        {"item_id": key, "with": a[key], "without": b[key], "delta": a[key] - b[key]}
+        {
+            "item_id": key,
+            "with": a[key][0],
+            "without": b[key][0],
+            "delta": a[key][0] - b[key][0],
+            "critical": a[key][1] or b[key][1],
+        }
         for key in sorted(a)
     )
     deltas = [r["delta"] for r in items]
@@ -52,6 +63,7 @@ def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> Pai
         per_item=items,
         median_delta=median(deltas),
         stddev_delta=stdev(deltas) if len(deltas) > 1 else 0.0,
+        critical_regressions=sum(row["critical"] and row["delta"] < 0 for row in items),
     )
 
 
