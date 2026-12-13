@@ -34,6 +34,7 @@ from .paired import (
 from .proposal import CandidateProposal, make_inspect_generator, propose_content
 from .registry import ContentRegistry
 from .replication import ReplicationReport, analyze_replicates, evaluate_replication_gate
+from .series import EvolutionSeriesState, run_evolution_series
 
 __all__ = [
     "AssetKind",
@@ -43,6 +44,7 @@ __all__ = [
     "ContentManifest",
     "ContentRegistry",
     "EvidenceSnapshot",
+    "EvolutionSeriesState",
     "ExperienceSpec",
     "GatePolicy",
     "GateResult",
@@ -76,6 +78,7 @@ __all__ = [
     "require_collection",
     "require_isolation",
     "run_campaign",
+    "run_evolution_series",
     "run_docker_sandbox",
     "run_paired_inspect",
     "validate_request",
