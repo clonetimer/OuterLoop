@@ -278,9 +278,6 @@ def main() -> int:
             "gate": gate,
             "safety_evidence_supplied": args.safety_passed,
             "approval_record": args.approval_record.strip() or None,
-            "agent_session_report": str(args.agent_session_report) if args.agent_session_report else None,
-            "agent_session_sha256": agent_session_sha256,
-            "agent_session_compliant": agent_session_passed,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
@@ -353,6 +350,9 @@ def main() -> int:
             "gate": asdict(gate),
             "safety_evidence_supplied": args.safety_passed,
             "approval_record": args.approval_record.strip() or None,
+            "agent_session_report": str(args.agent_session_report) if args.agent_session_report else None,
+            "agent_session_sha256": agent_session_sha256,
+            "agent_session_compliant": agent_session_passed,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
