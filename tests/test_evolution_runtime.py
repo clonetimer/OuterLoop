@@ -29,6 +29,7 @@ def test_docker_researcher_wires_relay_and_collects_only_experience(monkeypatch,
         assert kwargs["model_socket_dir"].joinpath("endpoint.sock").is_socket()
         assert kwargs["environment"] == {"REMOTE_PROXY": "http://127.0.0.1:8765"}
         output = kwargs["output_dir"]
+        output.mkdir()
         (output / "experience").mkdir()
         (output / "experience" / "CLAUDE.md").write_text(
             "Evidence-based experience.", encoding="utf-8"
@@ -80,6 +81,7 @@ def test_docker_researcher_selects_codex_api_gateway_path(monkeypatch, tmp_path)
     def fake_run_sandbox(**kwargs):
         assert kwargs["environment"] == {"REMOTE_PROXY": "http://127.0.0.1:8765/v1"}
         output = kwargs["output_dir"]
+        output.mkdir()
         (output / "experience").mkdir()
         (output / "experience" / "CLAUDE.md").write_text("Evidence.", encoding="utf-8")
         return SandboxResult(
