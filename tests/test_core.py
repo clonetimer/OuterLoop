@@ -136,7 +136,7 @@ def test_content_registry_rejects_duplicate_version(tmp_path):
         asset_id="skill",
         kind=AssetKind.SKILL,
         path="skills/demo/SKILL.md",
-        version="1",
+        version="1.0.0",
         source="test",
         applicability="test",
         sha256=hashlib.sha256(payload.encode()).hexdigest(),
