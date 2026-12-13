@@ -60,3 +60,6 @@ This snapshot is intentionally separate from the phase exit criteria above.
 - P3: fail-closed gate checks minimum pair count, mean delta, paired bootstrap confidence lower bound, regression fraction, critical regressions, safety result, and human approval. Repeated real campaigns and production rollout remain open.
 
 Latest full CI evidence is linked from the repository Actions tab. Do not interpret a passing CI matrix as evidence of real-model quality improvement or production isolation.
+
+
+- Campaign completion is host-attested: the sandbox must exit zero without timeout, the output must pass ExperienceSpec, and the host verifies the exact evidence tree before writing collection.json and granting R1.
