@@ -69,3 +69,59 @@ def test_evidence_rejects_symlinked_parent(tmp_path):
     (source / "linked").symlink_to(outside, target_is_directory=True)
     snapshot = EvidenceSnapshot(source, tmp_path / "evidence")
     assert not snapshot.add_file(source / "linked" / "trace.txt", "trace.txt")
+
+
+def test_content_registry_requires_gate_and_approval_and_can_rollback(tmp_path):
+    import hashlib
+
+    from outerloop import AssetKind, ContentAsset, ContentRegistry
+
+    source = tmp_path / "candidate"
+    source.mkdir()
+    payload = "Follow the reviewed procedure."
+    (source / "instructions.md").write_text(payload, encoding="utf-8")
+    asset = ContentAsset(
+        asset_id="base-instructions",
+        kind=AssetKind.INSTRUCTIONS,
+        path="instructions.md",
+        version="1.0.0",
+        source="reviewed-source",
+        applicability="general-content",
+        sha256=hashlib.sha256(payload.encode()).hexdigest(),
+    )
+    registry = ContentRegistry(tmp_path / "registry")
+    registry.register(source, version="1.0.0", assets=(asset,))
+    with pytest.raises(PermissionError):
+        registry.activate("1.0.0", approval="review-1", gate_passed=False)
+    with pytest.raises(PermissionError):
+        registry.activate("1.0.0", approval="", gate_passed=True)
+    registry.activate("1.0.0", approval="review-1", gate_passed=True)
+    assert registry.active_version == "1.0.0"
+    registry.rollback("1.0.0", approval="rollback-review", gate_passed=True)
+    history = (tmp_path / "registry/activation-history.jsonl").read_text().splitlines()
+    assert len(history) == 2
+    assert json.loads(history[-1])["action"] == "rollback"
+
+
+def test_content_registry_rejects_duplicate_version(tmp_path):
+    import hashlib
+
+    from outerloop import AssetKind, ContentAsset, ContentRegistry
+
+    source = tmp_path / "candidate"
+    source.mkdir()
+    payload = "candidate"
+    (source / "skill.md").write_text(payload, encoding="utf-8")
+    asset = ContentAsset(
+        asset_id="skill",
+        kind=AssetKind.SKILL,
+        path="skill.md",
+        version="1",
+        source="test",
+        applicability="test",
+        sha256=hashlib.sha256(payload.encode()).hexdigest(),
+    )
+    registry = ContentRegistry(tmp_path / "registry")
+    registry.register(source, version="1.0.0", assets=(asset,))
+    with pytest.raises(ValueError):
+        registry.register(source, version="1.0.0", assets=(asset,))
