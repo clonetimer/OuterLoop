@@ -15,6 +15,7 @@ class RubricCriterion:
     weight: float
     critical: bool = False
     evidence_required: bool = False
+    minimum_score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,13 @@ class Rubric:
                 raise ValueError(f"duplicate rubric criterion: {criterion.criterion_id}")
             if not math.isfinite(criterion.weight) or criterion.weight <= 0:
                 raise ValueError(f"criterion weight must be finite and positive: {criterion.criterion_id}")
+            if criterion.minimum_score is not None and (
+                not math.isfinite(criterion.minimum_score)
+                or not self.score_min <= criterion.minimum_score <= self.score_max
+            ):
+                raise ValueError(f"criterion minimum_score outside rubric bounds: {criterion.criterion_id}")
+            if criterion.minimum_score is not None and not criterion.critical:
+                raise ValueError(f"minimum_score requires a critical criterion: {criterion.criterion_id}")
             seen.add(criterion.criterion_id)
         total = sum(item.weight for item in self.criteria)
         if not math.isclose(total, 1.0, rel_tol=0.0, abs_tol=1e-9):
@@ -100,10 +108,18 @@ class RubricScore:
     rubric_id: str
     rubric_version: str
     rubric_sha256: str
+    critical_failures: tuple[str, ...] = ()
 
 
-def score_rubric(rubric: Rubric, scores: dict[str, float]) -> RubricScore:
+def score_rubric(
+    rubric: Rubric,
+    scores: dict[str, float],
+    *,
+    evidence_passed: bool | None = None,
+) -> RubricScore:
     rubric.validate()
+    if any(item.evidence_required for item in rubric.criteria) and evidence_passed is not True:
+        raise ValueError("rubric requires a passing claim-level evidence report")
     expected = {item.criterion_id for item in rubric.criteria}
     if set(scores) != expected:
         raise ValueError("criterion score IDs must exactly match the rubric")
@@ -122,6 +138,13 @@ def score_rubric(rubric: Rubric, scores: dict[str, float]) -> RubricScore:
         rubric_id=rubric.rubric_id,
         rubric_version=rubric.version,
         rubric_sha256=rubric.sha256,
+        critical_failures=tuple(sorted(
+            criterion.criterion_id
+            for criterion in rubric.criteria
+            if criterion.critical
+            and criterion.minimum_score is not None
+            and float(scores[criterion.criterion_id]) < criterion.minimum_score
+        )),
     )
 
 
