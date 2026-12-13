@@ -13,7 +13,7 @@ def _rubric():
         rubric_id="general-content",
         version="1.0.0",
         criteria=(
-            RubricCriterion("correctness", "Factual correctness", 0.5, critical=True),
+            RubricCriterion("correctness", "Factual correctness", 0.5, critical=True, minimum_score=0.7),
             RubricCriterion("evidence", "Evidence quality", 0.3, evidence_required=True),
             RubricCriterion("clarity", "Clarity and structure", 0.2),
         ),
@@ -41,9 +41,11 @@ def test_rubric_requires_exact_criteria_and_valid_weighted_scores():
     score = score_rubric(
         rubric,
         {"correctness": 0.8, "evidence": 1.0, "clarity": 0.5},
+        evidence_passed=True,
     )
     assert score.normalized_total == pytest.approx(0.8)
     assert score.rubric_sha256 == rubric.sha256
+    assert score.critical_failures == ()
     with pytest.raises(ValueError, match="exactly match"):
         score_rubric(rubric, {"correctness": 1.0})
     with pytest.raises(ValueError, match="sum to 1.0"):
@@ -214,3 +216,18 @@ def test_judge_calibration_requires_multiple_gold_anchors():
             {"judge-1": {"anchor-1": 1.0, "anchor-2": 0.8}},
             {"anchor-1": 1.0, "anchor-2": 0.8},
         )
+
+
+def test_rubric_evidence_prerequisite_and_critical_minimum_gate():
+    rubric = _rubric()
+    with pytest.raises(ValueError, match="passing claim-level evidence"):
+        score_rubric(
+            rubric,
+            {"correctness": 0.9, "evidence": 0.9, "clarity": 0.9},
+        )
+    score = score_rubric(
+        rubric,
+        {"correctness": 0.6, "evidence": 0.9, "clarity": 0.9},
+        evidence_passed=True,
+    )
+    assert score.critical_failures == ("correctness",)
