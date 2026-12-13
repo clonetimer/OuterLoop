@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -106,7 +107,7 @@ def make_inspect_runners(
         return {
             "items": rows,
             "log_path": str(log_files[0]),
-            "task_fingerprint": fingerprint,
+            "task_fingerprint": hashlib.sha256(fingerprint.encode()).hexdigest(),
             "task_revision": task_revision,
             "scorer_revision": scorer_revision,
         }
