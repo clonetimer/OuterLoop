@@ -67,6 +67,7 @@ def main() -> int:
     rubric_score.add_argument("--rubric", type=Path, required=True)
     rubric_score.add_argument("--scores", type=Path, required=True)
     rubric_score.add_argument("--output", type=Path, required=True)
+    rubric_score.add_argument("--evidence-report", type=Path, default=None)
 
     evidence_check = commands.add_parser("evidence-check", help="verify claim citations against frozen evidence")
     evidence_check.add_argument("--input", type=Path, required=True)
@@ -88,7 +89,11 @@ def main() -> int:
     if args.command == "rubric-score":
         rubric = Rubric.read(str(args.rubric))
         scores = json.loads(args.scores.read_text(encoding="utf-8"))
-        result = score_rubric(rubric, scores)
+        evidence_passed = None
+        if args.evidence_report is not None:
+            evidence_payload = json.loads(args.evidence_report.read_text(encoding="utf-8"))
+            evidence_passed = evidence_payload.get("passed") is True
+        result = score_rubric(rubric, scores, evidence_passed=evidence_passed)
         payload = {
             "total": result.total,
             "normalized_total": result.normalized_total,
@@ -96,11 +101,13 @@ def main() -> int:
             "rubric_id": result.rubric_id,
             "rubric_version": result.rubric_version,
             "rubric_sha256": result.rubric_sha256,
+            "critical_failures": result.critical_failures,
+            "passed": not result.critical_failures,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"rubric={result.rubric_id}@{result.rubric_version} score={result.normalized_total:.6f}")
-        return 0
+        return 0 if not result.critical_failures else 3
 
     if args.command == "evidence-check":
         source = json.loads(args.input.read_text(encoding="utf-8"))
