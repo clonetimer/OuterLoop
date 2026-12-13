@@ -16,6 +16,12 @@ def test_candidate_proposal_requires_gold_exclusion_and_stays_unapproved(tmp_pat
     response = json.dumps({
         "rationale": "Add a preflight validation checklist based on the observed failure.",
         "assets": [{
+            "asset_id": "root-instructions",
+            "kind": "instructions",
+            "path": "AGENTS.md",
+            "content": "Before execution, check required inputs.",
+            "applicability": "All execution tasks.",
+        }, {
             "asset_id": "preflight-checklist",
             "kind": "skill",
             "path": "skills/preflight/SKILL.md",
@@ -36,7 +42,10 @@ def test_candidate_proposal_requires_gold_exclusion_and_stays_unapproved(tmp_pat
         destination=tmp_path / "candidate",
         generator=generator,
     )
-    assert proposal.assets[0].asset_id == "preflight-checklist"
+    assert {asset.asset_id for asset in proposal.assets} == {
+        "root-instructions",
+        "preflight-checklist",
+    }
     receipt = json.loads((tmp_path / "candidate/proposal.json").read_text())
     assert receipt["status"] == "candidate_not_approved"
 
