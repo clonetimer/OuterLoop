@@ -92,7 +92,8 @@ def run_docker_sandbox(
     if output.resolve().is_relative_to(evidence.resolve()):
         raise ValueError("output directory cannot be inside evidence")
     output.mkdir(parents=True)
-    output.chmod(0o777)
+    output.chmod(0o770)
+    container_gid = output.stat().st_gid
 
     mounts = [
         f"type=bind,src={evidence.resolve()},dst=/evidence,readonly",
@@ -110,6 +111,8 @@ def run_docker_sandbox(
             raise ValueError("model relay mount must contain a Unix endpoint.sock")
         if {item.name for item in socket_dir.iterdir()} != {"endpoint.sock"}:
             raise ValueError("model relay mount directory may contain only endpoint.sock")
+        if socket_dir.stat().st_gid != container_gid:
+            raise ValueError("model relay and output directories must share a group")
         mounts.append(f"type=bind,src={socket_dir.resolve()},dst=/run/model-api,readonly")
 
     env = dict(environment or {})
@@ -140,7 +143,7 @@ def run_docker_sandbox(
         "--read-only",
         "--security-opt=no-new-privileges:true",
         "--cap-drop=ALL",
-        "--user=65534:65534",
+        f"--user=65534:{container_gid}",
         "--ipc=private",
         "--shm-size=64m",
         "--workdir=/workspace",
