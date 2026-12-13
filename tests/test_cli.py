@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from outerloop.cli import main
 
 
