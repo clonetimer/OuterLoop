@@ -166,3 +166,44 @@ The score report embeds the canonical semantic payload and its SHA-256 so cross-
 Rubric artifacts now write schema version 2 because critical criterion minimum floors became part of the canonical definition. The reader continues to accept schema version 1 by reconstructing the original v1 canonical payload (without the new field) and verifying its original SHA-256 before returning the normalized in-memory rubric. Rewriting a verified v1 artifact emits schema version 2. Unknown schema versions and hash mismatches are rejected.
 
 This preserves historical rubric files without silently treating the new v2 hash as if it were the old v1 hash.
+
+
+## 12. Judge drift, task outcome, and audit inventory
+
+### Judge drift
+
+A fixed, unchanged gold-anchor set can be scored at baseline and again at a later point. The drift report records per-anchor errors, aggregate bias shift, and change in MAE. It is a deterministic comparison of supplied ratings; it does not explain why a judge drifted or establish inter-rater validity.
+
+```bash
+outerloop judge-drift --input judge-anchors.json --output judge-drift.json \
+  --max-bias-shift 0.10 --max-mae-increase 0.05
+```
+
+### Task outcome
+
+For deterministic tasks, a trusted Harness objective manifest can map required artifact-relative paths to expected SHA-256 values. The checker reads actual artifact bytes from a designated directory, rejects path traversal and symlink traversal, and reports per-objective completion. This is deliberately not used as a universal semantic-success metric for open-ended tasks.
+
+```bash
+outerloop task-outcome-check --input objectives.json \
+  --artifacts-dir ./task-output --output outcome.json
+```
+
+### Audit inventory
+
+`audit-manifest` hashes every regular file below an artifact directory using canonical relative paths. A later verification run compares against a previously retained manifest. The manifest output must be outside the inventoried directory to avoid self-reference. SHA-256 detects byte changes relative to the retained manifest; it is not a signature or immutable storage by itself.
+
+```bash
+outerloop audit-manifest --artifacts-dir ./audit-package --output ./audit-manifest.json
+outerloop audit-manifest --artifacts-dir ./audit-package \
+  --expected ./trusted-manifest.json --output ./audit-verification.json
+```
+
+### Multiple slice hypotheses
+
+When comparing multiple predeclared slices, the paired compare report includes Holm-adjusted permutation p-values. A configured `--max-slice-adjusted-p-value` adds a fail-closed release threshold. This controls family-wise error across the supplied slice family; it does not correct post-hoc selection of slices or replace pre-registration.
+
+```bash
+outerloop compare --r1 r1.json --r0 r0.json --output paired.json \
+  --slice-field task_family --required-slices reasoning planning recovery \
+  --min-slice-pairs 20 --max-slice-adjusted-p-value 0.05
+```
