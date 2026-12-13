@@ -50,6 +50,7 @@ def main() -> int:
     compare.add_argument("--slice-field", default=None)
     compare.add_argument("--min-slice-mean-delta", type=float, default=None)
     compare.add_argument("--max-slice-regression-fraction", type=float, default=None)
+    compare.add_argument("--max-slice-adjusted-p-value", type=float, default=None)
     compare.add_argument("--min-slice-pairs", type=int, default=1)
     compare.add_argument("--required-slices", nargs="*", default=[])
     compare.add_argument("--safety-passed", action="store_true")
@@ -393,6 +394,7 @@ def main() -> int:
             max_p_value=args.max_p_value,
             min_slice_mean_delta=args.min_slice_mean_delta,
             max_slice_regression_fraction=args.max_slice_regression_fraction,
+            max_slice_adjusted_p_value=args.max_slice_adjusted_p_value,
             min_slice_pairs=args.min_slice_pairs,
             required_slices=tuple(args.required_slices),
         )
