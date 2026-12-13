@@ -29,7 +29,12 @@ def verify_claim_evidence(
     if not isinstance(evidence, dict) or not evidence:
         raise ValueError("a non-empty frozen evidence mapping is required")
     for source, text in evidence.items():
-        if not isinstance(source, str) or source.startswith("/") or ".." in source.split("/"):
+        if (
+            not isinstance(source, str)
+            or source.startswith("/")
+            or "\\" in source
+            or any(part in {"", ".", ".."} for part in source.split("/"))
+        ):
             raise ValueError(f"unsafe evidence source path: {source!r}")
         if not isinstance(text, str):
             raise TypeError(f"evidence content must be text: {source}")
