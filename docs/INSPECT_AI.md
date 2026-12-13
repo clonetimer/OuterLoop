@@ -33,3 +33,18 @@ task = Task(
 ```
 
 For a paired campaign, construct R0 and R1 from the same task factory, dataset, scorer, model, and generation configuration. R0 uses the baseline instruction asset; R1 uses the candidate asset. Keep each run's output log separate and record the exact content hash in task metadata. The harness task and scorer are not edited by the evolution process.
+
+
+## Real model providers
+
+For an OpenAI-compatible provider, Inspect supports the openai-api provider naming convention. Configure provider credentials outside source control:
+
+```bash
+export MYPROVIDER_API_KEY="..."
+export MYPROVIDER_BASE_URL="https://provider.example/v1"
+inspect eval path/to/task.py --model openai-api/myprovider/model-name
+```
+
+Replace the provider slug and model name with values supported by the endpoint. Do not put credentials in task source, command-line arguments, evaluation metadata, or committed configuration. Use GitHub Actions secrets only for a deliberately configured protected workflow.
+
+The mock smoke campaign verifies the Harness execution and log-ingestion contract without external credentials. It is not a substitute for the required real-model R0/R1 campaign.
