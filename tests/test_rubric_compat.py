@@ -53,7 +53,7 @@ def test_rubric_semantic_change_blocks_cross_version_score_comparison():
     assert "criterion_changed:correctness" in compatibility.changes
     left = _score_report(first, {"correctness": 0.8, "clarity": 0.9})
     right = _score_report(changed, {"correctness": 0.9, "clarity": 0.8})
-    with pytest.raises(ValueError, match="matching verified semantic hashes"):
+    with pytest.raises(ValueError, match="different rubric semantics"):
         compare_score_reports(left, right, allow_version_equivalence=True)
 
 
@@ -63,7 +63,7 @@ def test_rubric_comparison_rejects_missing_provenance_or_changed_criterion_set()
     with pytest.raises(ValueError, match="lacks rubric provenance"):
         compare_score_reports(report, {"normalized_total": 0.8})
     altered = dict(report, criterion_scores={"correctness": 0.8})
-    with pytest.raises(ValueError, match="different criterion sets"):
+    with pytest.raises(ValueError, match="criterion IDs do not match canonical rubric semantics"):
         compare_score_reports(report, altered)
 
 
