@@ -31,7 +31,7 @@ def test_unix_model_relay_filters_tools_and_uses_host_credentials(tmp_path):
                 "path": self.path,
                 "authorization": self.headers.get("Authorization"),
                 "api_key": self.headers.get("X-Api-Key"),
-                "attacker_key": self.headers.get("X-Attacker-Key"),
+                "trace_id": self.headers.get("X-Attacker-Key"),
                 "body": json.loads(body),
             })
             response = json.dumps({"ok": True, "model": "frozen-model"}).encode()
@@ -71,7 +71,7 @@ def test_unix_model_relay_filters_tools_and_uses_host_credentials(tmp_path):
                 "Content-Type": "application/json",
                 "Authorization": "Bearer attacker-secret",
                 "X-Api-Key": "attacker-api-secret",
-                "X-Attacker-Key": "should-not-be-secret",
+                "X-Trace-Id": "trace-123",
             },
         )
         response = connection.getresponse()
