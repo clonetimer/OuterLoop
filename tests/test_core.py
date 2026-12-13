@@ -220,3 +220,28 @@ def test_paired_report_includes_dispersion_and_reproducible_permutation_test():
     second = paired_permutation_p_value(report, resamples=1000, seed=17)
     assert first == second
     assert 0 < first <= 0.01
+
+
+def test_registry_returns_only_hash_verified_active_assets(tmp_path):
+    import hashlib
+
+    from outerloop import AssetKind, ContentAsset, ContentRegistry
+
+    source = tmp_path / "candidate"
+    source.mkdir()
+    text = "Current approved instructions."
+    (source / "AGENTS.md").write_text(text, encoding="utf-8")
+    asset = ContentAsset(
+        asset_id="active-instructions",
+        kind=AssetKind.INSTRUCTIONS,
+        path="AGENTS.md",
+        version="1.0",
+        source="reviewed",
+        applicability="general",
+        sha256=hashlib.sha256(text.encode()).hexdigest(),
+    )
+    registry = ContentRegistry(tmp_path / "registry")
+    registry.register(source, version="1.0", assets=(asset,))
+    assert registry.active_content() == {}
+    registry.activate("1.0", approval="human-review-001", gate_passed=True)
+    assert registry.active_content() == {"AGENTS.md": text}
