@@ -1,11 +1,9 @@
 """Multi-turn Agent session integrity and recovery-state evaluation."""
 
-from __future__ import annotations
-
+import dataclasses
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass
 
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -16,7 +14,7 @@ _SECRET_KEYS = {
 _RECOVERY_ACTIONS = {"retry", "fallback", "ask_user", "stop"}
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class AgentSessionReport:
     session_id: str
     n_turns: int
@@ -30,7 +28,7 @@ class AgentSessionReport:
     session_sha256: str
 
     def as_dict(self) -> dict:
-        return asdict(self)
+        return dataclasses.asdict(self)
 
 
 def _has_secret_key(value: object) -> bool:
