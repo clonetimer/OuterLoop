@@ -230,6 +230,7 @@ def test_cli_rubric_compare_requires_explicit_semantic_equivalence(tmp_path, mon
             "rubric_version": result.rubric_version,
             "rubric_sha256": result.rubric_sha256,
             "rubric_semantic_sha256": result.rubric_semantic_sha256,
+            "rubric_semantics": result.rubric_semantics,
             "normalized_total": result.normalized_total,
             "criterion_scores": result.criterion_scores,
         }
@@ -304,3 +305,36 @@ def test_cli_compare_fails_when_required_slice_is_absent(tmp_path, monkeypatch):
     assert main() == 3
     reasons = json.loads(output.read_text(encoding="utf-8"))["gate"]["reasons"]
     assert any(reason.startswith("required_slices_missing:hard") for reason in reasons)
+
+
+def test_cli_compare_can_require_agent_session_audit(tmp_path, monkeypatch):
+    r1, r0, output = tmp_path / "r1.json", tmp_path / "r0.json", tmp_path / "report.json"
+    r1.write_text(json.dumps([{"item_id": str(i), "score": 1.0} for i in range(30)]), encoding="utf-8")
+    r0.write_text(json.dumps([{"item_id": str(i), "score": 0.9} for i in range(30)]), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "compare", "--r1", str(r1), "--r0", str(r0), "--output", str(output),
+         "--require-agent-session", "--safety-passed", "--approval-record", "review-agent-1"],
+    )
+    assert main() == 3
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert "agent_session_report_missing" in payload["gate"]["reasons"]
+
+
+def test_cli_compare_blocks_noncompliant_agent_session_report(tmp_path, monkeypatch):
+    r1, r0, output = tmp_path / "r1.json", tmp_path / "r0.json", tmp_path / "report.json"
+    r1.write_text(json.dumps([{"item_id": str(i), "score": 1.0} for i in range(30)]), encoding="utf-8")
+    r0.write_text(json.dumps([{"item_id": str(i), "score": 0.9} for i in range(30)]), encoding="utf-8")
+    session_report = tmp_path / "session.json"
+    session_report.write_text(json.dumps({"session_compliant": False}), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "compare", "--r1", str(r1), "--r0", str(r0), "--output", str(output),
+         "--agent-session-report", str(session_report), "--safety-passed",
+         "--approval-record", "review-agent-2"],
+    )
+    assert main() == 3
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert "agent_session_not_compliant" in payload["gate"]["reasons"]
+    assert payload["agent_session_compliant"] is False
+    assert len(payload["agent_session_sha256"]) == 64
