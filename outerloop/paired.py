@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 from statistics import mean
+import random
 
 
 @dataclass(frozen=True)
@@ -48,3 +49,29 @@ def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> Pai
         unchanged=sum(d == 0 for d in deltas),
         per_item=items,
     )
+
+
+def bootstrap_mean_delta_ci(
+    report: PairedReport,
+    *,
+    confidence: float = 0.95,
+    resamples: int = 5000,
+    seed: int = 0,
+) -> tuple[float, float]:
+    """Deterministic paired bootstrap percentile interval for the mean delta."""
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must be between 0 and 1")
+    if resamples < 100:
+        raise ValueError("resamples must be at least 100")
+    deltas = [float(row["delta"]) for row in report.per_item]
+    if len(deltas) < 2:
+        raise ValueError("at least two pairs are required for an interval")
+    rng = random.Random(seed)
+    estimates = sorted(
+        mean(rng.choices(deltas, k=len(deltas)))
+        for _ in range(resamples)
+    )
+    alpha = (1.0 - confidence) / 2.0
+    lower = estimates[int(alpha * (resamples - 1))]
+    upper = estimates[int((1.0 - alpha) * (resamples - 1))]
+    return lower, upper
