@@ -38,8 +38,18 @@ def make_docker_researcher(
 
         relay_dir.mkdir(parents=True)
         relay = UnixModelRelay(relay_dir / "endpoint.sock", relay_config)
-        relay_thread = threading.Thread(target=relay.serve_forever, daemon=True)
+        relay_ready = threading.Event()
+
+        def serve_relay() -> None:
+            relay_ready.set()
+            relay.serve_forever()
+
+        relay_thread = threading.Thread(target=serve_relay, daemon=True)
         relay_thread.start()
+        if not relay_ready.wait(timeout=5):
+            relay.close()
+            relay_dir.rmdir()
+            raise RuntimeError("host model relay failed to start")
         try:
             result = run_docker_sandbox(
                 image=image,
