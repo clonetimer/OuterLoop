@@ -4,7 +4,6 @@ from outerloop import (
     SandboxResult,
     make_docker_researcher,
 )
-from outerloop.identity import tree_digest
 
 
 def test_docker_researcher_wires_relay_and_collects_only_experience(monkeypatch, tmp_path):
