@@ -407,3 +407,35 @@ def test_cli_audit_manifest_create_verify_and_output_separation(tmp_path, monkey
         main()
 
 
+
+
+def test_cli_compare_can_require_verified_audit_manifest(tmp_path, monkeypatch):
+    r1, r0, output = tmp_path / "r1.json", tmp_path / "r0.json", tmp_path / "report.json"
+    r1.write_text(json.dumps([{"item_id": str(i), "score": 1.0} for i in range(30)]), encoding="utf-8")
+    r0.write_text(json.dumps([{"item_id": str(i), "score": 0.9} for i in range(30)]), encoding="utf-8")
+    audit = tmp_path / "audit.json"
+    audit.write_text(json.dumps({"passed": True, "sha256": {"report.json": "a" * 64}}), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "compare", "--r1", str(r1), "--r0", str(r0), "--output", str(output),
+         "--audit-manifest-report", str(audit), "--require-audit-manifest",
+         "--safety-passed", "--approval-record", "release-review"],
+    )
+    assert main() == 0
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["audit_manifest_verified"] is True
+    assert len(payload["audit_manifest_report_sha256"]) == 64
+
+
+def test_cli_compare_rejects_missing_required_audit_manifest(tmp_path, monkeypatch):
+    r1, r0, output = tmp_path / "r1.json", tmp_path / "r0.json", tmp_path / "report.json"
+    r1.write_text(json.dumps([{"item_id": str(i), "score": 1.0} for i in range(30)]), encoding="utf-8")
+    r0.write_text(json.dumps([{"item_id": str(i), "score": 0.9} for i in range(30)]), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "compare", "--r1", str(r1), "--r0", str(r0), "--output", str(output),
+         "--require-audit-manifest", "--safety-passed", "--approval-record", "release-review"],
+    )
+    assert main() == 3
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert "audit_manifest_missing" in payload["gate"]["reasons"]
