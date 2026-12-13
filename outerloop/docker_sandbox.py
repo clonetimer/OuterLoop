@@ -101,7 +101,12 @@ def run_docker_sandbox(
     if model_socket_dir is not None:
         socket_dir = Path(model_socket_dir)
         socket_path = socket_dir / "endpoint.sock"
-        if socket_dir.is_symlink() or not socket_dir.is_dir() or not socket_path.is_socket():
+        if (
+            socket_dir.is_symlink()
+            or not socket_dir.is_dir()
+            or socket_path.is_symlink()
+            or not socket_path.is_socket()
+        ):
             raise ValueError("model relay mount must contain a Unix endpoint.sock")
         if {item.name for item in socket_dir.iterdir()} != {"endpoint.sock"}:
             raise ValueError("model relay mount directory may contain only endpoint.sock")
