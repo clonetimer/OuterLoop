@@ -91,3 +91,8 @@ outerloop compare --r0 r0.json --r1 r1.json --output paired-report.json \
 The gate checks minimum pairs, optional absolute R1 quality threshold (`--min-r1-mean`), mean delta, paired bootstrap lower confidence bound, regression fraction, critical-task regressions (from Inspect sample metadata `critical: true`), and paired sign-flip permutation significance. The CLI writes the report and exits with code 3 when the gate does not pass.
 
 For iterative candidate generation, use `ContentRegistry.active_content()` to retrieve only hash-verified assets from the currently approved version and pass that mapping as `current_content` to `propose_content()`. Candidate generation does not activate the new version.
+
+
+## Candidate registration and activation
+
+After a campaign completes, register its frozen experience package as an immutable, inactive version with `ContentRegistry.register_proposal()`. This validates the host-collected proposal receipt and asset hashes. Activation is a separate call requiring a passing release gate and an explicit human approval record. No generated candidate is activated automatically.
