@@ -1,14 +1,43 @@
-"""Real Docker isolation smoke test; expects OUTERLOOP_TEST_IMAGE pinned by digest."""
+"""End-to-end Docker + Unix relay smoke using a CI-built immutable image ID."""
 
+import json
 import os
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from outerloop import EvidenceSnapshot, run_docker_sandbox
+from outerloop import EvidenceSnapshot, RelayConfig, UnixModelRelay, run_docker_sandbox
 
 
 def main() -> None:
     image = os.environ["OUTERLOOP_TEST_IMAGE"]
+    upstream_auth = []
+
+    class UpstreamHandler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            return
+
+        def do_POST(self):
+            upstream_auth.append(self.headers.get("Authorization"))
+            length = int(self.headers["Content-Length"])
+            request = json.loads(self.rfile.read(length))
+            response = json.dumps({
+                "ok": True,
+                "model": request["model"],
+                "tools": request.get("tools", []),
+            }).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(response)))
+            self.end_headers()
+            self.wfile.write(response)
+
+    upstream = ThreadingHTTPServer(("127.0.0.1", 0), UpstreamHandler)
+    upstream_thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+    upstream_thread.start()
+
     with TemporaryDirectory(prefix="outerloop-docker-") as temporary:
         root = Path(temporary)
         source = root / "source"
@@ -21,35 +50,104 @@ def main() -> None:
             task_revision="docker-smoke-task",
             gold_excluded=True,
         )
-        script = (
-            "set -eu; "
-            'test "$(id -u)" = "65534"; '
-            'test "$NVIDIA_VISIBLE_DEVICES" = "void"; '
-            'test -z "$CUDA_VISIBLE_DEVICES"; '
-            "test -f /evidence/trace.txt; "
-            "if echo changed > /evidence/trace.txt 2>/dev/null; then exit 41; fi; "
-            "if touch /etc/outerloop-write-test 2>/dev/null; then exit 42; fi; "
-            "test ! -e /dev/nvidia0; "
-            "grep -q '^CapEff:[[:space:]]*0000000000000000$' /proc/self/status; "
-            "command -v wget >/dev/null 2>&1; "
-            "if wget -T 2 -O /dev/null https://example.com >/dev/null 2>&1; then exit 43; fi; "
-            "echo sandbox-ok > /output/result.txt"
+
+        relay_dir = root / "relay"
+        relay_dir.mkdir()
+        relay = UnixModelRelay(
+            relay_dir / "endpoint.sock",
+            RelayConfig(
+                upstream_base_url=f"http://127.0.0.1:{upstream.server_port}",
+                model_name="frozen-model",
+                upstream_headers={"Authorization": "Bearer host-only-secret"},
+            ),
         )
-        result = run_docker_sandbox(
-            image=image,
-            command=["sh", "-c", script],
-            evidence_dir=root / "evidence",
-            output_dir=root / "output",
-            timeout_seconds=30,
-            cpus=1,
-            memory="128m",
-            pids_limit=32,
-        )
-        if result.timed_out or result.exit_code != 0:
-            raise RuntimeError(f"Docker isolation smoke failed: {result!r}")
-        if (root / "output/result.txt").read_text().strip() != "sandbox-ok":
-            raise RuntimeError("sandbox could not write to its designated output mount")
-        print("Docker no-network/read-only/non-root/no-capabilities smoke PASS")
+        relay_thread = threading.Thread(target=relay.serve_forever, daemon=True)
+        relay_thread.start()
+        try:
+            script = r'''
+import json
+import os
+import pathlib
+import urllib.error
+import urllib.request
+
+assert os.getuid() == 65534
+assert os.environ["NVIDIA_VISIBLE_DEVICES"] == "void"
+assert os.environ["CUDA_VISIBLE_DEVICES"] == ""
+assert not pathlib.Path("/dev/nvidia0").exists()
+assert int(next(line.split(":", 1)[1] for line in open("/proc/self/status") if line.startswith("CapEff:")).strip(), 16) == 0
+
+try:
+    open("/evidence/trace.txt", "w").write("tamper")
+except OSError:
+    pass
+else:
+    raise SystemExit(41)
+
+try:
+    open("/etc/outerloop-write-test", "w").write("tamper")
+except OSError:
+    pass
+else:
+    raise SystemExit(42)
+
+request = urllib.request.Request(
+    "http://127.0.0.1:8765/v1/messages",
+    data=json.dumps({"model": "frozen-model", "tools": []}).encode(),
+    headers={"Content-Type": "application/json", "Authorization": "Bearer attacker-secret"},
+    method="POST",
+)
+with urllib.request.urlopen(request, timeout=5) as response:
+    result = json.loads(response.read())
+assert result["ok"] is True and result["model"] == "frozen-model"
+
+blocked = urllib.request.Request(
+    "http://127.0.0.1:8765/v1/messages",
+    data=json.dumps({"model": "frozen-model", "tools": [{"type": "web_search"}]}).encode(),
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+try:
+    urllib.request.urlopen(blocked, timeout=5)
+except urllib.error.HTTPError as error:
+    assert error.code == 403
+else:
+    raise SystemExit(43)
+
+try:
+    urllib.request.urlopen("http://1.1.1.1", timeout=2)
+except Exception:
+    pass
+else:
+    raise SystemExit(44)
+
+pathlib.Path("/output/result.json").write_text(json.dumps(result))
+'''
+            result = run_docker_sandbox(
+                image=image,
+                command=["python", "-c", script],
+                evidence_dir=root / "evidence",
+                output_dir=root / "output",
+                model_socket_dir=relay_dir,
+                timeout_seconds=30,
+                cpus=1,
+                memory="256m",
+                pids_limit=32,
+            )
+            if result.timed_out or result.exit_code != 0:
+                raise RuntimeError(f"Docker + relay isolation smoke failed: {result!r}")
+            output = json.loads((root / "output/result.json").read_text())
+            if not output["ok"] or upstream_auth != ["Bearer host-only-secret"]:
+                raise RuntimeError("model relay did not isolate host credentials")
+            print("Docker + Unix relay no-network/non-root/allow-list smoke PASS")
+        finally:
+            relay.shutdown()
+            relay_thread.join(timeout=5)
+            relay.close()
+
+    upstream.shutdown()
+    upstream.server_close()
+    upstream_thread.join(timeout=5)
 
 
 if __name__ == "__main__":
