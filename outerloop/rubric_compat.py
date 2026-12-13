@@ -121,8 +121,25 @@ def compare_score_reports(
     if left["rubric_sha256"] != right["rubric_sha256"]:
         if not allow_version_equivalence:
             raise ValueError("rubric hashes differ; explicit version-equivalence approval is required")
-        if left.get("rubric_semantic_sha256") != right.get("rubric_semantic_sha256"):
+        left_semantics, right_semantics = left.get("rubric_semantics"), right.get("rubric_semantics")
+        if not isinstance(left_semantics, dict) or not isinstance(right_semantics, dict):
+            raise ValueError("cross-version comparison requires canonical rubric semantic payloads")
+        left_semantic_digest, right_semantic_digest = _digest(left_semantics), _digest(right_semantics)
+        if (
+            left.get("rubric_semantic_sha256") != left_semantic_digest
+            or right.get("rubric_semantic_sha256") != right_semantic_digest
+            or left_semantic_digest != right_semantic_digest
+            or left_semantics != right_semantics
+        ):
             raise ValueError("cross-version comparison requires matching verified semantic hashes")
+        if left_semantics.get("rubric_id") != left["rubric_id"]:
+            raise ValueError("left semantic rubric payload does not match rubric_id")
+        semantic_criterion_ids = {
+            item.get("criterion_id") for item in left_semantics.get("criteria", [])
+            if isinstance(item, dict)
+        }
+        if semantic_criterion_ids != set(left["criterion_scores"]):
+            raise ValueError("score criterion IDs do not match canonical rubric semantics")
     if set(left["criterion_scores"]) != set(right["criterion_scores"]):
         raise ValueError("score reports have different criterion sets")
 
