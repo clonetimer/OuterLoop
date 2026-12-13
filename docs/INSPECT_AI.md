@@ -48,3 +48,12 @@ inspect eval path/to/task.py --model openai-api/myprovider/model-name
 Replace the provider slug and model name with values supported by the endpoint. Do not put credentials in task source, command-line arguments, evaluation metadata, or committed configuration. Use GitHub Actions secrets only for a deliberately configured protected workflow.
 
 The mock smoke campaign verifies the Harness execution and log-ingestion contract without external credentials. It is not a substitute for the required real-model R0/R1 campaign.
+
+
+## Paired R0/R1 orchestration
+
+Use run_paired_inspect() when the same task factory can create a fresh Inspect Task for each external instruction asset. The helper creates separate R0 and R1 log directories, calls Inspect twice with the same model identifier and JSON-serializable run configuration, ingests the raw per-sample scores, requires an exact item-ID match, and writes campaign.json with task/scorer revisions and content/config hashes.
+
+The helper deliberately does not promote content. Pass its PairedReport to the release gate separately, then require safety evidence and a human approval record before ContentRegistry.activate().
+
+The CI paired campaign uses Inspect MockLLM only to verify orchestration and log semantics. It intentionally produces no quality improvement and is not a real-model efficacy claim.
