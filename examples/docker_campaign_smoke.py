@@ -105,7 +105,7 @@ def main() -> None:
                 model_name="mock-model",
                 upstream_headers={"X-Api-Key": "host-only-provider-secret"},
             ),
-            timeout_seconds=60,
+            timeout_seconds=30,
             cpus=1,
             memory="512m",
             pids_limit=64,
