@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .docker_sandbox import SandboxResult, run_docker_sandbox
+from .model_relay import gateway_target
 from .model_relay_server import RelayConfig, UnixModelRelay
 
 
@@ -57,6 +58,12 @@ def make_docker_researcher(
                 evidence_dir=evidence_dir,
                 output_dir=output_dir,
                 model_socket_dir=relay_dir,
+                environment={
+                    "REMOTE_PROXY": gateway_target(
+                        "http://127.0.0.1:8765",
+                        codex=relay_config.codex,
+                    )
+                },
                 timeout_seconds=timeout_seconds,
                 cpus=cpus,
                 memory=memory,
