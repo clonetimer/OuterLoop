@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .gates import GatePolicy, evaluate_gate
 from .inspect_ai import read_inspect_samples
-from .paired import compare_rows
+from .paired import compare_rows, compare_slices
 
 
 def _read_rows(path: Path) -> list[dict]:
@@ -37,6 +37,9 @@ def main() -> int:
     compare.add_argument("--min-r1-mean", type=float, default=None)
     compare.add_argument("--max-regression-fraction", type=float, default=0.10)
     compare.add_argument("--max-p-value", type=float, default=0.05)
+    compare.add_argument("--slice-field", default=None)
+    compare.add_argument("--min-slice-mean-delta", type=float, default=None)
+    compare.add_argument("--max-slice-regression-fraction", type=float, default=None)
     compare.add_argument("--safety-passed", action="store_true")
     compare.add_argument("--approval-record", default="")
 
@@ -54,24 +57,40 @@ def main() -> int:
 
     if args.command == "compare":
         report = compare_rows(_read_rows(args.r1), _read_rows(args.r0))
+        slice_reports = (
+            compare_slices(
+                _read_rows(args.r1),
+                _read_rows(args.r0),
+                slice_field=args.slice_field,
+            )
+            if args.slice_field
+            else None
+        )
         policy = GatePolicy(
             min_pairs=args.min_pairs,
             min_mean_delta=args.min_mean_delta,
             min_r1_mean=args.min_r1_mean,
             max_regression_fraction=args.max_regression_fraction,
             max_p_value=args.max_p_value,
+            min_slice_mean_delta=args.min_slice_mean_delta,
+            max_slice_regression_fraction=args.max_slice_regression_fraction,
         )
         gate = evaluate_gate(
             report,
             policy,
             safety_passed=args.safety_passed,
             human_approved=bool(args.approval_record.strip()),
+            slice_reports=slice_reports,
         )
         payload = {
             "schema_version": 1,
             "r1_file": str(args.r1),
             "r0_file": str(args.r0),
             "paired_report": asdict(report),
+            "slice_reports": (
+                {label: asdict(value) for label, value in slice_reports.items()}
+                if slice_reports is not None else None
+            ),
             "gate": asdict(gate),
             "safety_evidence_supplied": args.safety_passed,
             "approval_record": args.approval_record.strip() or None,
