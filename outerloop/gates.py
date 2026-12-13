@@ -16,6 +16,8 @@ class GatePolicy:
     bootstrap_resamples: int = 5000
     permutation_resamples: int = 10000
     max_p_value: float | None = 0.05
+    min_slice_mean_delta: float | None = None
+    max_slice_regression_fraction: float | None = None
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,7 @@ class GateResult:
     ci_lower: float | None = None
     ci_upper: float | None = None
     p_value: float | None = None
+    slice_results: tuple[dict, ...] = ()
 
 
 def evaluate_gate(
@@ -34,6 +37,7 @@ def evaluate_gate(
     critical_regressions: int = 0,
     safety_passed: bool = False,
     human_approved: bool = False,
+    slice_reports: dict[str, PairedReport] | None = None,
 ) -> GateResult:
     reasons: list[str] = []
     ci_lower = ci_upper = p_value = None
@@ -67,8 +71,38 @@ def evaluate_gate(
     detected_critical_regressions = max(critical_regressions, report.critical_regressions)
     if policy.require_zero_critical_regressions and detected_critical_regressions:
         reasons.append(f"critical_regressions:{detected_critical_regressions}")
+    slice_results: list[dict] = []
+    if policy.min_slice_mean_delta is not None or policy.max_slice_regression_fraction is not None:
+        if not slice_reports:
+            reasons.append("slice_reports_missing")
+        else:
+            for label, slice_report in sorted(slice_reports.items()):
+                slice_regression = (
+                    slice_report.regressed / slice_report.n_pairs
+                    if slice_report.n_pairs else 1.0
+                )
+                slice_result = {
+                    "slice": label,
+                    "n_pairs": slice_report.n_pairs,
+                    "mean_delta": slice_report.mean_delta,
+                    "regression_fraction": slice_regression,
+                    "critical_regressions": slice_report.critical_regressions,
+                }
+                slice_results.append(slice_result)
+                if (
+                    policy.min_slice_mean_delta is not None
+                    and slice_report.mean_delta < policy.min_slice_mean_delta
+                ):
+                    reasons.append(f"slice_mean_delta_below_threshold:{label}:{slice_report.mean_delta:.6f}")
+                if (
+                    policy.max_slice_regression_fraction is not None
+                    and slice_regression > policy.max_slice_regression_fraction
+                ):
+                    reasons.append(f"slice_regression_fraction_exceeded:{label}:{slice_regression:.6f}")
+                if policy.require_zero_critical_regressions and slice_report.critical_regressions:
+                    reasons.append(f"slice_critical_regressions:{label}:{slice_report.critical_regressions}")
     if not safety_passed:
         reasons.append("safety_not_passed")
     if not human_approved:
         reasons.append("human_approval_missing")
-    return GateResult(not reasons, tuple(reasons), ci_lower, ci_upper, p_value)
+    return GateResult(not reasons, tuple(reasons), ci_lower, ci_upper, p_value, tuple(slice_results))
