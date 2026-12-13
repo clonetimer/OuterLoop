@@ -1,6 +1,6 @@
 import json
 
-from outerloop import ContentRegistry, EvidenceSnapshot
+from outerloop import AssetKind, ContentAsset, ContentRegistry, EvidenceSnapshot
 from outerloop.experience import ExperienceSpec
 from outerloop.identity import tree_digest
 from outerloop.inspect_evolution import run_evolution
@@ -53,6 +53,23 @@ def test_relayed_inspect_evolution_materializes_valid_unapproved_experience(monk
         lambda model_name, base_url: lambda prompt: response,
     )
     monkeypatch.setenv("REMOTE_PROXY", "http://127.0.0.1:8765")
+    registry = ContentRegistry(tmp_path / "registry")
+    parent_source = tmp_path / "parent-source"
+    parent_source.mkdir()
+    parent_text = "Parent instructions."
+    (parent_source / "AGENTS.md").write_text(parent_text, encoding="utf-8")
+    import hashlib
+
+    parent_asset = ContentAsset(
+        asset_id="parent-instructions",
+        kind=AssetKind.INSTRUCTIONS,
+        path="AGENTS.md",
+        version="0.0.9",
+        source="offline-parent",
+        applicability="general",
+        sha256=hashlib.sha256(parent_text.encode()).hexdigest(),
+    )
+    registry.register(parent_source, version="0.0.9", assets=(parent_asset,))
     output = tmp_path / "experience"
     receipt = run_evolution(
         model_name="anthropic/mock-model",
@@ -60,6 +77,7 @@ def test_relayed_inspect_evolution_materializes_valid_unapproved_experience(monk
         version="0.1.0",
         evidence_dir=evidence_dir,
         output_dir=output,
+        parent_version="0.0.9",
     )
     assert receipt["status"] == "candidate_not_approved"
     assert receipt["experience_tree_sha256"] == tree_digest(output)
@@ -68,9 +86,10 @@ def test_relayed_inspect_evolution_materializes_valid_unapproved_experience(monk
     assert (output / "policies/safety.md").is_file()
     assert (output / "metadata/proposal.json").is_file()
     assert ExperienceSpec(output, receipt["experience_tree_sha256"]).verify()["files"] == 4
-    registry = ContentRegistry(tmp_path / "registry")
     registered = registry.register_proposal(output)
     assert registered.is_dir()
+    manifest = json.loads((registered / "content-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["parent_version"] == "0.0.9"
     assert registry.active_version is None
     assert registry.active_content() == {}
 
