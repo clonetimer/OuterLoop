@@ -19,10 +19,10 @@ from .registry import ContentRegistry
 
 __all__ = [
     "AssetKind",
+    "CandidateProposal",
     "ContentAsset",
     "ContentManifest",
     "ContentRegistry",
-    "CandidateProposal",
     "EvidenceSnapshot",
     "ExperienceSpec",
     "GatePolicy",
