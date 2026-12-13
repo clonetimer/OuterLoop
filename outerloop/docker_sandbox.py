@@ -118,9 +118,13 @@ def run_docker_sandbox(
     env = dict(environment or {})
     container_command = list(command)
     if model_socket_dir is not None:
-        if env.get("REMOTE_PROXY") not in (None, "http://127.0.0.1:8765"):
+        if env.get("REMOTE_PROXY") not in (
+            None,
+            "http://127.0.0.1:8765",
+            "http://127.0.0.1:8765/v1",
+        ):
             raise ValueError("REMOTE_PROXY must target the isolated loopback relay")
-        env["REMOTE_PROXY"] = "http://127.0.0.1:8765"
+        env.setdefault("REMOTE_PROXY", "http://127.0.0.1:8765")
         container_command = [
             "python", "-m", "outerloop.relay_bridge",
             "--socket", "/run/model-api/endpoint.sock",
