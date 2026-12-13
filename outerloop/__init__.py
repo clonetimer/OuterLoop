@@ -9,12 +9,14 @@ from .campaign import (
 from .content import AssetKind, ContentAsset, ContentManifest
 from .docker_sandbox import SandboxResult, run_docker_sandbox
 from .evidence import EvidenceSnapshot, load_evidence_snapshot
+from .evidence_review import EvidenceFinding, evidence_manifest, verify_claim_evidence
 from .evolution_runtime import make_docker_researcher, make_inspect_evolution_researcher
 from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_ai import read_inspect_samples, with_external_instructions
 from .inspect_campaign import run_paired_inspect
 from .inspect_runtime import make_inspect_runners
+from .judges import ConsensusScore, JudgeCalibration, aggregate_judges, calibrate_judges
 from .isolation import check_isolation, require_isolation
 from .model_relay import (
     allowed_paths,
@@ -33,39 +35,42 @@ from .paired import (
 )
 from .proposal import CandidateProposal, make_inspect_generator, propose_content
 from .registry import ContentRegistry
+from .rubric import Rubric, RubricCriterion, RubricScore, score_rubric
 from .replication import ReplicationReport, analyze_replicates, evaluate_replication_gate
 from .series import EvolutionSeriesState, run_evolution_series
+from .trajectory import TrajectoryReport, evaluate_trajectory
 
 __all__ = [
-    "AssetKind",
-    "CampaignState",
-    "CandidateProposal",
-    "ContentAsset",
-    "ContentManifest",
-    "ContentRegistry",
-    "EvidenceSnapshot",
-    "EvolutionSeriesState",
-    "ExperienceSpec",
-    "GatePolicy",
-    "GateResult",
-    "PairedReport",
-    "RelayConfig",
-    "ReplicationReport",
-    "RunResult",
-    "SandboxResult",
-    "UnixModelRelay",
+    "aggregate_judges"
     "allowed_paths",
     "analyze_replicates",
+    "AssetKind",
     "bootstrap_mean_delta_ci",
+    "calibrate_judges"
+    "CampaignState",
+    "CandidateProposal",
     "check_base_url",
     "check_isolation",
     "compare_rows",
     "compare_slices",
+    "ConsensusScore"
+    "ContentAsset",
+    "ContentManifest",
+    "ContentRegistry",
     "evaluate_gate",
     "evaluate_replication_gate",
+    "evaluate_trajectory"
+    "evidence_manifest"
+    "EvidenceFinding"
+    "EvidenceSnapshot",
+    "EvolutionSeriesState",
+    "ExperienceSpec",
     "forward_headers",
     "freeze_experience",
+    "GatePolicy",
+    "GateResult",
     "gateway_target",
+    "JudgeCalibration"
     "load_evidence_snapshot",
     "make_docker_researcher",
     "make_inspect_evolution_researcher",
@@ -73,15 +78,27 @@ __all__ = [
     "make_inspect_runners",
     "new_session",
     "paired_permutation_p_value",
+    "PairedReport",
     "propose_content",
     "read_inspect_samples",
+    "RelayConfig",
+    "ReplicationReport",
     "require_collection",
     "require_isolation",
+    "Rubric"
+    "RubricCriterion"
+    "RubricScore"
     "run_campaign",
     "run_docker_sandbox",
     "run_evolution_series",
     "run_paired_inspect",
+    "RunResult",
+    "SandboxResult",
+    "score_rubric"
+    "TrajectoryReport"
+    "UnixModelRelay",
     "validate_request",
+    "verify_claim_evidence"
     "with_external_instructions",
     "write_collection_receipt",
 ]
