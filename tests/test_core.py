@@ -205,3 +205,18 @@ def test_frozen_evidence_loader_rejects_unlisted_file(tmp_path):
     (evidence / "extra.txt").write_text("not in manifest", encoding="utf-8")
     with pytest.raises(ValueError, match="unlisted"):
         load_evidence_snapshot(evidence, require_gold_excluded=True)
+
+
+def test_paired_report_includes_dispersion_and_reproducible_permutation_test():
+    from outerloop import paired_permutation_p_value
+
+    report = compare_rows(
+        [{"item_id": str(i), "score": 1.0} for i in range(30)],
+        [{"item_id": str(i), "score": 0.9} for i in range(30)],
+    )
+    assert report.median_delta == pytest.approx(0.1)
+    assert report.stddev_delta == pytest.approx(0.0)
+    first = paired_permutation_p_value(report, resamples=1000, seed=17)
+    second = paired_permutation_p_value(report, resamples=1000, seed=17)
+    assert first == second
+    assert 0 < first <= 0.01
