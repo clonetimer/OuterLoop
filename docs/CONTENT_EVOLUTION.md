@@ -70,3 +70,18 @@ The gate result must be produced from the corresponding R0/R1 paired report. Can
 Each candidate proposal may declare a `parent_version`. The host carries this value into the immutable content manifest when `register_proposal()` is called. A parent must already exist and pass its own integrity verification; self-parenting, missing parents, and lineage cycles are rejected. The manifest therefore records a verifiable ancestry chain without mutating prior versions.
 
 The isolated Inspect evolution command accepts `--parent-version`, and `make_inspect_evolution_researcher(parent_version=...)` forwards the lineage identifier. A child remains an inactive candidate until it independently passes paired evaluation and approval.
+
+
+## Multi-generation series orchestration
+
+`run_evolution_series()` coordinates sequential campaigns using the active content version as the next candidate's declared parent. Each generation receives a unique campaign root and runs the existing one-shot R0 → evidence freeze → isolated evolution → frozen candidate → fresh R1 flow.
+
+For each generation, the series:
+1. Verifies the campaign completed, the host collection receipt exists, and the frozen candidate carries the expected parent version.
+2. Evaluates the paired report using a caller-supplied release gate.
+3. Registers the candidate as an immutable version, including rejected candidates for audit.
+4. Stops immediately if the gate rejects the candidate.
+5. Requires a non-empty human approval record before activation.
+6. Starts the next generation only after activation succeeds.
+
+A rejected gate, missing approval, or exception stops the series; there is no automatic retry and no later generation receives an unapproved candidate. The complete state and stop reason are persisted in `series-state.json` after every generation. The orchestrator never manufactures safety evidence or approval records.
