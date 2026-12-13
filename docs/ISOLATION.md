@@ -17,7 +17,7 @@ Enforced container settings:
 
 An optional model relay directory may be mounted read-only only when it contains exactly one Unix socket named endpoint.sock. The host-side model relay server is not implemented yet; do not treat this socket option as a working provider connection.
 
-The CI Docker smoke test pulls BusyBox, resolves its immutable repository digest, and verifies the container runs as non-root, cannot modify evidence, has no effective capabilities or NVIDIA device, cannot reach the public network, and can write only to the designated output mount.
+The CI Docker smoke builds the OuterLoop evolution image from a Python base resolved to an immutable digest. It verifies non-root execution, evidence and root-filesystem write protection, zero effective capabilities, no NVIDIA device, no public network access, writable output isolation, and a complete model request through the mounted Unix socket. The host relay injects its provider credential; the container's attacker-supplied Authorization header is not forwarded. A hosted web-search tool request is rejected before reaching the upstream.
 
 Production acceptance still requires:
 1. a reviewed, digest-pinned evolution image and software bill of materials;
