@@ -31,8 +31,16 @@ class EvidenceSnapshot:
         if rel.as_posix() == "evidence.json" or rel.as_posix() in self._files:
             raise ValueError("reserved or duplicate target path")
         candidate = Path(source_path)
-        if candidate.is_symlink():
-            return self._omit(rel, "symlink", required)
+        lexical = candidate if candidate.is_absolute() else Path.cwd() / candidate
+        try:
+            relative_source = lexical.absolute().relative_to(self.source)
+        except ValueError:
+            return self._omit(rel, "missing_or_outside_source", required)
+        cursor = self.source
+        for part in relative_source.parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                return self._omit(rel, "symlink", required)
         resolved = candidate.resolve()
         if not resolved.is_relative_to(self.source) or not resolved.is_file():
             return self._omit(rel, "missing_or_outside_source", required)
