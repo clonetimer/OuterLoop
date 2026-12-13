@@ -120,8 +120,12 @@ def propose_content(
 
     manifest, evidence = _load_evidence(evidence_dir)
     current = current_content or {}
-    if any(not isinstance(k, str) or not isinstance(v, str) for k, v in current.items()):
+    if any(not isinstance(key, str) or not isinstance(value, str) for key, value in current.items()):
         raise TypeError("current_content must map string paths to text")
+    for key, value in current.items():
+        safe_relative(key)
+        if len(value.encode("utf-8")) > MAX_ASSET_BYTES:
+            raise ValueError(f"current content exceeds size limit: {key}")
     prompt = build_proposal_prompt(
         evidence_manifest=manifest,
         evidence=evidence,
@@ -155,6 +159,8 @@ def propose_content(
             "asset_id", "kind", "path", "content", "applicability"
         }:
             raise ValueError("each candidate asset must contain exactly the required fields")
+        if not isinstance(item["asset_id"], str) or not isinstance(item["path"], str):
+            raise TypeError("asset_id and path must be strings")
         try:
             kind = AssetKind(item["kind"])
         except (TypeError, ValueError) as exc:
