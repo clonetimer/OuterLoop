@@ -165,3 +165,43 @@ def test_paired_bootstrap_interval_is_reproducible_and_blocks_uncertain_gain():
     )
     assert result.passed
     assert result.ci_lower is not None and result.ci_lower > 0
+
+
+def test_frozen_evidence_loader_detects_tampering_and_unlisted_files(tmp_path):
+    from outerloop import load_evidence_snapshot
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("original", encoding="utf-8")
+    snapshot = EvidenceSnapshot(source, tmp_path / "evidence")
+    snapshot.add_file(source / "trace.txt", "trace.txt", required=True)
+    snapshot.freeze(source_run_id="run-1", task_revision="task-1", gold_excluded=True)
+    manifest, files, digest = load_evidence_snapshot(
+        tmp_path / "evidence",
+        require_gold_excluded=True,
+    )
+    assert manifest["gold_excluded"] is True
+    assert files["trace.txt"] == "original"
+    assert len(digest) == 64
+
+    trace = tmp_path / "evidence/trace.txt"
+    trace.chmod(0o644)
+    trace.write_text("tampered", encoding="utf-8")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        load_evidence_snapshot(tmp_path / "evidence", require_gold_excluded=True)
+
+
+def test_frozen_evidence_loader_rejects_unlisted_file(tmp_path):
+    from outerloop import load_evidence_snapshot
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("trace", encoding="utf-8")
+    snapshot = EvidenceSnapshot(source, tmp_path / "evidence")
+    snapshot.add_file(source / "trace.txt", "trace.txt", required=True)
+    snapshot.freeze(source_run_id="run-1", task_revision="task-1", gold_excluded=True)
+    evidence = tmp_path / "evidence"
+    evidence.chmod(0o755)
+    (evidence / "extra.txt").write_text("not in manifest", encoding="utf-8")
+    with pytest.raises(ValueError, match="unlisted"):
+        load_evidence_snapshot(evidence, require_gold_excluded=True)
