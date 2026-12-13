@@ -1,6 +1,13 @@
 """OuterLoop: evidence-first external content evolution."""
 
-from .campaign import CampaignState, RunResult, new_session, require_collection, run_campaign
+from .campaign import (
+    CampaignState,
+    RunResult,
+    new_session,
+    require_collection,
+    run_campaign,
+    write_collection_receipt,
+)
 from .content import AssetKind, ContentAsset, ContentManifest
 from .docker_sandbox import SandboxResult, run_docker_sandbox
 from .evidence import EvidenceSnapshot, load_evidence_snapshot
@@ -53,6 +60,7 @@ __all__ = [
     "require_isolation",
     "run_campaign",
     "run_docker_sandbox",
+    "write_collection_receipt",
     "run_paired_inspect",
     "validate_request",
 ]
