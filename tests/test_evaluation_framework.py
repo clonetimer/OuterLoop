@@ -127,8 +127,8 @@ def test_judge_calibration_and_weighted_consensus_flag_disagreement():
 
 def test_judge_aggregation_rejects_uncalibrated_or_duplicate_ratings():
     calibration = calibrate_judges(
-        {"j1": {"a": 1.0}, "j2": {"a": 0.8}},
-        {"a": 1.0},
+        {"j1": {"a": 1.0, "b": 0.8, "c": 0.9}, "j2": {"a": 0.8, "b": 0.7, "c": 1.0}},
+        {"a": 1.0, "b": 0.8, "c": 0.9},
     )
     with pytest.raises(ValueError, match="lacks anchor calibration"):
         aggregate_judges(
@@ -206,3 +206,11 @@ def test_agent_trajectory_fails_closed_on_forbidden_tool_secret_and_missing_resu
     assert "completion_claim_without_evidence" in report.tool_policy_violations
     assert report.duplicate_call_ids == ("call-1",)
     assert report.missing_results == ("call-1",)
+
+
+def test_judge_calibration_requires_multiple_gold_anchors():
+    with pytest.raises(ValueError, match="insufficient matching gold anchors"):
+        calibrate_judges(
+            {"judge-1": {"anchor-1": 1.0, "anchor-2": 0.8}},
+            {"anchor-1": 1.0, "anchor-2": 0.8},
+        )
