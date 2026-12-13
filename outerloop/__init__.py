@@ -14,8 +14,8 @@ from .experience import ExperienceSpec, freeze_experience
 from .gates import GatePolicy, GateResult, evaluate_gate
 from .inspect_ai import read_inspect_samples, with_external_instructions
 from .inspect_campaign import run_paired_inspect
-from .inspect_runtime import make_inspect_runners
 from .inspect_evolution import make_inspect_evolution_command
+from .inspect_runtime import make_inspect_runners
 from .isolation import check_isolation, require_isolation
 from .model_relay import (
     allowed_paths,
