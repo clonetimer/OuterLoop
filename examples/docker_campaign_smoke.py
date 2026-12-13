@@ -111,6 +111,16 @@ def main() -> None:
             pids_limit=64,
         )
 
+        def diagnostic_researcher(evidence_dir, experience_dir):
+            result = researcher(evidence_dir, experience_dir)
+            if result.exit_code != 0 or result.timed_out:
+                print(
+                    "Inspect evolution sandbox failure:",
+                    {"exit_code": result.exit_code, "timed_out": result.timed_out,
+                     "stderr_tail": result.stderr[-3000:]},
+                )
+            return result
+
         def r1_runner(session_id, frozen_experience, output_dir):
             assert (frozen_experience / "AGENTS.md").is_file()
             assert (frozen_experience / "skills/preflight/SKILL.md").is_file()
@@ -123,7 +133,7 @@ def main() -> None:
             source_run=source_run,
             r0_runner=r0_runner,
             evidence_builder=evidence_builder,
-            researcher=researcher,
+            researcher=diagnostic_researcher,
             r1_runner=r1_runner,
         )
         if state.status != "completed" or state.paired_report["mean_delta"] != 1.0:
