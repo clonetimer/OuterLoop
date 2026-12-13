@@ -23,12 +23,10 @@ def read_inspect_samples(log_path: str | Path) -> list[dict]:
             raise ValueError(f"sample must have exactly one score: {sample.id}")
         scorer_name, score = next(iter(sample.scores.items()))
         value = score.value
-        if isinstance(value, bool):
-            numeric = float(value)
-        elif isinstance(value, (int, float)):
+        if isinstance(value, (bool, int, float)):
             numeric = float(value)
         else:
-            raise ValueError(f"non-numeric score for sample {sample.id}: {value!r}")
+            raise TypeError(f"non-numeric score for sample {sample.id}: {value!r}")
         output.append({
             "item_id": str(sample.id),
             "score": numeric,
