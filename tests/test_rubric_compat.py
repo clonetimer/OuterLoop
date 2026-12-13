@@ -22,6 +22,7 @@ def _score_report(rubric, scores):
         "rubric_version": score.rubric_version,
         "rubric_sha256": score.rubric_sha256,
         "rubric_semantic_sha256": score.rubric_semantic_sha256,
+        "rubric_semantics": score.rubric_semantics,
         "normalized_total": score.normalized_total,
         "criterion_scores": score.criterion_scores,
     }
