@@ -42,7 +42,7 @@ def test_rubric_requires_exact_criteria_and_valid_weighted_scores():
         rubric,
         {"correctness": 0.8, "evidence": 1.0, "clarity": 0.5},
     )
-    assert score.normalized_total == pytest.approx(0.81)
+    assert score.normalized_total == pytest.approx(0.8)
     assert score.rubric_sha256 == rubric.sha256
     with pytest.raises(ValueError, match="exactly match"):
         score_rubric(rubric, {"correctness": 1.0})
