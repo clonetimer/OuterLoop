@@ -122,3 +122,10 @@ def test_inspect_evolution_researcher_builds_relayed_container_command():
     assert "/evidence" in command
     assert "--output-dir" in command
     assert "/output/experience" in command
+    child_command = make_inspect_evolution_command(
+        model_name="openai/gpt-test",
+        proposal_id="proposal-43",
+        version="0.3.0",
+        parent_version="0.2.0",
+    )
+    assert child_command[-2:] == ["--parent-version", "0.2.0"]
