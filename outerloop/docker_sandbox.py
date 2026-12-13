@@ -1,0 +1,175 @@
+"""Docker sandbox runner for untrusted evolution processes.
+
+The runner requires an immutable image digest and enforces no network, no
+GPU device passthrough, a read-only root filesystem, read-only evidence,
+resource limits, dropped Linux capabilities, and a non-root UID.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import time
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+from .evidence import load_evidence_snapshot
+
+
+@dataclass(frozen=True)
+class SandboxResult:
+    image: str
+    exit_code: int
+    timed_out: bool
+    stdout: str
+    stderr: str
+    evidence_tree_sha256: str
+    duration_seconds: float
+
+
+def _validate_image(image: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9./_:-]+@sha256:[0-9a-f]{64}", image):
+        raise ValueError("sandbox image must be pinned by an immutable sha256 digest")
+
+
+def _validate_env(environment: dict[str, str]) -> None:
+    forbidden = {"API_KEY", "TOKEN", "SECRET", "PASSWORD", "AUTHORIZATION", "HEADERS"}
+    for key, value in environment.items():
+        upper = key.upper()
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", upper):
+            raise ValueError(f"invalid environment variable name: {key}")
+        if any(part in upper for part in forbidden):
+            raise ValueError("credentials must not be passed into the evolution container")
+        if not (upper.startswith("OUTERLOOP_") or upper == "REMOTE_PROXY"):
+            raise ValueError(f"environment variable is not allow-listed: {key}")
+        if not isinstance(value, str) or "\n" in value or "\r" in value:
+            raise ValueError(f"invalid environment value: {key}")
+
+
+def run_docker_sandbox(
+    *,
+    image: str,
+    command: list[str],
+    evidence_dir: str | Path,
+    output_dir: str | Path,
+    model_socket_dir: str | Path | None = None,
+    environment: dict[str, str] | None = None,
+    timeout_seconds: int = 600,
+    cpus: float = 4.0,
+    memory: str = "16g",
+    pids_limit: int = 128,
+    docker_executable: str = "docker",
+) -> SandboxResult:
+    """Run one untrusted process in a constrained Docker container; no retries."""
+    _validate_image(image)
+    if not command or any(not isinstance(arg, str) or not arg for arg in command):
+        raise ValueError("command must be a non-empty argv list")
+    if timeout_seconds <= 0 or cpus <= 0 or pids_limit <= 0:
+        raise ValueError("timeout, CPU, and PID limits must be positive")
+    if not re.fullmatch(r"[1-9][0-9]*(?:k|m|g)", memory):
+        raise ValueError("memory must be a Docker size such as 128m or 16g")
+    if shutil.which(docker_executable) is None:
+        raise RuntimeError("Docker CLI is not installed")
+
+    evidence = Path(evidence_dir)
+    manifest, _files, evidence_hash = load_evidence_snapshot(
+        evidence,
+        require_gold_excluded=True,
+    )
+    if evidence.stat().st_mode & 0o222:
+        raise ValueError("evidence directory must be read-only before container launch")
+
+    output = Path(output_dir)
+    if output.exists() or output.is_symlink():
+        raise ValueError("sandbox output directory must not already exist")
+    output.mkdir(parents=True)
+    output.chmod(0o777)
+
+    if evidence.resolve() == output.resolve() or evidence.resolve().is_relative_to(output.resolve()):
+        raise ValueError("evidence and output directories must be separate")
+    if output.resolve().is_relative_to(evidence.resolve()):
+        raise ValueError("output directory cannot be inside evidence")
+
+    mounts = [
+        f"type=bind,src={evidence.resolve()},dst=/evidence,readonly",
+        f"type=bind,src={output.resolve()},dst=/output",
+    ]
+    if model_socket_dir is not None:
+        socket_dir = Path(model_socket_dir)
+        socket_path = socket_dir / "endpoint.sock"
+        if socket_dir.is_symlink() or not socket_dir.is_dir() or not socket_path.is_socket():
+            raise ValueError("model relay mount must contain a Unix endpoint.sock")
+        mounts.append(f"type=bind,src={socket_dir.resolve()},dst=/run/model-api,readonly")
+
+    env = dict(environment or {})
+    _validate_env(env)
+    env["NVIDIA_VISIBLE_DEVICES"] = "void"
+    env["CUDA_VISIBLE_DEVICES"] = ""
+
+    container_name = f"outerloop-{uuid.uuid4().hex[:16]}"
+    args = [
+        docker_executable, "run", "--name", container_name, "--rm",
+        "--network=none",
+        f"--cpus={cpus}",
+        f"--memory={memory}",
+        f"--pids-limit={pids_limit}",
+        "--read-only",
+        "--security-opt=no-new-privileges:true",
+        "--cap-drop=ALL",
+        "--user=65534:65534",
+        "--ipc=private",
+        "--shm-size=64m",
+        "--workdir=/workspace",
+        "--tmpfs=/tmp:rw,noexec,nosuid,size=64m",
+        "--tmpfs=/workspace:rw,nosuid,size=256m",
+    ]
+    for mount in mounts:
+        if "," in mount.split("src=", 1)[1].split(",", 1)[0]:
+            raise ValueError("mount paths containing commas are not supported")
+        args.extend(["--mount", mount])
+    for key, value in sorted(env.items()):
+        args.extend(["--env", f"{key}={value}"])
+    args.append(image)
+    args.extend(command)
+
+    started = time.monotonic()
+    timed_out = False
+    stdout = stderr = ""
+    exit_code = 1
+    try:
+        completed = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+        exit_code = completed.returncode
+        stdout = completed.stdout
+        stderr = completed.stderr
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        exit_code = 124
+        stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+    finally:
+        subprocess.run(
+            [docker_executable, "rm", "-f", container_name],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+
+    return SandboxResult(
+        image=image,
+        exit_code=exit_code,
+        timed_out=timed_out,
+        stdout=stdout,
+        stderr=stderr,
+        evidence_tree_sha256=evidence_hash,
+        duration_seconds=time.monotonic() - started,
+    )
