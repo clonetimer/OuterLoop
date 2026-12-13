@@ -85,3 +85,57 @@ The CLI returns exit code 3 for failed evidence checks, uncalibrated judge conse
 Rubric scores, evidence findings, judge calibration, and trajectory compliance are separate dimensions. Do not collapse them into one unqualified score. Their raw reports and hashes should be retained alongside paired R0/R1 results. P3 release governance can then apply absolute quality, critical-task, safety, slice, and human-approval requirements.
 
 Offline fixtures verify schema, hashing, arithmetic, deterministic aggregation, and fail-closed behavior. They do not establish real-model judge reliability or empirical task quality.
+
+
+## 7. Historical score comparability across rubric versions
+
+A rubric version string is not evidence that two score sets are comparable. Every score result now carries both:
+- `rubric_sha256`: identity of the full versioned rubric artifact;
+- `rubric_semantic_sha256`: identity of the scoring semantics, excluding only the version label.
+
+The `rubric-compare` command refuses cross-hash comparison by default. An operator may explicitly allow version equivalence, but the semantic fingerprints must match and criterion IDs must be identical. Changes to criterion descriptions, weights, critical flags, minimum floors, evidence requirements, score bounds, or criterion membership change the semantic fingerprint and block comparison.
+
+```bash
+outerloop rubric-compare --left score-v1.json --right score-v2.json \
+  --allow-version-equivalence --output comparison.json
+```
+
+This is intentionally conservative: no automatic criterion mapping or weight rebasing is inferred. If the rubric semantics changed, create a separately reviewed mapping/re-scoring protocol rather than ranking historical totals as if they shared a scale.
+
+## 8. Multi-turn Agent session audits
+
+The session evaluator extends single-trajectory checks to an ordered conversation trace. Each turn records:
+- stable turn index and unique turn ID;
+- non-empty user input and assistant response;
+- context-before and context-after SHA-256 values, with continuity across adjacent turns;
+- previous-turn digest, forming a tamper-evident turn chain;
+- ordered tool-call and tool-result events;
+- recovery rationale for tool errors;
+- terminal status (`completed`, `needs_user_input`, or `failed`);
+- session completion claim and evidence pointer.
+
+Tool calls are checked against an explicit allow-list and credential-like argument keys. Tool calls must have exactly one preceding call record and one result record. Error results require a recovery decision (`retry`, `fallback`, `ask_user`, or `stop`) with rationale. The evaluator never executes recorded tools.
+
+```bash
+outerloop agent-session-check --input session.json \
+  --allowed-tools search read_file write_file --output session-audit.json
+```
+
+A compliant trace establishes structural continuity and policy compliance only. It does not establish that the assistant understood the user's intent, that tool outputs were correct, or that the final answer was useful. Those remain outcome-rubric and evidence-review responsibilities.
+
+## 9. Stronger slice coverage gates
+
+Slice-level evaluation can now declare required slice labels and a minimum number of paired observations per slice. A positive overall mean cannot compensate for an absent required slice or an underpowered slice.
+
+```bash
+outerloop compare --r1 r1.json --r0 r0.json --output gate.json \
+  --slice-field task_family --required-slices navigation planning recovery \
+  --min-slice-pairs 20 --min-slice-mean-delta 0 \
+  --max-slice-regression-fraction 0.10
+```
+
+Required slice names are assertions supplied by the evaluation plan; they are not inferred from the observed data. Missing required slices fail closed.
+
+## 10. New deterministic acceptance boundary
+
+The offline suite covers version-only rubric changes, semantic rubric changes, historical score provenance, multi-turn context continuity, turn-chain tampering, tool error recovery, secret/tool allow-list violations, missing required slices, and per-slice sample-size gates. These checks validate the evaluation machinery. They do not replace a human-reviewed rubric migration or a real-model repeated campaign.
