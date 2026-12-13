@@ -139,3 +139,23 @@ Required slice names are assertions supplied by the evaluation plan; they are no
 ## 10. New deterministic acceptance boundary
 
 The offline suite covers version-only rubric changes, semantic rubric changes, historical score provenance, multi-turn context continuity, turn-chain tampering, tool error recovery, secret/tool allow-list violations, missing required slices, and per-slice sample-size gates. These checks validate the evaluation machinery. They do not replace a human-reviewed rubric migration or a real-model repeated campaign.
+
+
+### Release-gate integration
+
+For Agent tasks, a structurally compliant session audit can be made a mandatory paired-campaign gate prerequisite:
+
+```bash
+outerloop agent-session-check --input session.json \
+  --allowed-tools search read_file write_file --output session-audit.json
+
+outerloop compare --r1 r1.json --r0 r0.json --output gate.json \
+  --agent-session-report session-audit.json --require-agent-session \
+  --safety-passed --approval-record "agent-review-2026-01"
+```
+
+When required, a missing session report or a report with `session_compliant: false` blocks promotion. The paired report records the session audit path, compliance result, and SHA-256 of the supplied report bytes. This hash provides artifact identity/tamper detection when compared with a retained copy; it is not a digital signature or proof of who authored the report.
+
+### Integrity limitation for rubric semantic fingerprints
+
+The score report embeds the canonical semantic payload and its SHA-256 so cross-version comparison can recompute and verify the fingerprint rather than trusting a bare hash field. SHA-256 detects accidental or post-hoc changes relative to a retained report, but does not authenticate the report producer. For high-assurance historical comparisons, preserve the original score report and rubric artifact in immutable or signed storage. Semantic equivalence means identical rubric definition, not that the scoring process itself was unbiased.
