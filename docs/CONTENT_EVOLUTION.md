@@ -39,3 +39,27 @@ The evolution image installs the optional Inspect AI dependency. The helper make
 The container command reads the verified /evidence snapshot, calls Inspect through the relay, writes exactly one root instruction asset plus typed nested Markdown assets, and places the proposal receipt under metadata/proposal.json. The host then validates ExperienceSpec and creates the completion receipt. The placeholder is not a provider credential and must never be replaced with a real key inside the container.
 
 For OpenAI Responses-compatible APIs, configure RelayConfig with codex=true and the exact upstream model name expected in the request body. For Anthropic Messages APIs, use codex=false. The provider base URL must be an HTTPS origin; the relay forwards only the permitted API path.
+
+
+## Candidate registration and promotion
+
+After the host has issued the collection receipt and the campaign has completed R1, register the frozen package as an immutable, inactive candidate:
+
+```python
+registry = ContentRegistry("content-registry")
+candidate_path = registry.register_proposal(campaign_root / "frozen_experience")
+```
+
+register_proposal() reads metadata/proposal.json, verifies the candidate-not-approved status, validates all five asset kinds and their paths/hashes, and registers the package under its declared version. Registration does not change active_content().
+
+Only after the paired release gate passes, independent safety evidence is accepted, and a human approval record is supplied should the caller activate the version:
+
+```python
+registry.activate(
+    version="0.1.0",
+    approval="review-ticket-123",
+    gate_passed=gate_result.passed,
+)
+```
+
+The gate result must be produced from the corresponding R0/R1 paired report. Candidate generation, registration, and activation are deliberately separate operations.
