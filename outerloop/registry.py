@@ -94,6 +94,8 @@ class ContentRegistry:
         if manifest.get("version") != version:
             raise ValueError("manifest version mismatch")
         for asset in manifest.get("assets", []):
+            if asset.get("version") != version:
+                raise ValueError(f"asset version mismatch: {asset.get('asset_id')}")
             rel = safe_relative(asset["path"])
             asset_path = path / rel
             if asset_path.is_symlink() or not asset_path.is_file():
