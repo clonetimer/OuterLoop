@@ -22,7 +22,7 @@ The collection receipt is deliberately outside the experience package. This reso
 
 ## Inspect-native runner integration
 
-make_inspect_runners() supplies the R0/R1 callbacks directly to run_campaign(). It constructs a fresh Inspect Task for each arm, verifies an identical task/scorer fingerprint, executes Inspect, reads the original per-sample scores, and returns task/scorer revision metadata for campaign-state persistence.
+make_inspect_runners() supplies the R0/R1 callbacks directly to run_campaign(). It constructs a fresh Inspect Task for each arm, verifies an identical task/scorer fingerprint, executes Inspect, reads the original per-sample scores, and returns task/scorer revisions, model specification, sampling-configuration hash, and instruction-content hash for campaign-state persistence. The campaign rejects R0/R1 model, sampling, task, or scorer provenance drift; only the instruction-content hash is expected to differ.
 
 For R1, it validates the frozen ExperienceSpec and injects the root CLAUDE.md or AGENTS.md together with each skills/<name>/SKILL.md and Markdown assets under instructions/, knowledge/, and policies/ as external system context. The R1 run never receives the R0 workspace.
 
