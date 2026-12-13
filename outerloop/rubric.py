@@ -108,6 +108,7 @@ class RubricScore:
     rubric_id: str
     rubric_version: str
     rubric_sha256: str
+    rubric_semantic_sha256: str
     critical_failures: tuple[str, ...] = ()
 
 
