@@ -82,3 +82,12 @@ def test_multi_turn_session_rejects_secret_arguments_and_unapproved_tools():
     report = evaluate_agent_session(session, allowed_tools={"search", "read_file"})
     assert "tool_not_allowed:shell" in report.violations
     assert "secret_field_in_arguments:call-1" in report.violations
+
+
+def test_agent_session_rejects_call_id_reuse_across_turns():
+    session = _valid_session()
+    session["turns"][1]["events"][0]["call_id"] = "call-1"
+    session["turns"][1]["events"][1]["call_id"] = "call-1"
+    report = evaluate_agent_session(session, allowed_tools={"search", "read_file"})
+    assert not report.session_compliant
+    assert "invalid_or_duplicate_call_id:2:0" in report.violations
