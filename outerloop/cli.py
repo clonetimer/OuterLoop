@@ -43,6 +43,7 @@ def main() -> int:
     compare.add_argument("--max-slice-regression-fraction", type=float, default=None)
     compare.add_argument("--safety-passed", action="store_true")
     compare.add_argument("--approval-record", default="")
+    compare.add_argument("--campaign-id", default=None, help="stable unique ID for later independent replication")
 
     replicate = commands.add_parser(
         "replicate",
@@ -75,6 +76,8 @@ def main() -> int:
         for path in args.reports:
             payload = json.loads(path.read_text(encoding="utf-8"))
             paired = payload.get("paired_report", payload)
+            if "campaign_id" not in paired and payload.get("campaign_id"):
+                paired = dict(paired, campaign_id=payload["campaign_id"])
             campaign_reports.append(paired)
         report = analyze_replicates(campaign_reports)
         gate = evaluate_replication_gate(
@@ -139,7 +142,10 @@ def main() -> int:
             "schema_version": 1,
             "r1_file": str(args.r1),
             "r0_file": str(args.r0),
-            "paired_report": asdict(report),
+            "campaign_id": args.campaign_id,
+            "paired_report": asdict(report) | (
+                {"campaign_id": args.campaign_id} if args.campaign_id else {}
+            ),
             "slice_reports": (
                 {label: asdict(value) for label, value in slice_reports.items()}
                 if slice_reports is not None else None
