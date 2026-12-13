@@ -39,6 +39,8 @@ def _relay_generator(model_name: str, base_url: str):
                 model_name,
                 base_url=base_url,
                 api_key="outerloop-relay-placeholder",
+                max_retries=0,
+                timeout=15,
                 memoize=False,
             ) as model:
                 output = await model.generate(prompt)
