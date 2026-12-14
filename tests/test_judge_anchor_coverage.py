@@ -43,3 +43,20 @@ def test_judge_consensus_accepts_calibrated_multi_judge_ratings():
     )
     assert len(result) == 1
     assert result[0].judge_count == 2
+
+
+def test_judge_calibration_rejects_invalid_anchor_ids_and_forged_weights():
+    with pytest.raises(ValueError, match="anchor IDs"):
+        calibrate_judges(ANCHORS, {"a": 0.9, "b": 0.7, "": 0.8})
+
+    calibration = calibrate_judges(ANCHORS, GOLD)
+    from dataclasses import replace
+
+    forged = dict(calibration)
+    forged["judge-1"] = replace(calibration["judge-1"], reliability_weight=float("nan"))
+    with pytest.raises(ValueError, match="invalid judge calibration record"):
+        aggregate_judges(
+            [{"judge_id": "judge-1", "criterion_id": "accuracy", "score": 0.9},
+             {"judge_id": "judge-2", "criterion_id": "accuracy", "score": 0.8}],
+            forged,
+        )
