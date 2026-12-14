@@ -222,13 +222,15 @@ outerloop compare --r1 r1.json --r0 r0.json --output release-gate.json \
 
 ## 13. Detached audit signatures
 
-Audit manifests and release-gate reports can be signed with Ed25519 using the optional `signing` extra. The signature is detached and covers exact artifact bytes, so reformatting or editing the report invalidates the signature. Verification also checks the public-key fingerprint recorded in the envelope.
+Audit manifests and release-gate reports can be signed with Ed25519 using the optional `signing` extra. The signature is detached and covers exact artifact bytes, so reformatting or editing the report invalidates the signature. Verification checks both the fingerprint recorded in the envelope and a separately supplied `--trusted-key-sha256` pin. The CLI refuses to treat an arbitrary self-supplied public key as trusted.
 
 ```bash
 pip install -e ".[signing]"
 outerloop audit-keygen --private-key private/audit.pem --public-key trusted/audit.pub.pem --output key-info.json
 outerloop audit-sign --input release-gate.json --private-key private/audit.pem --output release-gate.sig.json
-outerloop audit-verify --input release-gate.json --public-key trusted/audit.pub.pem --signature release-gate.sig.json --output verification.json
+outerloop audit-verify --input release-gate.json --public-key trusted/audit.pub.pem \
+  --signature release-gate.sig.json --trusted-key-sha256 <trusted-fingerprint> \
+  --output verification.json
 ```
 
 The verification result is a cryptographic integrity result, not a real-world identity assertion. The public-key fingerprint must be trusted independently; private keys must be protected and never committed to source control. A signed report still needs append-only retention and a separately approved release decision.
