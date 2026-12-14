@@ -150,3 +150,12 @@ This increment strengthens offline evaluation governance without changing the re
 - Signing rejects symlinked artifact/key paths, signature overwrite, and POSIX private keys accessible by group or others.
 - CI installs the optional signing extra in the Python test matrix; unit and CLI tests cover round-trip, tampering, wrong-key rejection, key overwrite, file modes, and CLI exit behavior.
 - Trust boundary: the signature authenticates possession of the matching private key, not a real-world identity. Public-key fingerprints still require independent trust distribution; key custody and append-only artifact retention remain operational responsibilities.
+
+
+## P1–P3 evaluation and supply-chain increment (2026-12-14)
+
+- **P1 — Inter-rater reliability:** added balanced-panel ICC(2,1) and ICC(2,k) absolute-agreement estimates, pairwise judge bias/MAE/RMSE, and deterministic anchor-bootstrap intervals. Requires at least three judges and three identical fixed anchors; results are explicitly descriptive and do not establish construct validity.
+- **P2 — Effective sandbox resource verification:** Docker smoke now checks the effective cgroup-v2 CPU, memory, and PID ceilings from inside the container, in addition to non-root, no-network, read-only evidence/root, and noexec/nosuid/nodev mount checks.
+- **P3 — Trusted signing-key pinning:** `audit-verify` now requires an independently trusted public-key SHA-256 fingerprint. A valid signature from an arbitrary caller-supplied key is not accepted by the CLI unless that key matches the trusted fingerprint.
+- **P3 — SPDX inventory:** added `sbom-create` for installed Python distributions; the digest-pinned evolution image embeds an SPDX 2.3 inventory and CI extracts and validates it. Scope is Python distributions only, not OS/native components or a vulnerability scan.
+- **Verification boundary:** these checks improve reliability and software inventory provenance; real-provider model campaigns, independently operated key custody, complete OS/native SBOM coverage, and production image attestations remain open.
