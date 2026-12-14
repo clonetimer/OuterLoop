@@ -130,3 +130,12 @@ This increment strengthens offline evaluation governance without changing the re
 - Docker + Unix relay smoke now inspects the container mount table and fails unless both writable tmpfs mounts carry all three restrictions.
 - Regression tests cover NaN/infinite CPU, excessive CPU/PID/memory, undersized memory, malformed memory, boolean limits, and valid bounded configurations.
 - These checks strengthen the Docker launch contract; CI still cannot prove resistance to kernel/runtime zero-days or all container escape techniques.
+
+
+## P1–P3 reliability increment (2026-12-14)
+
+- **P1 — Judge consensus integrity:** calibration records are validated before weighted aggregation; forged/non-finite weights and invalid anchor IDs are rejected. Consensus no longer trusts caller-constructed calibration records merely because their dataclass shape matches.
+- **P2 — Sandbox resource bounds:** CPU, memory, PID, and timeout inputs are finite and explicitly bounded before Docker invocation. Writable `/tmp` and `/workspace` mounts use `noexec,nosuid,nodev`; core dumps and unbounded file-descriptor growth are constrained. The Docker relay smoke verifies the actual mount flags from inside the container.
+- **P3 — Audit inventory root hash:** audit-manifest now emits a canonical root SHA-256 over the sorted path-to-file-digest map, in addition to individual file hashes. Re-verification of a CLI report checks both the inventory and its root digest; legacy raw path-to-hash maps remain accepted.
+- **Regression coverage:** added fixed-anchor/calibration tamper tests, bounded resource input cases, and audit-root-digest tampering checks.
+- **Verification boundary:** CI can verify the configured Docker flags and deterministic audit behavior, but cannot certify host-kernel isolation, runtime zero-day resistance, real-model gains, or signature authenticity.
