@@ -139,3 +139,14 @@ This increment strengthens offline evaluation governance without changing the re
 - **P3 — Audit inventory root hash:** audit-manifest now emits a canonical root SHA-256 over the sorted path-to-file-digest map, in addition to individual file hashes. Re-verification of a CLI report checks both the inventory and its root digest; legacy raw path-to-hash maps remain accepted.
 - **Regression coverage:** added fixed-anchor/calibration tamper tests, bounded resource input cases, and audit-root-digest tampering checks.
 - **Verification boundary:** CI can verify the configured Docker flags and deterministic audit behavior, but cannot certify host-kernel isolation, runtime zero-day resistance, real-model gains, or signature authenticity.
+
+
+## P3 signed audit provenance increment (2026-12-14)
+
+- Added optional Ed25519 signing via the `signing` extra, keeping the base package provider-independent and free of mandatory cryptography dependencies.
+- `audit-keygen` creates PEM keypairs without overwriting existing files and writes the private key with owner-only permissions.
+- `audit-sign` signs exact artifact bytes into a detached envelope containing algorithm, artifact SHA-256, public-key fingerprint, and base64 signature.
+- `audit-verify` verifies the exact bytes and key fingerprint; tampered artifacts, wrong public keys, and malformed signatures fail with exit code 3.
+- Signing rejects symlinked artifact/key paths, signature overwrite, and POSIX private keys accessible by group or others.
+- CI installs the optional signing extra in the Python test matrix; unit and CLI tests cover round-trip, tampering, wrong-key rejection, key overwrite, file modes, and CLI exit behavior.
+- Trust boundary: the signature authenticates possession of the matching private key, not a real-world identity. Public-key fingerprints still require independent trust distribution; key custody and append-only artifact retention remain operational responsibilities.
