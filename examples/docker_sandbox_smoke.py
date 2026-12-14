@@ -76,6 +76,16 @@ assert os.environ["CUDA_VISIBLE_DEVICES"] == ""
 assert not pathlib.Path("/dev/nvidia0").exists()
 assert int(next(line.split(":", 1)[1] for line in open("/proc/self/status") if line.startswith("CapEff:")).strip(), 16) == 0
 
+mounts = {}
+for line in pathlib.Path("/proc/mounts").read_text().splitlines():
+    fields = line.split()
+    if len(fields) >= 4:
+        mounts[fields[1]] = set(fields[3].split(","))
+for mountpoint in ("/tmp", "/workspace"):
+    assert {"noexec", "nosuid", "nodev"}.issubset(mounts.get(mountpoint, set())), (
+        f"{mountpoint} must be mounted noexec,nosuid,nodev"
+    )
+
 try:
     open("/evidence/trace.txt", "w").write("tamper")
 except OSError:
