@@ -61,9 +61,16 @@ jobs:
       - name: Extract and validate image SBOM
         run: |
           mkdir -p dist
+          printf '%s\\n' "$OUTERLOOP_TEST_IMAGE" > dist/image-digest.txt
           container_id=$(docker create outerloop-evolution:ci)
           docker cp "$container_id:/opt/outerloop/outerloop-image.spdx.json" dist/outerloop-image.spdx.json
           docker rm "$container_id"
           python -c "import json,pathlib; p=json.loads(pathlib.Path('dist/outerloop-image.spdx.json').read_text()); assert p['spdxVersion']=='SPDX-2.3' and p['packages']; print('SPDX image SBOM: {} Python packages'.format(len(p['packages'])))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outerloop-image-sbom
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
       - run: python examples/docker_sandbox_smoke.py
       - run: python examples/docker_campaign_smoke.py
