@@ -65,7 +65,7 @@ def create_python_environment_sbom(
     relationships = []
     for key in sorted(inventory):
         for raw_requirement in requirements[key]:
-            match = re.match(r"^\\s*([A-Za-z0-9][A-Za-z0-9._-]*)", raw_requirement)
+            match = re.match(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)", raw_requirement)
             if not match:
                 continue
             dependency = _normalized(match.group(1))
