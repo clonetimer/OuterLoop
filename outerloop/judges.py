@@ -45,6 +45,8 @@ def calibrate_judges(
         raise ValueError(
             f"insufficient matching gold anchors: at least {min_anchors} fixed gold anchors are required"
         )
+    if any(not isinstance(anchor_id, str) or not anchor_id.strip() for anchor_id in gold_scores):
+        raise ValueError("gold anchor IDs must be non-empty strings")
     result = {}
     expected_anchors = set(gold_scores)
     for judge_id, values in sorted(anchor_scores.items()):
@@ -109,7 +111,22 @@ def aggregate_judges(
         grouped[criterion][judge] = value
 
     results = []
+    for judge_id, item in calibration.items():
+        if (
+            not isinstance(item, JudgeCalibration)
+            or item.judge_id != judge_id
+            or item.n_anchors < 3
+            or not math.isfinite(item.mean_absolute_error)
+            or not 0 <= item.mean_absolute_error <= 1
+            or not math.isfinite(item.within_tolerance_fraction)
+            or not 0 <= item.within_tolerance_fraction <= 1
+            or not math.isfinite(item.reliability_weight)
+            or not 0.05 <= item.reliability_weight <= 1
+        ):
+            raise ValueError(f"invalid judge calibration record: {judge_id}")
     for criterion, values in sorted(grouped.items()):
+        if not criterion.strip():
+            raise ValueError("criterion IDs must be non-empty")
         if len(values) < min_judges:
             raise ValueError(f"insufficient judges for criterion {criterion}")
         weights = {judge: calibration[judge].reliability_weight for judge in values}
