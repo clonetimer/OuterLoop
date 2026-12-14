@@ -70,3 +70,33 @@ def test_audit_verify_cli_returns_rejection_for_tampered_artifact(tmp_path, monk
     )
     assert main() == 3
     assert json.loads(verification.read_text(encoding="utf-8"))["verified"] is False
+
+
+def test_audit_verify_cli_rejects_untrusted_key_fingerprint(tmp_path, monkeypatch):
+    private, public = tmp_path / "signing.pem", tmp_path / "verify.pem"
+    artifact, signature = tmp_path / "audit.json", tmp_path / "audit.sig.json"
+    verification, key_report = tmp_path / "verification.json", tmp_path / "keys.json"
+    artifact.write_text('{"gate":"pass"}', encoding="utf-8")
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "audit-keygen", "--private-key", str(private),
+         "--public-key", str(public), "--output", str(key_report)],
+    )
+    assert main() == 0
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "audit-sign", "--input", str(artifact),
+         "--private-key", str(private), "--output", str(signature)],
+    )
+    assert main() == 0
+    monkeypatch.setattr(
+        "sys.argv",
+        ["outerloop", "audit-verify", "--input", str(artifact),
+         "--public-key", str(public), "--signature", str(signature),
+         "--trusted-key-sha256", "0" * 64, "--output", str(verification)],
+    )
+    assert main() == 3
+    report = json.loads(verification.read_text(encoding="utf-8"))
+    assert report["verified"] is False
+    assert "trusted_public_key_fingerprint_mismatch" in report["findings"]
