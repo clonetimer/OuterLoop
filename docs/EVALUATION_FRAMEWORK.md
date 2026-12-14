@@ -246,3 +246,10 @@ outerloop judge-agreement --input judges.json --output agreement.json \
 ```
 
 ICC is a descriptive absolute-agreement reliability statistic for the supplied panel. It is not construct validity, causal diagnosis, or evidence of model quality. Interpret confidence intervals cautiously when the anchor set is small; anchors should be predeclared and representative of the intended task population. This metric is supplementary to, not a replacement for, per-criterion adjudication and the original paired R0/R1 outcome gate.
+
+
+## 15. SPDX software inventory
+
+`outerloop sbom-create --output environment.spdx.json` creates an SPDX 2.3 package inventory for installed Python distributions. The digest-pinned evolution Docker image generates and embeds its own SBOM during build; CI extracts the file and validates the SPDX document and non-empty package inventory.
+
+The inventory contains package names, versions, PyPI purls, and dependency edges recoverable from installed distribution metadata. It does not claim to inventory operating-system packages, native libraries, runtime-loaded files, or host components. It is a software inventory, not a vulnerability scan. Retain the SBOM alongside the exact image digest and sign the SBOM or release manifest with a separately trusted signing key.
