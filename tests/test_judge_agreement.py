@@ -1,4 +1,4 @@
-import pytest
+import pytest  # noqa: I001
 
 from outerloop.judge_agreement import analyze_judge_agreement
 
