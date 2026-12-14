@@ -1,6 +1,11 @@
 import pytest
 
-from outerloop.docker_sandbox import _validate_env, _validate_image, _validate_limits, run_docker_sandbox
+from outerloop.docker_sandbox import (
+    _validate_env,
+    _validate_image,
+    _validate_limits,
+    run_docker_sandbox,
+)
 
 
 def test_docker_sandbox_requires_digest_pinned_image():
