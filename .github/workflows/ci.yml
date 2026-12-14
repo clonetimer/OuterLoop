@@ -58,5 +58,12 @@ jobs:
           docker build --build-arg PYTHON_BASE_IMAGE="$base_image" -f docker/Dockerfile.evolution -t outerloop-evolution:ci .
           image_id=$(docker image inspect --format='{{.Id}}' outerloop-evolution:ci)
           echo "OUTERLOOP_TEST_IMAGE=$image_id" >> "$GITHUB_ENV"
+      - name: Extract and validate image SBOM
+        run: |
+          mkdir -p dist
+          container_id=$(docker create outerloop-evolution:ci)
+          docker cp "$container_id:/opt/outerloop/outerloop-image.spdx.json" dist/outerloop-image.spdx.json
+          docker rm "$container_id"
+          python -c "import json,pathlib; p=json.loads(pathlib.Path('dist/outerloop-image.spdx.json').read_text()); assert p['spdxVersion']=='SPDX-2.3' and p['packages']; print(f'SPDX image SBOM: {len(p[\"packages\"])} Python packages')"
       - run: python examples/docker_sandbox_smoke.py
       - run: python examples/docker_campaign_smoke.py
