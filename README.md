@@ -195,3 +195,38 @@ outerloop audit-manifest --artifacts-dir ./audit-package \
 For multi-slice paired evaluation, `compare` now supports `--max-slice-adjusted-p-value` to enforce Holm family-wise error correction across the declared slice family. At least two paired observations per slice are required for permutation significance; underpowered slices fail closed when this gate is enabled.
 
 The deterministic artifact checker is intended for tasks with exact expected outputs. It is not a substitute for semantic assessment of open-ended Agent tasks. Hash inventories provide tamper evidence only when compared with a separately retained trusted manifest; they are not signatures or immutable storage.
+
+
+## Detached Ed25519 signatures for audit artifacts
+
+Install the optional signing dependency:
+
+```bash
+pip install -e ".[signing]"
+```
+
+Generate a keypair once and retain the private key outside the repository and audit bundle:
+
+```bash
+outerloop audit-keygen --private-key ./private/audit-ed25519.pem \
+  --public-key ./trusted/audit-ed25519.pub.pem --output key-info.json
+```
+
+Sign the exact bytes of a completed audit report:
+
+```bash
+outerloop audit-sign --input audit-manifest.json \
+  --private-key ./private/audit-ed25519.pem --output audit-manifest.sig.json
+```
+
+Verify with a separately trusted public key:
+
+```bash
+outerloop audit-verify --input audit-manifest.json \
+  --public-key ./trusted/audit-ed25519.pub.pem \
+  --signature audit-manifest.sig.json --output signature-verification.json
+```
+
+The detached envelope binds the artifact SHA-256, public-key fingerprint, algorithm, and Ed25519 signature. Verification fails on changed artifact bytes or a different public key. The CLI returns exit code 3 when verification fails. Key generation refuses overwrites and creates the private key with owner-only permissions; signing refuses a POSIX private key readable by group or others.
+
+**Trust boundary:** a valid signature proves that the exact bytes were signed by the private key corresponding to the supplied public key. It does not establish who controls that key. Distribute and pin the public-key fingerprint through an independent trusted channel, protect the private key (preferably with managed secret storage or an HSM), and retain signed artifacts in append-only storage. Do not commit private keys.
