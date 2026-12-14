@@ -7,6 +7,7 @@ and verify with an independently trusted public key or fingerprint.
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import json
 import os
@@ -114,6 +115,8 @@ def verify_artifact(
 ) -> dict:
     """Verify detached signature and report the public-key fingerprint."""
     serialization, _, Ed25519PublicKey = _crypto()
+    from cryptography.exceptions import InvalidSignature
+
     artifact, key_file, signature_file = map(
         Path, (artifact_path, public_key_path, signature_path)
     )
@@ -124,6 +127,15 @@ def verify_artifact(
     envelope = json.loads(signature_file.read_text(encoding="utf-8"))
     fingerprint = hashlib.sha256(public_bytes).hexdigest()
     findings = []
+    if not isinstance(envelope, dict):
+        return {
+            "schema_version": 1,
+            "algorithm": "Ed25519",
+            "artifact_sha256": hashlib.sha256(data).hexdigest(),
+            "public_key_sha256": fingerprint,
+            "verified": False,
+            "findings": ["invalid_signature_envelope"],
+        }
     if envelope.get("schema_version") != 1 or envelope.get("algorithm") != "Ed25519":
         findings.append("unsupported_signature_envelope")
     if envelope.get("artifact_sha256") != hashlib.sha256(data).hexdigest():
@@ -136,7 +148,7 @@ def verify_artifact(
             raise TypeError("public key must be Ed25519")
         signature = base64.b64decode(envelope["signature_base64"], validate=True)
         public.verify(signature, data)
-    except Exception:
+    except (binascii.Error, InvalidSignature, KeyError, TypeError, ValueError):
         findings.append("signature_verification_failed")
     return {
         "schema_version": 1,
