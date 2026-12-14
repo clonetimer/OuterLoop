@@ -25,7 +25,10 @@ def test_ed25519_audit_signature_round_trip_and_tamper_detection(tmp_path):
 
     envelope = sign_artifact(artifact, private, signature)
     assert envelope["artifact_sha256"]
-    verified = verify_artifact(artifact, public, signature)
+    verified = verify_artifact(
+        artifact, public, signature,
+        expected_public_key_sha256=generated["public_key_sha256"],
+    )
     assert verified["verified"] is True
     assert verified["findings"] == []
 
@@ -48,6 +51,14 @@ def test_ed25519_signature_rejects_wrong_public_key(tmp_path):
     result = verify_artifact(artifact, public_b, signature)
     assert result["verified"] is False
     assert "public_key_fingerprint_mismatch" in result["findings"]
+
+    trusted = verify_artifact(
+        artifact,
+        public_b,
+        signature,
+        expected_public_key_sha256=__import__("hashlib").sha256(public_a.read_bytes()).hexdigest(),
+    )
+    assert "trusted_public_key_fingerprint_mismatch" in trusted["findings"]
 
 
 def test_ed25519_key_generation_never_overwrites_existing_keys(tmp_path):
@@ -95,3 +106,14 @@ def test_ed25519_verifier_rejects_malformed_signature_envelope(tmp_path):
     result = verify_artifact(artifact, public, signature)
     assert result["verified"] is False
     assert "signature_verification_failed" in result["findings"]
+
+
+def test_ed25519_verifier_rejects_invalid_json_signature_envelope(tmp_path):
+    private, public = tmp_path / "signing.pem", tmp_path / "verify.pem"
+    artifact, signature = tmp_path / "artifact.json", tmp_path / "artifact.sig.json"
+    artifact.write_text("audit evidence", encoding="utf-8")
+    generate_ed25519_keypair(private, public)
+    signature.write_text("{broken", encoding="utf-8")
+    result = verify_artifact(artifact, public, signature)
+    assert result["verified"] is False
+    assert "invalid_signature_envelope" in result["findings"]
