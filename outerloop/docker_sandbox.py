@@ -60,7 +60,11 @@ def _validate_limits(
         or not 0 < float(cpus) <= 64
     ):
         raise ValueError("cpus must be finite and in (0, 64]")
-    match = re.fullmatch(r"([1-9][0-9]*)(k|m|g)", memory)
+    match = (
+        re.fullmatch(r"([1-9][0-9]*)(k|m|g)", memory)
+        if isinstance(memory, str)
+        else None
+    )
     if not match:
         raise ValueError("memory must be a Docker size such as 128m or 16g")
     amount = int(match.group(1))
