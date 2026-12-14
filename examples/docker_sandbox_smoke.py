@@ -86,6 +86,16 @@ for mountpoint in ("/tmp", "/workspace"):
         f"{mountpoint} must be mounted noexec,nosuid,nodev"
     )
 
+# Verify effective cgroup-v2 limits, not only the Docker CLI arguments.
+cgroup = pathlib.Path("/sys/fs/cgroup")
+pids_max = (cgroup / "pids.max").read_text().strip()
+memory_max = (cgroup / "memory.max").read_text().strip()
+cpu_max = (cgroup / "cpu.max").read_text().split()
+assert pids_max.isdigit() and int(pids_max) <= 32
+assert memory_max.isdigit() and int(memory_max) <= 256 * 1024 * 1024
+assert len(cpu_max) == 2 and int(cpu_max[0]) > 0 and int(cpu_max[1]) > 0
+assert int(cpu_max[0]) / int(cpu_max[1]) <= 1.0
+
 try:
     open("/evidence/trace.txt", "w").write("tamper")
 except OSError:
