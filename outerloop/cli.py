@@ -133,7 +133,48 @@ def main() -> int:
     agent_session_check.add_argument("--allowed-tools", nargs="+", required=True)
     agent_session_check.add_argument("--output", type=Path, required=True)
 
+    keygen = commands.add_parser("audit-keygen", help="generate an Ed25519 audit-signing keypair")
+    keygen.add_argument("--private-key", type=Path, required=True)
+    keygen.add_argument("--public-key", type=Path, required=True)
+    keygen.add_argument("--output", type=Path, required=True)
+
+    audit_sign = commands.add_parser("audit-sign", help="sign exact audit artifact bytes")
+    audit_sign.add_argument("--input", type=Path, required=True)
+    audit_sign.add_argument("--private-key", type=Path, required=True)
+    audit_sign.add_argument("--output", type=Path, required=True)
+
+    audit_verify = commands.add_parser("audit-verify", help="verify an Ed25519 audit signature")
+    audit_verify.add_argument("--input", type=Path, required=True)
+    audit_verify.add_argument("--public-key", type=Path, required=True)
+    audit_verify.add_argument("--signature", type=Path, required=True)
+    audit_verify.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
+
+    if args.command == "audit-keygen":
+        from .signing import generate_ed25519_keypair
+
+        result = generate_ed25519_keypair(args.private_key, args.public_key)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"audit_keypair_generated public_key_sha256={result['public_key_sha256']}")
+        return 0
+
+    if args.command == "audit-sign":
+        from .signing import sign_artifact
+
+        result = sign_artifact(args.input, args.private_key, args.output)
+        print(f"audit_signature_created artifact_sha256={result['artifact_sha256']}")
+        return 0
+
+    if args.command == "audit-verify":
+        from .signing import verify_artifact
+
+        result = verify_artifact(args.input, args.public_key, args.signature)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(f"audit_signature_verified={result['verified']}")
+        return 0 if result["verified"] else 3
 
     if args.command == "rubric-score":
         rubric = Rubric.read(str(args.rubric))
