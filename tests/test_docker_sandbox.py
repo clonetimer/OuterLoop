@@ -1,6 +1,6 @@
 import pytest
 
-from outerloop.docker_sandbox import _validate_env, _validate_image, run_docker_sandbox
+from outerloop.docker_sandbox import _validate_env, _validate_image, _validate_limits, run_docker_sandbox
 
 
 def test_docker_sandbox_requires_digest_pinned_image():
@@ -26,3 +26,38 @@ def test_docker_sandbox_rejects_invalid_configuration_before_launch():
             evidence_dir="unused",
             output_dir="unused-output",
         )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"timeout_seconds": 0, "cpus": 1, "memory": "256m", "pids_limit": 32},
+        {"timeout_seconds": True, "cpus": 1, "memory": "256m", "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": float("nan"), "memory": "256m", "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": float("inf"), "memory": "256m", "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": 65, "memory": "256m", "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": 1, "memory": "32m", "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": 1, "memory": None, "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": 1, "memory": "512g", "pids_limit": 32},
+        {"timeout_seconds": 10, "cpus": 1, "memory": "256m", "pids_limit": 4097},
+        {"timeout_seconds": 10, "cpus": 1, "memory": "256m", "pids_limit": True},
+    ],
+)
+def test_sandbox_resource_limits_fail_closed(kwargs):
+    with pytest.raises(ValueError):
+        _validate_limits(**kwargs)
+
+
+def test_sandbox_resource_limits_accept_bounded_values():
+    _validate_limits(
+        timeout_seconds=600,
+        cpus=4.0,
+        memory="16g",
+        pids_limit=128,
+    )
+    _validate_limits(
+        timeout_seconds=30,
+        cpus=1,
+        memory="256m",
+        pids_limit=32,
+    )
