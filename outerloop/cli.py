@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
 
-from .audit_bundle import audit_manifest, holm_adjust, verify_audit_manifest
+from .audit_bundle import audit_manifest, audit_manifest_digest, holm_adjust, verify_audit_manifest
 from .evidence_review import evidence_manifest, verify_claim_evidence
 from .gates import GatePolicy, evaluate_gate
 from .inspect_ai import read_inspect_samples
@@ -296,18 +296,26 @@ def main() -> int:
             if path.is_file():
                 artifacts[path.relative_to(args.artifacts_dir).as_posix()] = path.read_bytes()
         manifest = audit_manifest(artifacts)
+        manifest_digest = audit_manifest_digest(manifest)
         if args.expected is not None:
             expected_payload = json.loads(args.expected.read_text(encoding="utf-8"))
-            # Accept both the raw path->digest inventory and a prior CLI report.
+            # Accept raw inventories and prior CLI reports, including root-digest verification.
             expected = (
                 expected_payload.get("sha256", expected_payload)
                 if isinstance(expected_payload, dict)
                 else expected_payload
             )
             passed = verify_audit_manifest(expected, artifacts)
+            if isinstance(expected_payload, dict) and "manifest_sha256" in expected_payload:
+                passed = passed and expected_payload["manifest_sha256"] == manifest_digest
         else:
             passed = True
-        payload = {"sha256": manifest, "passed": passed}
+        payload = {
+            "schema_version": 1,
+            "sha256": manifest,
+            "manifest_sha256": manifest_digest,
+            "passed": passed,
+        }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"audit_manifest_passed={passed}")
