@@ -159,3 +159,12 @@ This increment strengthens offline evaluation governance without changing the re
 - **P3 — Trusted signing-key pinning:** `audit-verify` now requires an independently trusted public-key SHA-256 fingerprint. A valid signature from an arbitrary caller-supplied key is not accepted by the CLI unless that key matches the trusted fingerprint.
 - **P3 — SPDX inventory:** added `sbom-create` for installed Python distributions; the digest-pinned evolution image embeds an SPDX 2.3 inventory and CI extracts and validates it. Scope is Python distributions only, not OS/native components or a vulnerability scan.
 - **Verification boundary:** these checks improve reliability and software inventory provenance; real-provider model campaigns, independently operated key custody, complete OS/native SBOM coverage, and production image attestations remain open.
+
+
+## P1–P3 reliability and SBOM increment (2026-12-14)
+
+- **P1 — Inter-rater agreement:** implemented balanced-panel ICC(2,1) and ICC(2,k) absolute-agreement estimates, pairwise bias/MAE/RMSE, and seeded anchor-bootstrap confidence intervals. Requires at least three judges and three identical fixed anchors; descriptive reliability only.
+- **P2 — Effective resource limits:** Docker relay smoke inspects cgroup-v2 CPU, memory, and PID limits from inside the container, in addition to the filesystem/network/identity checks.
+- **P3 — Trusted signing key:** CLI verification requires an independently pinned SHA-256 fingerprint of the public key, rather than trusting any public key supplied alongside a signature.
+- **P3 — SPDX SBOM:** added `sbom-create` for installed Python distributions. The digest-pinned evolution image embeds an SPDX 2.3 inventory, and CI extracts, validates, and retains the SBOM with the immutable image digest as a 30-day workflow artifact.
+- **Limitations:** this SBOM covers Python distributions, not OS/native packages or vulnerability status. CI validation and synthetic judge fixtures do not establish real-model quality, evaluator validity, or production supply-chain assurance.
