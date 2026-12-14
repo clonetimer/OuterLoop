@@ -244,3 +244,14 @@ outerloop judge-agreement --input judges.json --output agreement.json \
 ```
 
 The input JSON contains `anchor_scores` mapping judge IDs to the same fixed anchor IDs and scores. At least three judges and three anchors are required. The output is descriptive reliability evidence, not construct validity or model-effectiveness evidence.
+
+
+### SPDX SBOM for the built evolution image
+
+The digest-pinned Docker image now embeds an SPDX 2.3 inventory of the Python distributions installed in that image. CI extracts and validates this SBOM as part of the Docker job. You can generate an inventory for the current Python environment with:
+
+```bash
+outerloop sbom-create --output outerloop-environment.spdx.json
+```
+
+The inventory records installed distribution names, versions, PyPI package URLs, and dependency relationships available from installed metadata. It is explicitly a Python-distribution SBOM; it does not inventory OS packages, native libraries, runtime-loaded files, or host components. Sign the resulting SBOM with `audit-sign` and verify it with a separately trusted public-key fingerprint when retaining release evidence.
