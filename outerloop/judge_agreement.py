@@ -33,7 +33,7 @@ def _validate_panel(
         raise ValueError(f"at least {min_anchors} anchors are required")
     if any(not isinstance(a, str) or not a.strip() for a in anchors):
         raise ValueError("anchor IDs must be non-empty strings")
-    matrix = []
+    judge_rows = []
     for judge in judges:
         values = anchor_scores[judge]
         if not isinstance(values, dict) or set(values) != set(anchors):
@@ -47,7 +47,12 @@ def _validate_panel(
             if not math.isfinite(value) or not 0 <= value <= 1:
                 raise ValueError(f"judge score outside [0,1]: {judge}/{anchor}")
             row.append(value)
-        matrix.append(row)
+        judge_rows.append(row)
+    # ICC rows are targets/anchors and columns are raters/judges.
+    matrix = [
+        [judge_rows[judge_index][anchor_index] for judge_index in range(len(judges))]
+        for anchor_index in range(len(anchors))
+    ]
     return judges, anchors, matrix
 
 
@@ -110,8 +115,8 @@ def analyze_judge_agreement(
     for i, left in enumerate(judges):
         for right in judges[i + 1:]:
             diffs = [
-                matrix[i][j] - matrix[judges.index(right)][j]
-                for j in range(len(anchors))
+                matrix[anchor_index][i] - matrix[anchor_index][judges.index(right)]
+                for anchor_index in range(len(anchors))
             ]
             pairwise.append({
                 "judge_a": left,
@@ -127,7 +132,7 @@ def analyze_judge_agreement(
         estimates = []
         for _ in range(bootstrap_resamples):
             indices = [rng.randrange(len(anchors)) for _ in anchors]
-            sample = [[row[index] for index in indices] for row in matrix]
+            sample = [matrix[index] for index in indices]
             estimate, _, _ = _icc2(sample)
             if estimate is not None and math.isfinite(estimate):
                 estimates.append(estimate)
