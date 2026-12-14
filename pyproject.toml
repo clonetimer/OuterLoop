@@ -15,6 +15,7 @@ inspect = ["inspect-ai>=0.3.100"]
 inspect-anthropic = ["anthropic>=0.50"]
 inspect-openai = ["openai>=1.0"]
 dev = ["pytest>=8.0", "ruff>=0.8", "build>=1.2"]
+signing = ["cryptography>=42.0"]
 
 [project.scripts]
 outerloop = "outerloop.cli:main"
