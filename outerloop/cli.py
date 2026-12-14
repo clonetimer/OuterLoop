@@ -156,7 +156,7 @@ def main() -> int:
 
         result = generate_ed25519_keypair(args.private_key, args.public_key)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"audit_keypair_generated public_key_sha256={result['public_key_sha256']}")
         return 0
 
@@ -172,7 +172,7 @@ def main() -> int:
 
         result = verify_artifact(args.input, args.public_key, args.signature)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"audit_signature_verified={result['verified']}")
         return 0 if result["verified"] else 3
 
