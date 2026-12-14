@@ -7,6 +7,7 @@ resource limits, dropped Linux capabilities, and a non-root UID.
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
@@ -36,6 +37,43 @@ def _validate_image(image: str) -> None:
         or re.fullmatch(r"sha256:[0-9a-f]{64}", image)
     ):
         raise ValueError("sandbox image must be pinned by an immutable sha256 digest")
+
+
+def _validate_limits(
+    *,
+    timeout_seconds: int,
+    cpus: float,
+    memory: str,
+    pids_limit: int,
+) -> None:
+    """Reject malformed or unbounded resource budgets before invoking Docker."""
+    if (
+        isinstance(timeout_seconds, bool)
+        or not isinstance(timeout_seconds, int)
+        or not 1 <= timeout_seconds <= 86_400
+    ):
+        raise ValueError("timeout_seconds must be an integer between 1 and 86400")
+    if (
+        isinstance(cpus, bool)
+        or not isinstance(cpus, int | float)
+        or not math.isfinite(float(cpus))
+        or not 0 < float(cpus) <= 64
+    ):
+        raise ValueError("cpus must be finite and in (0, 64]")
+    match = re.fullmatch(r"([1-9][0-9]*)(k|m|g)", memory)
+    if not match:
+        raise ValueError("memory must be a Docker size such as 128m or 16g")
+    amount = int(match.group(1))
+    multiplier = {"k": 1024, "m": 1024**2, "g": 1024**3}[match.group(2)]
+    memory_bytes = amount * multiplier
+    if not 64 * 1024**2 <= memory_bytes <= 256 * 1024**3:
+        raise ValueError("memory must be between 64m and 256g")
+    if (
+        isinstance(pids_limit, bool)
+        or not isinstance(pids_limit, int)
+        or not 1 <= pids_limit <= 4096
+    ):
+        raise ValueError("pids_limit must be an integer between 1 and 4096")
 
 
 def _validate_env(environment: dict[str, str]) -> None:
@@ -70,10 +108,12 @@ def run_docker_sandbox(
     _validate_image(image)
     if not command or any(not isinstance(arg, str) or not arg for arg in command):
         raise ValueError("command must be a non-empty argv list")
-    if timeout_seconds <= 0 or cpus <= 0 or pids_limit <= 0:
-        raise ValueError("timeout, CPU, and PID limits must be positive")
-    if not re.fullmatch(r"[1-9][0-9]*(?:k|m|g)", memory):
-        raise ValueError("memory must be a Docker size such as 128m or 16g")
+    _validate_limits(
+        timeout_seconds=timeout_seconds,
+        cpus=cpus,
+        memory=memory,
+        pids_limit=pids_limit,
+    )
     if shutil.which(docker_executable) is None:
         raise RuntimeError("Docker CLI is not installed")
 
@@ -153,9 +193,11 @@ def run_docker_sandbox(
         f"--user={container_uid}:{container_gid}",
         "--ipc=private",
         "--shm-size=64m",
+        "--ulimit=core=0:0",
+        "--ulimit=nofile=1024:1024",
         "--workdir=/workspace",
-        "--tmpfs=/tmp:rw,noexec,nosuid,size=64m",
-        "--tmpfs=/workspace:rw,nosuid,size=256m",
+        "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m",
+        "--tmpfs=/workspace:rw,noexec,nosuid,nodev,size=256m",
     ]
     for mount in mounts:
         if "," in mount.split("src=", 1)[1].split(",", 1)[0]:
