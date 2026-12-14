@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import stat
@@ -56,7 +57,7 @@ def test_ed25519_signature_rejects_wrong_public_key(tmp_path):
         artifact,
         public_b,
         signature,
-        expected_public_key_sha256=__import__("hashlib").sha256(public_a.read_bytes()).hexdigest(),
+        expected_public_key_sha256=hashlib.sha256(public_a.read_bytes()).hexdigest(),
     )
     assert "trusted_public_key_fingerprint_mismatch" in trusted["findings"]
 
