@@ -121,3 +121,12 @@ This increment strengthens offline evaluation governance without changing the re
 - **P2 — Registry control-file safety:** registry initialization and activation reject symlinked control directories/files. Activation history is opened with O_NOFOLLOW where supported, appended with explicit flush/fsync, and cannot silently follow a pre-existing symlink.
 - **Regression coverage:** new tests cover empty evidence claims, fixed-anchor coverage mismatch, empty judge consensus, symlinked active pointer/history, and ordinary valid evaluation paths.
 - **Verification boundary:** these changes harden local fail-closed behavior; they do not replace signed/append-only remote audit storage or adversarial container escape testing.
+
+
+## P2 sandbox resource and writable-mount hardening (2026-12-14)
+
+- Resource budgets now reject non-finite CPU values, booleans masquerading as integers, and values outside explicit bounds: timeout 1–86400 seconds, CPU 0–64, memory 64 MiB–256 GiB, and PIDs 1–4096.
+- Writable `/tmp` and `/workspace` tmpfs mounts now explicitly use `noexec,nosuid,nodev`; core dumps are disabled and the file-descriptor limit is bounded.
+- Docker + Unix relay smoke now inspects the container mount table and fails unless both writable tmpfs mounts carry all three restrictions.
+- Regression tests cover NaN/infinite CPU, excessive CPU/PID/memory, undersized memory, malformed memory, boolean limits, and valid bounded configurations.
+- These checks strengthen the Docker launch contract; CI still cannot prove resistance to kernel/runtime zero-days or all container escape techniques.
