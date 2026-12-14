@@ -164,6 +164,13 @@ def main() -> int:
     )
     audit_verify.add_argument("--output", type=Path, required=True)
 
+    sbom_create = commands.add_parser(
+        "sbom-create",
+        help="create an SPDX 2.3 inventory of installed Python distributions",
+    )
+    sbom_create.add_argument("--output", type=Path, required=True)
+    sbom_create.add_argument("--name", default="OuterLoop Python environment")
+
     args = parser.parse_args()
 
     if args.command == "audit-keygen":
@@ -195,6 +202,16 @@ def main() -> int:
         args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"audit_signature_verified={result['verified']}")
         return 0 if result["verified"] else 3
+
+    if args.command == "sbom-create":
+        from .sbom import write_python_environment_sbom
+
+        result = write_python_environment_sbom(args.output, document_name=args.name)
+        print(
+            f"sbom_packages={len(result['packages'])} "
+            f"namespace={result['documentNamespace']}"
+        )
+        return 0
 
     if args.command == "rubric-score":
         rubric = Rubric.read(str(args.rubric))
