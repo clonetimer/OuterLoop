@@ -157,6 +157,11 @@ def main() -> int:
     audit_verify.add_argument("--input", type=Path, required=True)
     audit_verify.add_argument("--public-key", type=Path, required=True)
     audit_verify.add_argument("--signature", type=Path, required=True)
+    audit_verify.add_argument(
+        "--trusted-key-sha256",
+        required=True,
+        help="independently trusted lowercase SHA-256 fingerprint of the public key",
+    )
     audit_verify.add_argument("--output", type=Path, required=True)
 
     args = parser.parse_args()
@@ -180,7 +185,12 @@ def main() -> int:
     if args.command == "audit-verify":
         from .signing import verify_artifact
 
-        result = verify_artifact(args.input, args.public_key, args.signature)
+        result = verify_artifact(
+            args.input,
+            args.public_key,
+            args.signature,
+            expected_public_key_sha256=args.trusted_key_sha256,
+        )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"audit_signature_verified={result['verified']}")
