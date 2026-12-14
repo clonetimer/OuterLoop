@@ -1,3 +1,4 @@
+import json
 import os
 import stat
 
@@ -88,9 +89,9 @@ def test_ed25519_verifier_rejects_malformed_signature_envelope(tmp_path):
     generate_ed25519_keypair(private, public)
     sign_artifact(artifact, private, signature)
 
-    envelope = __import__("json").loads(signature.read_text(encoding="utf-8"))
+    envelope = json.loads(signature.read_text(encoding="utf-8"))
     envelope["signature_base64"] = "%%%not-base64%%%"
-    signature.write_text(__import__("json").dumps(envelope), encoding="utf-8")
+    signature.write_text(json.dumps(envelope), encoding="utf-8")
     result = verify_artifact(artifact, public, signature)
     assert result["verified"] is False
     assert "signature_verification_failed" in result["findings"]
