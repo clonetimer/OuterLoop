@@ -79,3 +79,18 @@ def test_ed25519_signature_file_is_not_overwritten(tmp_path):
     sign_artifact(artifact, private, signature)
     with pytest.raises(ValueError, match="overwrite"):
         sign_artifact(artifact, private, signature)
+
+
+def test_ed25519_verifier_rejects_malformed_signature_envelope(tmp_path):
+    private, public = tmp_path / "signing.pem", tmp_path / "verify.pem"
+    artifact, signature = tmp_path / "artifact.json", tmp_path / "artifact.sig.json"
+    artifact.write_text("audit evidence", encoding="utf-8")
+    generate_ed25519_keypair(private, public)
+    sign_artifact(artifact, private, signature)
+
+    envelope = __import__("json").loads(signature.read_text(encoding="utf-8"))
+    envelope["signature_base64"] = "%%%not-base64%%%"
+    signature.write_text(__import__("json").dumps(envelope), encoding="utf-8")
+    result = verify_artifact(artifact, public, signature)
+    assert result["verified"] is False
+    assert "signature_verification_failed" in result["findings"]
