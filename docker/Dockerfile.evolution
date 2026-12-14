@@ -6,3 +6,4 @@ COPY pyproject.toml README.md ./
 COPY outerloop ./outerloop
 
 RUN python -m pip install --no-cache-dir ".[inspect,inspect-anthropic]"
+RUN outerloop sbom-create --output /opt/outerloop/outerloop-image.spdx.json --name "OuterLoop digest-pinned evolution image"
