@@ -22,7 +22,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: python -m pip install --upgrade pip
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,signing]"
       - run: ruff check outerloop tests
       - run: pytest
       - run: python -m build
@@ -50,7 +50,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,signing]"
       - name: Build digest-pinned evolution image
         run: |
           docker pull python:3.12-slim
