@@ -18,7 +18,8 @@ def test_audit_sign_and_verify_cli_round_trip(tmp_path, monkeypatch):
          "--public-key", str(public), "--output", str(key_report)],
     )
     assert main() == 0
-    assert json.loads(key_report.read_text(encoding="utf-8"))["algorithm"] == "Ed25519"
+    key_info = json.loads(key_report.read_text(encoding="utf-8"))
+    assert key_info["algorithm"] == "Ed25519"
 
     monkeypatch.setattr(
         "sys.argv",
@@ -31,6 +32,7 @@ def test_audit_sign_and_verify_cli_round_trip(tmp_path, monkeypatch):
         "sys.argv",
         ["outerloop", "audit-verify", "--input", str(artifact),
          "--public-key", str(public), "--signature", str(signature),
+         "--trusted-key-sha256", key_info["public_key_sha256"],
          "--output", str(verification)],
     )
     assert main() == 0
@@ -42,13 +44,15 @@ def test_audit_verify_cli_returns_rejection_for_tampered_artifact(tmp_path, monk
     artifact, signature = tmp_path / "audit.json", tmp_path / "audit.sig.json"
     verification = tmp_path / "verification.json"
     artifact.write_text('{"gate":"pass"}', encoding="utf-8")
+    key_report = tmp_path / "keys.json"
 
     monkeypatch.setattr(
         "sys.argv",
         ["outerloop", "audit-keygen", "--private-key", str(private),
-         "--public-key", str(public), "--output", str(tmp_path / "keys.json")],
+         "--public-key", str(public), "--output", str(key_report)],
     )
     assert main() == 0
+    key_info = json.loads(key_report.read_text(encoding="utf-8"))
     monkeypatch.setattr(
         "sys.argv",
         ["outerloop", "audit-sign", "--input", str(artifact),
@@ -61,6 +65,7 @@ def test_audit_verify_cli_returns_rejection_for_tampered_artifact(tmp_path, monk
         "sys.argv",
         ["outerloop", "audit-verify", "--input", str(artifact),
          "--public-key", str(public), "--signature", str(signature),
+         "--trusted-key-sha256", key_info["public_key_sha256"],
          "--output", str(verification)],
     )
     assert main() == 3
