@@ -112,8 +112,10 @@ def verify_artifact(
     artifact_path: str | Path,
     public_key_path: str | Path,
     signature_path: str | Path,
+    *,
+    expected_public_key_sha256: str | None = None,
 ) -> dict:
-    """Verify detached signature and report the public-key fingerprint."""
+    """Verify detached signature and optionally pin an independently trusted key."""
     serialization, _, Ed25519PublicKey = _crypto()
     from cryptography.exceptions import InvalidSignature
 
@@ -124,10 +126,24 @@ def verify_artifact(
         raise ValueError("artifact, public key, and signature must not be symlinks")
     data = artifact.read_bytes()
     public_bytes = key_file.read_bytes()
-    envelope = json.loads(signature_file.read_text(encoding="utf-8"))
     fingerprint = hashlib.sha256(public_bytes).hexdigest()
     findings = []
+    try:
+        envelope = json.loads(signature_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        envelope = None
+        findings.append("invalid_signature_envelope")
+    if expected_public_key_sha256 is not None:
+        if (
+            len(expected_public_key_sha256) != 64
+            or any(char not in "0123456789abcdef" for char in expected_public_key_sha256)
+        ):
+            raise ValueError("expected public-key fingerprint must be lowercase SHA-256 hex")
+        if fingerprint != expected_public_key_sha256:
+            findings.append("trusted_public_key_fingerprint_mismatch")
     if not isinstance(envelope, dict):
+        if "invalid_signature_envelope" not in findings:
+            findings.append("invalid_signature_envelope")
         return {
             "schema_version": 1,
             "algorithm": "Ed25519",
