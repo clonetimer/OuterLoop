@@ -232,3 +232,15 @@ outerloop audit-verify --input release-gate.json --public-key trusted/audit.pub.
 ```
 
 The verification result is a cryptographic integrity result, not a real-world identity assertion. The public-key fingerprint must be trusted independently; private keys must be protected and never committed to source control. A signed report still needs append-only retention and a separately approved release decision.
+
+
+## 14. Inter-rater absolute-agreement diagnostics
+
+The `judge-agreement` command estimates two-way random-effects absolute-agreement ICC(2,1) for a single judge and ICC(2,k) for the average of the panel. Input must contain a complete balanced matrix: at least three judges, at least three fixed anchors, identical anchor IDs, and finite scores in [0,1]. The report also includes pairwise bias, MAE, RMSE, and an optional seeded percentile bootstrap interval that resamples anchors.
+
+```bash
+outerloop judge-agreement --input judges.json --output agreement.json \
+  --bootstrap-resamples 5000 --confidence 0.95 --seed 17
+```
+
+ICC is a descriptive absolute-agreement reliability statistic for the supplied panel. It is not construct validity, causal diagnosis, or evidence of model quality. Interpret confidence intervals cautiously when the anchor set is small; anchors should be predeclared and representative of the intended task population. This metric is supplementary to, not a replacement for, per-criterion adjudication and the original paired R0/R1 outcome gate.
