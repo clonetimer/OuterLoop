@@ -224,10 +224,12 @@ Verify with a separately trusted public key:
 ```bash
 outerloop audit-verify --input audit-manifest.json \
   --public-key ./trusted/audit-ed25519.pub.pem \
-  --signature audit-manifest.sig.json --output signature-verification.json
+  --signature audit-manifest.sig.json \
+  --trusted-key-sha256 <fingerprint-from-key-info.json> \
+  --output signature-verification.json
 ```
 
-The detached envelope binds the artifact SHA-256, public-key fingerprint, algorithm, and Ed25519 signature. Verification fails on changed artifact bytes or a different public key. The CLI returns exit code 3 when verification fails. Key generation refuses overwrites and creates the private key with owner-only permissions; signing refuses a POSIX private key readable by group or others.
+The detached envelope binds the artifact SHA-256, public-key fingerprint, algorithm, and Ed25519 signature. Verification requires an independently trusted `--trusted-key-sha256` pin and fails on changed artifact bytes, an untrusted key, or a different public key. The CLI returns exit code 3 when verification fails. Key generation refuses overwrites and creates the private key with owner-only permissions; signing refuses a POSIX private key readable by group or others.
 
 **Trust boundary:** a valid signature proves that the exact bytes were signed by the private key corresponding to the supplied public key. It does not establish who controls that key. Distribute and pin the public-key fingerprint through an independent trusted channel, protect the private key (preferably with managed secret storage or an HSM), and retain signed artifacts in append-only storage. Do not commit private keys.
 
