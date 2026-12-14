@@ -115,6 +115,16 @@ def main() -> int:
     judge_drift_check.add_argument("--max-bias-shift", type=float, default=0.1)
     judge_drift_check.add_argument("--max-mae-increase", type=float, default=0.05)
 
+    judge_agreement = commands.add_parser(
+        "judge-agreement",
+        help="estimate absolute-agreement inter-rater reliability on fixed anchors",
+    )
+    judge_agreement.add_argument("--input", type=Path, required=True)
+    judge_agreement.add_argument("--output", type=Path, required=True)
+    judge_agreement.add_argument("--bootstrap-resamples", type=int, default=0)
+    judge_agreement.add_argument("--confidence", type=float, default=0.95)
+    judge_agreement.add_argument("--seed", type=int, default=0)
+
     task_outcome_check = commands.add_parser("task-outcome-check", help="verify task artifacts against trusted objective hashes")
     task_outcome_check.add_argument("--input", type=Path, required=True)
     task_outcome_check.add_argument("--artifacts-dir", type=Path, required=True)
@@ -290,6 +300,27 @@ def main() -> int:
         args.output.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(f"turns={result.n_turns} session_compliant={result.session_compliant}")
         return 0 if result.session_compliant else 3
+
+    if args.command == "judge-agreement":
+        from .judge_agreement import analyze_judge_agreement
+
+        source = json.loads(args.input.read_text(encoding="utf-8"))
+        result = analyze_judge_agreement(
+            source["anchor_scores"],
+            bootstrap_resamples=args.bootstrap_resamples,
+            confidence=args.confidence,
+            seed=args.seed,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"judges={result['n_judges']} anchors={result['n_anchors']} "
+            f"icc_2_1={result['icc_2_1']}"
+        )
+        return 0
 
     if args.command == "judge-drift":
         source = json.loads(args.input.read_text(encoding="utf-8"))
