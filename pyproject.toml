@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "outerloop"
+version = "0.1.0.dev1"
+description = "Evidence-first external content evolution for LLMs and agents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+inspect = ["inspect-ai>=0.3.100"]
+inspect-anthropic = ["anthropic>=0.50"]
+inspect-openai = ["openai>=1.0"]
+dev = ["pytest>=8.0", "ruff>=0.8", "build>=1.2"]
+signing = ["cryptography>=42.0"]
+
+[project.scripts]
+outerloop = "outerloop.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["outerloop"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
