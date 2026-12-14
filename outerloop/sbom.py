@@ -133,7 +133,7 @@ def write_python_environment_sbom(output_path, *, document_name="OuterLoop Pytho
     fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         json.dump(report, handle, sort_keys=True, indent=2)
-        handle.write("\\n")
+        handle.write("\n")
         handle.flush()
         os.fsync(handle.fileno())
     return report
