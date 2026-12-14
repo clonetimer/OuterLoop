@@ -6,7 +6,12 @@ import json
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
 
-from .audit_bundle import audit_manifest, audit_manifest_digest, holm_adjust, verify_audit_manifest
+from .audit_bundle import (
+    audit_manifest,
+    audit_manifest_digest,
+    holm_adjust,
+    verify_audit_manifest,
+)
 from .evidence_review import evidence_manifest, verify_claim_evidence
 from .gates import GatePolicy, evaluate_gate
 from .inspect_ai import read_inspect_samples
