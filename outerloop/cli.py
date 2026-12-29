@@ -14,6 +14,7 @@ from .comparison import comparison_report
 from .evidence_review import evidence_manifest, verify_claim_evidence
 from .experience_compose import add_compose_parser, run_compose
 from .experience_review import add_experience_review_parser, run_experience_review
+from .experiment_compare import add_experiment_parser, run_experiment
 from .gates import GatePolicy
 from .inspect_ai import read_inspect_samples
 from .judge_drift import judge_drift
@@ -21,6 +22,7 @@ from .judge_study import add_judge_study_parser, run_judge_study
 from .judges import aggregate_judges, calibrate_judges
 from .key_rotation import add_rotation_parsers, run_rotation
 from .lesson_review import add_lesson_parser, run_lesson_review
+from .provider_preflight import add_provider_parser, run_provider_preflight
 from .release_evidence import add_release_parsers, run_release
 from .replication import analyze_replicates, evaluate_replication_gate
 from .rubric import Rubric, score_rubric
@@ -181,6 +183,8 @@ def main() -> int:
     trend = add_series_trends_parser(commands)
     trend.add_argument("--html", type=Path, help="create a self-contained interactive report")
     add_workbench_parser(commands)
+    add_experiment_parser(commands)
+    add_provider_parser(commands)
     add_lesson_parser(commands)
     add_compose_parser(commands)
     add_experience_review_parser(commands)
@@ -190,6 +194,10 @@ def main() -> int:
     add_release_parsers(commands)
     args = parser.parse_args()
 
+    if args.command == "provider-preflight":
+        return run_provider_preflight(args)
+    if args.command in {"experiment-compare", "experiment-replicate"}:
+        return run_experiment(args)
     if args.command == "workbench":
         return run_workbench(args)
     if args.command == "lesson-review":

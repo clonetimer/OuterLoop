@@ -35,12 +35,76 @@ dialog{padding:26px;max-width:min(440px,91%);width:100%;color:var(--ink);box-sha
 #busy{position:fixed;inset:0;display:grid;place-items:center;background:#f0f6f6ba;z-index:5}#busy>div{font-weight:600;padding:24px;display:flex;align-items:center;gap:13px}#busy>div:before{content:"";width:17px;height:17px;border:2px solid #b2ded9;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:850px){.panels{grid-template-columns:1fr}.metrics>div{padding:0 15px}.metrics b{font-size:26px}.templates{gap:12px}.hero h1{font-size:27px}.hero{padding:26px}.hero p{font-size:14px}.title{align-items:flex-start}.title h1{font-size:22px}}
 @media(max-width:650px){header>div{height:58px}.indicator{font-size:11px}.brand{font-size:17px;gap:8px}.brand span{font-size:12px;padding-left:10px;margin:0}main{padding:17px 0}.toolbar{margin-bottom:18px}.toolbar label,.toolbar #refresh{display:none}.toolbar select{width:49vw}.toolbar button,.title>button{font-size:13px;padding:8px 10px}.toolbar .line{gap:4px}.title,.controls{align-items:flex-start;flex-direction:column}.title .line{gap:7px}.title p{font-size:12px}.metrics{grid-template-columns:1fr 1fr;gap:16px 0}.metrics>div:nth-child(even){border:none}.templates,.hero{grid-template-columns:1fr}.hero{margin-top:10px}.hero svg{display:none}.panels>article,.templates article,.hero{padding:18px}.controls .line{flex-wrap:wrap}.controls input{width:130px}.tabs{gap:18px;padding:0 14px}th,td{padding:12px 13px}.panels,.templates{gap:14px;margin:14px 0}.row h2{font-size:16px}}
+header .tools{display:flex;align-items:center;gap:16px}
+header button{font-size:14px;color:#e6f3f1;padding:7px 10px;background:#244750;border:1px solid #42616a;box-shadow:none}
+header button:hover{color:white;border-color:#5bcab5}
+button.activeTool{background:var(--soft);color:var(--green);border-color:transparent}
+.tabs{overflow-x:auto;white-space:nowrap}.tabs button{flex:none}
+.template{color:var(--green);font-weight:650}
+.pad .row,.wrap{flex-wrap:wrap}.right{justify-content:flex-end}
+.two,.pairChoice,.verifyForm{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:0}
+.two>*,.pairChoice>*,.verifyForm>*{min-width:0}
+.settings{padding:16px;background:#f3f7f7;border-radius:12px}
+.settings h3{margin-bottom:10px}
+.settings select{width:100%;padding:8px 9px;font-size:14px}
+.settings .line>select:first-child{flex:1 1 65%}
+.settings .line>select:last-child{flex:0 1 116px}
+#trialName{font-weight:600;overflow-wrap:anywhere;flex:1}
+#running{padding:20px 24px;margin-bottom:20px}
+progress{width:100%;height:12px;margin:14px 0;accent-color:var(--green)}
+#busy>div{max-width:92vw}
+.sectionHint{font-size:13px;line-height:1.6;margin-top:9px}
+.job{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.job:last-child{border:0}.job button{font-size:13px;padding:6px 10px}
+.job p{margin-top:6px;font-size:13px}
+.job details{margin-top:8px;color:var(--sub);font-size:13px}
+.job details summary,.hint summary{cursor:pointer;color:var(--green);font-weight:600}
+.mini{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.mini>span{padding:5px 10px;border-radius:6px;background:#eff4f5;font-size:13px}
+.editPane{padding:0 22px 22px}.editPane .two{margin-top:12px}
+.editPane select{max-width:100%}
+textarea,pre,.contentText{padding:14px;border:1px solid var(--line);border-radius:9px;font:14px/1.8 system-ui,sans-serif;color:var(--ink);background:#f8fafa;overflow-wrap:anywhere;white-space:pre-wrap;width:100%;margin:8px 0}
+textarea{height:134px;background:white;resize:vertical;display:block}textarea:focus{outline:2px solid var(--green)}
+.contentText{min-height:100px}
+pre{font-size:13px;font-family:Consolas,"Microsoft YaHei",monospace}
+select{max-width:100%}
+.hashList{display:grid;grid-template-columns:150px minmax(0,1fr);line-height:1.8;gap:10px;margin:16px 0 0}
+.hashList dt{color:var(--sub)}.hashList dd{font:13px/1.7 monospace;margin:0;overflow-wrap:anywhere}
+dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide h2{margin:0}
+.dialogClose{padding:3px 9px;font-size:20px;line-height:1.35}
+.checks .check{justify-content:flex-start;align-items:flex-start;gap:9px}
+.checks .check b{color:var(--ink);text-align:left;min-width:84px}
+.checks .check span{padding:2px 7px;font-size:12px}
+.checks .check p{line-height:1.55}
+.errorPanel{background:var(--warm);color:var(--red)}
+#credentials .verifyForm{gap:12px}
+#credentials .full{grid-column:1/-1}
+#progressInfo{overflow-wrap:anywhere}
+#appearance{color:var(--sub);margin:7px 0 16px}
+@media(max-width:700px){
+ header .tools{gap:7px}header button{padding:6px 8px;font-size:12px}.indicator{display:none}.brand span{display:none}
+ .two,.verifyForm,.pairChoice{grid-template-columns:1fr;gap:12px}
+ .verifyForm{grid-template-columns:repeat(2,minmax(0,1fr))}.verifyForm label{font-size:13px}
+ .verifyForm input{width:100%;padding:8px}.pad,.editPane,dialog.wide{padding:15px}
+ .tabs{gap:16px}.tabs button{font-size:13px}
+ .hashList{grid-template-columns:1fr;gap:4px}.hashList dd{margin:0 0 8px}
+ .checks .check{display:grid;grid-template-columns:70px 1fr}.checks .check p{grid-column:1/-1}
+ .contentText{min-height:55px}.row{flex-wrap:wrap}.job h3{max-width:90%}
+ #running{padding:15px}.settings .line{flex-wrap:wrap}
+ .settings .line>select:first-child{flex-basis:100%}
+ .settings .line>select:last-child{flex:1}
+}
 </style>
 </head>
 <body>
-<header><div><div class="brand line"><svg width="33" height="33" viewBox="0 0 36 36" stroke-width="3.3" stroke-linecap="round" fill="none"><path d="M30 14A13 13 0 1 0 24 30" stroke="#64debf"/><path d="M6 22A13 13 0 1 0 12 6" stroke="white"/><circle cx="18" cy="18" r="3" fill="#64debf"/></svg>OuterLoop <span>实验工作台</span></div><div class="indicator">本地运行</div></div></header>
+<header><div><div class="brand line"><svg width="33" height="33" viewBox="0 0 36 36" stroke-width="3.3" stroke-linecap="round" fill="none"><path d="M30 14A13 13 0 1 0 24 30" stroke="#64debf"/><path d="M6 22A13 13 0 1 0 12 6" stroke="white"/><circle cx="18" cy="18" r="3" fill="#64debf"/></svg>OuterLoop <span>实验工作台</span></div><div class="tools"><div class="indicator">本地运行</div><button id="jobMenu">运行记录</button><button id="checkMenu">模型预检</button></div></div></header>
 <main>
 <p id="error" hidden class="notice warn" role="alert"></p>
+<section id="running" class="box" hidden aria-live="polite">
+<div class="row"><h2 id="jobTitle">运行实验</h2><button id="stopJob">停止实验</button></div>
+<progress id="progress" max="100" value="0"></progress><div class="row"><span id="progressInfo"></span><small id="amount"></small></div>
+<div class="actions" id="jobActions" hidden><button id="openJob" hidden>查看新实验</button><button id="copyJob">调整参数并新建</button><button id="hideJob">收起</button></div>
+</section>
 <div id="home" hidden>
 <section class="hero box"><div><span class="tag">离线演练</span><h1>从一次候选审核开始</h1><p>用 30 项模拟卫星诊断任务，观察经验更新怎样影响每一代的得分，再决定是否切换版本。</p></div>
 <svg viewBox="0 0 430 200" fill="none" aria-hidden="true"><g stroke="#dfebec"><path d="M40 40H410M40 90H410M40 140H410M40 190H410"/></g><path d="M40 157C100 152 100 125 156 125S197 98 254 98S300 59 352 59L406 35" stroke="#008778" stroke-width="4"/><path d="M40 158H407" stroke="#809ba3" stroke-width="2" stroke-dasharray="5 6"/><path d="M254 98L352 59L406 151" stroke="#bb5434" stroke-width="3" stroke-dasharray="5 5"/><g stroke="#008778" stroke-width="3" fill="white"><circle cx="40" cy="157" r="6"/><circle cx="156" cy="125" r="6"/><circle cx="254" cy="98" r="6"/><circle cx="352" cy="59" r="6"/><circle cx="406" cy="35" r="6"/></g><circle cx="406" cy="151" r="7" fill="#bb5434"/></svg></section>
@@ -59,18 +123,82 @@ dialog{padding:26px;max-width:min(440px,91%);width:100%;color:var(--ink);box-sha
 </section>
 <div class="panels"><article class="box"><div class="row"><h2>各代得分</h2><small id="pairLabel"></small></div><div class="legend"><span>候选 R1</span><span>基线 R0</span></div><div id="chart"></div></article>
 <article class="box"><div class="row"><h2>末代审核</h2><span class="tag" id="status"></span></div><div class="notice" id="verdict"></div><div id="checks"></div><div class="actions"><button id="approve" class="primary">审核并激活</button><button id="rollback">回滚版本</button></div></article></div>
-<section class="box"><nav class="tabs" aria-label="实验记录"><button data-tab="tasks">任务对比</button><button data-tab="generations">演化记录</button><button data-tab="history">版本历史</button></nav>
+<section class="box"><nav class="tabs" aria-label="实验记录"><button data-tab="tasks">任务对比</button><button data-tab="generations">演化记录</button><button data-tab="history">版本历史</button><button data-tab="comparePanel">跨实验对比</button><button data-tab="lessonsPanel" id="lessonTab">经验修订</button><button data-tab="evidencePanel">证据追溯</button></nav>
 <div id="tasks"><div class="row controls"><div class="line"><select id="gen" aria-label="选择代次"></select><select id="filter" aria-label="筛选任务"><option value="all">全部任务</option><option value="loss">仅退化</option><option value="critical">仅关键</option></select><input type="search" id="query" placeholder="搜索任务" aria-label="搜索任务"></div><small id="count"></small></div><div class="scroll" id="taskRows"></div></div>
 <div id="generations" hidden><p class="pad">此处保留每一代结束时的记录。后续审核和回滚请查看版本历史。</p><div class="scroll" id="genRows"></div></div>
+<div id="comparePanel" hidden>
+<div class="pad">
+<h2>跨实验对比</h2>
+<p class="sectionHint">差值按当前实验减去参照实验计算。仅比较模型、任务、评分器、运行配置和基线指令一致的实验。</p>
+<div class="notice neutral" id="needRef" hidden>请先创建第二个实验，或启动时只读接入另一个系列。</div>
+<div id="choices">
+<div class="pairChoice" style="margin:16px 0">
+<div class="settings"><h3>参照实验</h3><div class="line"><select id="reference" aria-label="选择参照实验"></select><select id="refGen" aria-label="参照代次"></select></div></div>
+<div class="settings"><h3>当前实验</h3><div class="line"><span id="trialName"></span><select id="trialGen" aria-label="当前代次"></select></div></div>
+</div>
+<div class="row"><button class="primary" id="doCompare">对比候选得分</button><button id="saveCompare" hidden>导出对比数据 ↓</button></div>
+<p id="compareIssue" class="notice warn" hidden></p>
+</div>
+</div>
+<div id="comparison" hidden>
+<div class="metrics" style="border-top:1px solid var(--line)">
+<div><span>候选均分变化</span><b id="cmpGain"></b><small id="cmpScore"></small></div>
+<div><span>得分提高</span><b id="cmpWins"></b><small id="cmpEqual"></small></div>
+<div><span>得分退化</span><b id="cmpLoss"></b><small id="cmpCrit"></small></div>
+<div><span>上下文变化</span><b id="cmpSize"></b><small>渲染后的字节数</small></div>
+</div>
+<div class="row controls"><select id="cmpFilter" aria-label="对比结果筛选"><option value="all">全部差值</option><option value="loss">仅退化</option><option value="critical">仅关键</option></select><small>本页只描述观测差异，不能用于推断独立重复实验的显著性。</small></div>
+<div class="scroll" id="comparisonRows"></div></div></div>
+<div id="lessonsPanel" hidden>
+<div class="row controls"><h2>经验修订</h2><select id="lessonGen" aria-label="经验来源代次"></select></div>
+<div id="lessonEditor" class="editPane" hidden>
+<label>经验文件<select id="lessonFile"></select></label><div id="appearance"></div>
+<div class="two">
+<article><h3>上代内容</h3><div id="oldBody" class="contentText"></div></article>
+<article><h3>本代冻结内容</h3><div id="frozenBody" class="contentText"></div></article>
+</div>
+<div id="draftEditor">
+<div class="row wrap" style="margin:12px 0"><h3>修订草案</h3><select id="draftList" aria-label="查看已保存的草案"></select></div>
+<textarea id="draftText" aria-label="经验草案内容" maxlength="1200" spellcheck="false"></textarea>
+<p class="sectionHint" id="draftHint">先预览冲突、适用范围和字节预算。新草案单独保存，不会更改原有实验或生效版本。</p>
+<div class="actions"><button id="preview" class="primary">检查并预览</button><button id="saveDraft" disabled>保存待审草案</button><button id="exportDraft" hidden>导出草案 ↓</button></div>
+<div id="reviewResult" hidden><div class="notice" id="draftVerdict"></div><div id="locations"></div><pre id="changes"></pre></div>
+</div></div></div>
+<div id="evidencePanel" class="pad" hidden><div class="row"><h2>证据追溯</h2><select id="evidenceGen" aria-label="证据代次"></select></div>
+<p class="sectionHint">使用会话编号定位 R0 与 R1，用摘要核对原始记录。未提供审批签名时，摘要本身不能验证审批人身份。</p><dl id="hashes" class="hashList"></dl>
+<button id="exportTrace" style="margin-top:18px">导出本代核对清单 ↓</button></div>
 <div id="history" hidden><p class="pad" id="historyHint"></p><div class="scroll" id="historyRows"></div></div>
 </section>
 </div>
 </section>
 <footer id="foot">合成分数只用于验证流程。操作仅影响独立的演示版本库。</footer>
 </main>
+<dialog class="wide" id="runsDialog">
+<div class="row"><h2>运行记录</h2><button class="dialogClose" data-close aria-label="关闭运行记录">×</button></div>
+<p class="sectionHint">中断与失败记录保留在原目录。使用原参数新建时，会创建独立实验。</p>
+<div id="jobList"></div>
+</dialog>
+<dialog class="wide" id="credentials">
+<form id="providerForm">
+<div><div class="row"><h2>模型接入预检</h2><button type="button" class="dialogClose" data-close aria-label="关闭模型预检">×</button></div>
+<p class="sectionHint">仅检查配置格式和预算。不会连接模型或读取密钥。示例使用本机兼容接口，请换成实际模型标识。</p></div>
+<div class="verifyForm">
+<label class="full">模型标识<input id="spec" maxlength="240" value="openai-api/lmstudio/qwen-demo" required></label>
+<label class="full">服务地址<input id="endpoint" type="url" value="http://127.0.0.1:1234/v1" maxlength="400" required></label>
+<label>采样温度<input id="temperature" type="number" step="any" value="0.2" required></label>
+<label>上下文总量<input id="windowTokens" type="number" value="8192" required></label>
+<label>输出上限<input id="outTokens" type="number" value="512" required></label>
+<label>预留总量<input id="reserved" type="number" value="2048" required></label>
+</div>
+<p class="sectionHint">单位为 Token。预留总量包含任务、模板和输出上限。请勿在任何字段中填入密钥。</p>
+<div class="line wrap"><button class="primary" type="submit" id="checkConfig">离线检查</button><button type="button" id="exportConfig" disabled>导出配置 ↓</button></div>
+</form>
+<section id="providerResult" hidden><p class="notice" id="cfgVerdict"></p><div class="checks" id="checkRows"></div></section>
+</dialog>
 <dialog id="creator"><form id="createForm"><div><h2>新建合成实验</h2><p>前序版本使用预置的模拟审批。末代通过检查后，等待你审核。</p></div>
 <label>实验名称<input id="label" maxlength="48" required></label>
 <label>演化代数<select id="number"><option value="2">2 代</option><option value="3">3 代</option><option value="4">4 代</option><option value="5">5 代</option><option value="6">6 代</option></select><small>选择 6 代可复现关键任务退化。</small></label>
+<label>外部上下文字节上限<input id="budget" type="number" min="256" max="32768" required value="1536"><small>包含标题和分隔符。超限时会在候选评测前停止。</small></label>
 <label>允许退化的任务比例上限（%）<input id="limit" type="number" min="0" max="100" required value="25"><small>关键任务只要低于历史最高分，就会被拦截。</small></label>
 <div class="dialogFoot"><button type="button" data-close>取消</button><button type="submit" class="primary">运行实验</button></div></form></dialog>
 <dialog id="reviewer"><form id="reviewForm"><div><h2 id="reviewTitle"></h2><p id="reviewHint"></p></div><label id="chooseTarget">回滚到<select id="target"></select></label>
@@ -83,7 +211,7 @@ const $=id=>document.getElementById(id), show=(id,v)=>$(id).hidden=!v, put=(id,v
 const key=location.hash.slice(1)||sessionStorage.getItem("key")||"";
 if(location.hash){sessionStorage.setItem("key",key);history.replaceState(null,"","/")}
 const fmt=x=>x==null?"—":x.toFixed(3), delta=x=>(x>0?"+":"")+fmt(x), tone=x=>x<0?"bad":x>0?"good":"";
-let run=null, gens=[], command="", timer, locked=false;
+let run=null, gens=[], decision=null, timer, locked=false;
 function text(tag,t,c=""){const e=document.createElement(tag);e.textContent=t;e.className=c;return e}
 async function api(op,data={}){
  const response=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-OuterLoop":key},body:JSON.stringify({op,...data})});
@@ -173,7 +301,7 @@ function render(data){
  add("历史退化任务",g.regressed_vs_best+" / "+g.items.length+(d?"　上限 "+Number((100*d.max_historical_regression_fraction).toFixed(2))+"%":""));
  add("经验规则检查",g.lesson_rules==null?"未记录":"覆盖 "+g.lesson_rules+" 条规则");
  add("外部上下文",g.context_bytes+" B"+(g.context_tokens==null?"":" · "+g.context_tokens+" tokens"));
- show("approve",!external&&run.pending);show("rollback",run.rollback.length>0);
+ configurePanels();show("approve",!external&&run.pending);show("rollback",run.rollback.length>0);
  $("gen").replaceChildren(...gens.map((v,i)=>new Option("第 "+v.index+" 代 · "+v.version,i)));$("gen").value=gens.length-1;
  $("filter").value="all";$("query").value="";tasks();tab("tasks");lineChart();
  const labels={promoted:"已激活",rejected:"已拦截",awaiting_human_approval:"待审批"};
@@ -186,7 +314,7 @@ function render(data){
  put("foot",external?"只读接入 · 仅供结果复核，无法在此操作外部版本库。":"合成分数只用于验证流程。导出的趋势报告保留原始判定，后续操作见版本历史。")
 }
 async function load(id,selected=null){
- const entries=await api("list");
+ const entries=await api("list");experiments=entries;
  $("runs").replaceChildren(...entries.map(r=>new Option(r.name+(r.invalid?" · 记录异常":r.readonly?" · 只读":""),r.id)));
  if(!entries.length){show("home",true);show("desk",false);return}
  const choice=entries.find(e=>e.id===id)||entries.find(e=>!e.invalid)||entries[0];
@@ -196,22 +324,25 @@ async function load(id,selected=null){
 }
 function create(n){
  $("label").value=n===6?"卫星遥测 · 历史退化检查":"卫星遥测 · 候选审核";
- $("number").value=n;$("limit").value=25;$("creator").showModal()
+ $("number").value=n;$("limit").value=25;$("budget").value=1536;$("creator").showModal()
 }
 function review(action){
- command=action;const back=action==="rollback";
+ decision={key:run.id,revision:run.revision,action,version:run.pending};const back=action==="rollback";
  $("target").replaceChildren(...run.rollback.map(x=>new Option(x,x)));show("chooseTarget",back);
  put("reviewTitle",back?"回滚演示版本":"审核并激活 "+run.pending);
- put("reviewHint",back?"当前版本为 "+run.active+"。回滚后，原末代候选不能再次激活。":"确认已复核任务表现与历史检查结果。此操作将切换当前演示版本。");
+ put("reviewHint",run.name+" · "+(back?"当前版本为 "+run.active+"。回滚后，原末代候选不能再次激活。":"确认已复核任务表现与历史检查结果。此操作将切换当前演示版本。"));
  put("confirm",back?"确认回滚":"确认激活");$("note").value="";$("reviewer").showModal()
 }
 $("createForm").onsubmit=e=>{
  e.preventDefault();const name=$("label").value.trim();if(!name)return $("label").focus();$("creator").close();
- work(async()=>{const r=await api("create",{name,generations:Number($("number").value),limit:Number($("limit").value)});await load(r.id,r)},"正在运行合成实验并核对各代记录…")
+ work(async()=>{const job=await api("start",{name,generations:Number($("number").value),limit:Number($("limit").value),budget:Number($("budget").value)});watch(job);window.scrollTo(0,0)},"正在创建独立实验…")
 };
 $("reviewForm").onsubmit=e=>{
  e.preventDefault();const note=$("note").value.trim();if(!note)return $("note").focus();$("reviewer").close();
- work(async()=>{const result=await api("decide",{key:run.id,revision:run.revision,action:command,version:command==="rollback"?$("target").value:run.pending,note});render(result);tab("history");toast("演示版本库已切换至 "+result.active)})
+ const target=decision;decision=null;
+ if(!target||target.key!==run.id||target.revision!==run.revision)return toast("实验或版本已变化，请重新审核。");
+ const version=target.action==="rollback"?$("target").value:target.version;
+ work(async()=>{const result=await api("decide",{...target,version,note});render(result);tab("history");toast("演示版本库已切换至 "+result.active)})
 };
 $("runs").onchange=()=>work(()=>load($("runs").value));$("refresh").onclick=()=>work(()=>load($("runs").value));
 $("start4").onclick=$("new").onclick=()=>create(4);$("start6").onclick=()=>create(6);
@@ -222,8 +353,216 @@ $("download").onclick=()=>work(async()=>{
 });
 $("gen").onchange=$("filter").onchange=$("query").oninput=tasks;
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-window.addEventListener("resize",lineChart);work(()=>load());
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.id==="lessonTab"&&!inventory)readLessons()});
+window.addEventListener("resize",lineChart);
+let experiments=[], comparison=null, inventory=null, lastPreview=null, draft=null, job=null, pollTimer;
+const dates=v=>new Date(v).toLocaleString("zh-CN",{hour12:false});
+function saveJSON(name,object){
+ const payload=JSON.stringify(object,null,2)+"\n";
+ const url=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="OuterLoop-"+name+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+function generationChoices(id,n=gens.length){
+ const list=$(id);list.replaceChildren(...Array.from({length:n},(_,i)=>new Option("第 "+(i+1)+" 代",i+1)));list.value=n
+}
+function configurePanels(){
+ inventory=null;lastPreview=null;draft=null;show("lessonEditor",false);
+ show("lessonTab",!run.readonly);show("lessonsPanel",false);
+ for(const id of ["trialGen","lessonGen","evidenceGen"])generationChoices(id);
+ const refs=experiments.filter(r=>r.id!==run.id&&!r.invalid);
+ $("reference").replaceChildren(...refs.map(r=>new Option(r.name+" · "+r.generations+" 代 · "+r.id.slice(-5),r.id)));
+ show("needRef",!refs.length);show("choices",refs.length);put("trialName",run.name);
+ resetComparison();trace()
+}
+function resetComparison(){
+ const sel=experiments.find(r=>r.id===$("reference").value);
+ if(sel)generationChoices("refGen",sel.generations);
+ hideComparison()
+}
+function hideComparison(){comparison=null;show("comparison",false);show("saveCompare",false);show("compareIssue",false)}
+$("reference").onchange=resetComparison;
+$("refGen").onchange=$("trialGen").onchange=hideComparison;
+$("doCompare").onclick=()=>work(async()=>{
+ hideComparison();
+ try{
+  comparison=await api("compare",{key:run.id,reference:$("reference").value,generation:Number($("trialGen").value),reference_generation:Number($("refGen").value)})
+ }catch(e){
+  put("compareIssue","无法对齐这两组记录。请核对模型、任务、评分器、运行配置、基线指令和会话是否复用。");show("compareIssue",true);return
+ }
+ const c=comparison;show("comparison",true);show("saveCompare",true);
+ put("cmpGain",delta(c.mean_delta));$("cmpGain").className=tone(c.mean_delta);
+ put("cmpScore",fmt(c.left.r1_mean)+" → "+fmt(c.right.r1_mean));put("cmpWins",c.improved+" / "+c.n_pairs);
+ put("cmpEqual",c.unchanged+" 项持平");put("cmpLoss",c.regressed+" / "+c.n_pairs);
+ $("cmpLoss").className=c.regressed?"bad":"";put("cmpCrit",c.critical_regressions+" 项关键任务退化");
+ put("cmpSize",(c.context_delta_bytes>0?"+":"")+c.context_delta_bytes+" B");$("cmpFilter").value="all";compareTable()
+});
+function compareTable(){
+ if(!comparison)return;
+ const filter=$("cmpFilter").value;
+ const items=comparison.items.filter(t=>filter==="all"||(filter==="critical"?t.critical:t.delta<0)).sort((u,v)=>u.delta-v.delta);
+ grid("comparisonRows",["任务","参照 R1","当前 R1","变化"],items.map(t=>{
+  const label=text("span",t.item_id);if(t.critical)label.append(text("span","关键","flag"));
+  return [label,fmt(t.left),fmt(t.right),text("b",delta(t.delta),tone(t.delta))]
+ }))
+}
+$("cmpFilter").onchange=compareTable;
+$("saveCompare").onclick=()=>{if(comparison)saveJSON("comparison-"+run.id,comparison)};
+function tracing(){
+ const g=gens[Number($("evidenceGen").value)-1];
+ const fields=["index","version","parent_version","r0_session_id","r1_session_id","r0_instructions_sha256","context_sha256","tree_sha256","evidence_tree_sha256","state_sha256","lesson_policy_sha256"];
+ return {schema_version:1,experiment:run.name,provenance:run.trend.provenance,series_state_sha256:run.trend.series?.state_sha256,
+ generation:Object.fromEntries(fields.filter(k=>k in g).map(k=>[k,g[k]])),decision:g.decision}
+}
+function trace(){
+ const t=tracing(),g=t.generation,p=t.provenance;
+ const lines=[["模型",p.model_spec],["任务版本",p.task_revision],["评分器",p.scorer_revision],["运行配置摘要",p.run_config_sha256],["任务指纹",p.task_fingerprint],
+ ["R0 会话",g.r0_session_id],["R1 会话",g.r1_session_id],["基线指令摘要",g.r0_instructions_sha256],["候选指令摘要",g.context_sha256],["经验规则摘要",g.lesson_policy_sha256],
+ ["冻结内容摘要",g.tree_sha256],["证据目录摘要",g.evidence_tree_sha256],["当代记录摘要",g.state_sha256],["系列记录摘要",t.series_state_sha256]];
+ $("hashes").replaceChildren(...lines.flatMap(([k,v])=>[text("dt",k),text("dd",v||"未记录")]))
+}
+$("evidenceGen").onchange=trace;$("exportTrace").onclick=()=>saveJSON("trace-"+run.id+"-"+$("evidenceGen").value,tracing());
+const source=()=>({key:run.id,revision:run.revision,generation:Number($("lessonGen").value)});
+async function fillLessons(selected=""){
+ show("lessonEditor",false);inventory=null;
+ inventory=await api("lessons",source());
+ const labels={added:"新增",removed:"移除",modified:"修订",unchanged:"沿用"};
+ const choices=inventory.lessons.map(t=>new Option(labels[t.change]+" · "+t.path,t.path));
+ $("lessonFile").replaceChildren(...choices);
+ $("lessonFile").value=selected||inventory.lessons.find(t=>t.change==="added")?.path||inventory.lessons[0]?.path||"";
+ show("lessonEditor",true);chooseLesson()
+}
+function readLessons(){work(()=>fillLessons(),"正在核对冻结经验与上代记录…")}
+const selectedLesson=()=>inventory?.lessons.find(l=>l.path===$("lessonFile").value);
+function forgetDraft(){
+ lastPreview=null;draft=null;show("reviewResult",false);$("saveDraft").disabled=true;show("exportDraft",false);
+ const t=selectedLesson();$("preview").disabled=!t||!$("draftText").value.trim()||$("draftText").value===t.text
+}
+function chooseLesson(){
+ const t=selectedLesson();
+ put("appearance",!t?"此代没有经验文件。":"适用范围　"+(t.applicability||t.previous_applicability)+"　·　整包上限 "+inventory.max_context_bytes+" B");
+ put("oldBody",t?.previous_text??"上代没有这条经验");put("frozenBody",t?.text??"本代已移除");
+ show("draftEditor",t?.text!=null);$("draftText").value=t?.text||"";
+ $("draftList").replaceChildren(new Option("根据本代内容修订",""),...inventory.drafts.filter(d=>d.path===t?.path).map(d=>new Option("待审 · "+dates(d.created)+" · "+d.id.slice(-4),d.id)));
+ forgetDraft()
+}
+const draftParams=()=>({...source(),path:selectedLesson().path,expected_sha256:selectedLesson().sha256,text:$("draftText").value});
+function describePreview(p,saved=false){
+ show("reviewResult",true);lastPreview=p;
+ const why={opposite_actions:"同一范围存在相反要求",unknown_scope:"适用范围未登记",ambiguous_action:"动作或否定表达有歧义",possible_scope_overlap:"不同适用范围可能重叠",unmapped_lesson:"经验没有命中已登记的规则",no_rule_coverage:"没有可用规则"};
+ const summary=saved?"已保存待审草案":p.passed?"检查通过，尚未保存":!p.budget_passed?"上下文超出上限":p.review.decision==="conflict"?"发现指令冲突":"需要人工复核";
+ put("draftVerdict",summary+"　·　"+p.context_bytes+" / "+p.max_context_bytes+" B");$("draftVerdict").className=p.passed?"notice":"notice warn";
+ const locations=$("locations");locations.replaceChildren();
+ for(const result of p.review.findings){
+  locations.append(text("h3",why[result.reason]||"请复核指令"));
+  for(const loc of result.locations)locations.append(text("p",loc.path+(loc.line?"　第 "+loc.line+" 行":"")+(loc.action==="require"?"　要求执行":loc.action==="forbid"?"　禁止执行":"")))
+ }
+ put("changes",p.diff);$("saveDraft").disabled=!p.passed||saved;show("exportDraft",saved);
+}
+$("lessonGen").onchange=readLessons;$("lessonFile").onchange=chooseLesson;
+$("draftText").oninput=()=>{forgetDraft();$("draftList").value=""};
+$("preview").onclick=()=>work(async()=>{forgetDraft();const p=await api("preview",draftParams());describePreview(p)},"正在复核适用范围与字节预算…");
+$("saveDraft").onclick=()=>work(async()=>{
+ if(!lastPreview?.passed)return;
+ const args=draftParams();
+ const p=await api("save_draft",{...args,expected_preview_sha256:lastPreview.preview_sha256});
+ await fillLessons(p.path);$("draftList").value=p.id;await restoreDraft();toast("草案已单独保存，激活版本未变化。")
+});
+async function restoreDraft(){
+ if(!$("draftList").value)return chooseLesson();
+ forgetDraft();
+ draft=await api("load_draft",{...source(),draft_id:$("draftList").value});
+ $("draftText").value=draft.text;describePreview(draft,true)
+}
+$("draftList").onchange=()=>work(restoreDraft);
+$("exportDraft").onclick=()=>{if(draft)saveJSON("draft-"+draft.draft_sha256.slice(0,12),draft)};
+const stages={queued:"等待启动",baseline:"基线评测",evidence:"准备证据",proposal:"生成并检查候选经验",candidate:"评测候选版本",gate:"复核历史退化",verified:"汇总并核对结果"};
+const states={running:"运行中",stopping:"正在停止",completed:"已完成",cancelled:"已停止",failed:"未完成",interrupted:"上次运行中断"};
+const reasonMap={worker:"工作线程未能启动，请检查系统资源后新建实验。",budget:"外部上下文超出字节上限，请调高后新建实验。",storage:"无法写入实验目录，请核对磁盘空间与写入权限。",verification:"记录核验未通过，已保留现场。",user:"已在阶段交界处停止，原始文件仍保留。"};
+const isBusy=j=>["running","stopping"].includes(j.status);
+function desc(j){return [j.generation?"第 "+j.generation+" / "+j.options.generations+" 代":"准备中",stages[j.phase]].join(" · ")}
+function jobText(j){if(j.other_worker)return "请在发起实验的工作台中停止运行。";return reasonMap[j.reason]||(j.status==="interrupted"?"未检测到原运行进程，请检查记录后新建实验。":"")}
+function reuse(j){
+ if($("runsDialog").open)$("runsDialog").close();
+ create(j.options.generations);$("label").value=j.options.name;$("limit").value=j.options.limit;$("budget").value=j.options.budget
+}
+let preserveView=false;
+for(const event of ["click","input","change"]){
+ $("desk").addEventListener(event,()=>{if(job&&isBusy(job))preserveView=true},true)
+}
+function progress(j){
+ job=j;const busy=isBusy(j),n=Object.keys(stages).indexOf(j.phase);
+ show("openJob",j.status==="completed");show("running",true);show("stopJob",busy&&!j.other_worker);show("jobActions",!busy);
+ $("stopJob").disabled=j.status==="stopping"||j.phase==="verified";
+ for(const id of ["start4","start6","new"])$(id).disabled=busy;
+ const completed=j.phase==="verified"?100:Math.max(0,Math.round(((j.generation-1)*5+Math.max(n-1,0))*100/(5*j.options.generations)));
+ $("progress").value=completed;put("jobTitle",j.options.name+" · "+states[j.status]);
+ put("progressInfo",desc(j)+"　"+jobText(j));put("amount",completed+"% · 按阶段计");
+}
+function watch(j){
+ if(job?.id!==j.id)preserveView=!!j.other_worker||!!(selectedLesson()?.text&&!draft&&$("draftText").value!==selectedLesson().text);
+ clearTimeout(pollTimer);progress(j);
+ if(isBusy(j)){
+  pollTimer=setTimeout(async()=>{
+   try{watch(await api("progress",{key:j.id}))}
+   catch{put("progressInfo","暂时无法读取进度。重新连接后刷新页面即可查看记录。")}
+  },480)
+ }else if(j.status==="completed"){
+  if(preserveView||locked||$("reviewer").open){
+   toast("新实验已完成，当前操作保留。可在运行记录中查看。");return
+  }
+  show("running",false);work(async()=>{await load(j.id);toast("合成实验已完成")})
+ }
+}
+async function reconnect(){
+ const jobs=await api("jobs");const last=jobs[0];if(!last)return;
+ if(isBusy(last))watch(last);else if(last.status!=="completed"&&sessionStorage.getItem("hiddenJob")!==last.id)progress(last)
+}
+$("openJob").onclick=()=>work(async()=>{await load(job.id);show("running",false)});
+$("stopJob").onclick=async()=>{if(job){$("stopJob").disabled=true;try{watch(await api("stop",{key:job.id}))}catch{toast("请刷新后查看停止结果。")}}};
+$("hideJob").onclick=()=>{sessionStorage.setItem("hiddenJob",job.id);show("running",false)};$("copyJob").onclick=()=>reuse(job);
+function displayJobs(jobs){
+ const list=$("jobList");list.replaceChildren();
+ if(!jobs.length)list.append(text("p","暂无后台运行记录。已完成的旧版实验可以在主页面切换。","empty"));
+ for(const j of jobs){
+  const card=text("section","","job"),title=text("div","","row"),body=text("details","");
+  title.append(text("h3",j.options.name),text("span",states[j.status],"tag "+(j.status==="completed"?"":isBusy(j)?"neutral":"warn")));
+  card.append(title,text("p",dates(j.created)+" · "+desc(j)+" · "+j.options.budget+" B"));
+  if(jobText(j))card.append(text("p",jobText(j),"bad"));
+  body.append(text("summary","查看阶段记录"));
+  for(const row of j.events)body.append(text("p",dates(row.at)+"　·　第 "+row.generation+" 代　"+stages[row.phase]));
+  card.append(body);const actions=text("div","","actions");
+  if(j.status==="completed"){
+    const open=text("button","查看实验");open.onclick=()=>{$("runsDialog").close();work(()=>load(j.id))};actions.append(open)
+  }
+  if(!isBusy(j)){
+    const copy=text("button","使用参数新建","bare");copy.disabled=job&&isBusy(job);copy.onclick=()=>reuse(j);actions.append(copy)
+  }
+  card.append(actions);list.append(card)
+ }
+}
+$("jobMenu").onclick=()=>work(async()=>{displayJobs(await api("jobs"));$("runsDialog").showModal()});
+let config=null;
+function resetProfile(){config=null;show("providerResult",false);$("exportConfig").disabled=true}
+$("checkMenu").onclick=()=>$("credentials").showModal();
+$("providerForm").oninput=resetProfile;
+$("providerForm").onsubmit=async e=>{
+ e.preventDefault();resetProfile();
+ const cfg={model_spec:$("spec").value.trim(),base_url:$("endpoint").value.trim(),temperature:Number($("temperature").value),max_output_tokens:Number($("outTokens").value),context_window:Number($("windowTokens").value),reserved_tokens:Number($("reserved").value)};
+ const host=$("checkRows");host.replaceChildren();show("providerResult",true);
+ try{
+  const r=await api("preflight",{config:cfg});
+  put("cfgVerdict",r.passed?"配置格式通过，可为外部经验预留 "+r.external_tokens+" Token。尚未验证服务与模型。":"请修改未通过的配置项。");
+  $("cfgVerdict").className=r.passed?"notice":"notice warn";
+  for(const c of r.checks){
+   const line=text("div","","check"),labels={pass:"通过",fail:"未通过",unchecked:"未检查"};
+   line.append(text("span",labels[c.status],"tag "+(c.status==="fail"?"warn":c.status==="pass"?"":"neutral")),text("b",c.label),text("p",c.message));host.append(line)
+  }
+  if(r.passed){config=cfg;$("exportConfig").disabled=false}
+ }catch{put("cfgVerdict","配置检查失败，请核对连接与输入内容。")}
+};
+$("exportConfig").onclick=()=>{if(config)saveJSON("provider",config)};
+
+work(async()=>{await load();await reconnect()});
 </script>
 </body>
 </html>

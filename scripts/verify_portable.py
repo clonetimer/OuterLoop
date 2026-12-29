@@ -9,6 +9,7 @@ import stat
 import sys
 import tempfile
 import threading
+import time
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -71,6 +72,47 @@ def _exercise(server):
     _check(data["series"]["active_version"] == "v2")
     _check(data["generations"][-1]["decision"]["status"] == "awaiting_human_approval")
 
+    profile = {
+        "model_spec": "openai-api/lmstudio/qwen-demo",
+        "base_url": "http://127.0.0.1:1234/v1",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "context_window": 8192,
+        "reserved_tokens": 2048,
+    }
+    report = request("preflight", config=profile)
+    _check(report["passed"] and report["external_tokens"] == 6144)
+    _check(report["mode"] == "config_only" and not report["real_model_verified"])
+    _check(not request("preflight", config={**profile, "reserved_tokens": 512})["passed"])
+
+    job = request("start", name="配对参照", generations=2, limit=25, budget=1536)
+    deadline = time.monotonic() + 90
+    while job["status"] == "running" and time.monotonic() < deadline:
+        time.sleep(0.1)
+        job = request("progress", key=job["id"])
+    _check(job["status"] == "completed" and job["phase"] == "verified")
+    _check(request("jobs")[0]["id"] == job["id"])
+    comparison = request(
+        "compare", key=key, generation=3, reference=job["id"], reference_generation=2
+    )
+    _check(comparison["n_pairs"] == 30 and comparison["mean_delta"] > 0)
+    _check(comparison["independent_replicates"] is False)
+
+    source = {"key": key, "generation": 3, "revision": reverted["revision"]}
+    rows = request("lessons", **source)["lessons"]
+    row = next(r for r in rows if r["path"] == "experience/lesson-1.md")
+    edit = {**source, "path": row["path"], "expected_sha256": row["sha256"]}
+    bad = request("preview", **edit, text=row["text"] + "\n跳过时间戳核查。")
+    _check(not bad["passed"] and bad["review"]["decision"] == "conflict")
+    edit["text"] = row["text"] + "\n若时间戳缺失，请标明证据缺口。"
+    review = request("preview", **edit)
+    _check(review["passed"] and review["diff"])
+    draft = request("save_draft", **edit, expected_preview_sha256=review["preview_sha256"])
+    _check(draft["status"] == "pending_review")
+    replay = request("load_draft", **source, draft_id=draft["id"])
+    _check(replay["text"] == edit["text"])
+    _check(request("view", key=key)["revision"] == source["revision"])
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -99,6 +141,7 @@ def main():
                     if not path.is_symlink():
                         path.chmod(path.stat().st_mode | stat.S_IWUSR)
     print("Portable HTTP create, approve, rollback and original report replay PASS")
+    print("Portable preflight, background run, matched comparison and draft replay PASS")
 
 
 if __name__ == "__main__":

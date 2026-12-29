@@ -18,6 +18,33 @@ from .workbench import Workspace
 
 def _request(workspace: Workspace, data: dict):
     operation = data.pop("op", None)
+    if operation == "compare" and data.keys() == {
+        "key",
+        "reference",
+        "generation",
+        "reference_generation",
+    }:
+        from .workbench_review import comparative
+
+        return comparative(workspace, **data)
+    if operation in ("lessons", "preview", "save_draft", "load_draft"):
+        from .workbench_review import lesson_operation
+
+        return lesson_operation(workspace, operation, **data)
+    if operation == "preflight" and data.keys() == {"config"}:
+        from .provider_preflight import check_provider_config
+
+        if not isinstance(data["config"], dict):
+            raise TypeError("invalid profile")
+        return check_provider_config(data["config"])
+    if operation == "start" and data.keys() == {"name", "generations", "limit", "budget"}:
+        return workspace.start(**data)
+    if operation == "jobs" and not data:
+        return workspace.jobs.list()
+    if operation == "progress" and data.keys() == {"key"}:
+        return workspace.jobs.status(data["key"])
+    if operation == "stop" and data.keys() == {"key"}:
+        return workspace.jobs.stop(data["key"])
     if operation == "list" and not data:
         return workspace.list()
     if operation == "create" and data.keys() == {"name", "generations", "limit"}:
@@ -139,7 +166,10 @@ def run_workbench(args: argparse.Namespace) -> int:
                     webbrowser.open(server.url)
                 except (webbrowser.Error, OSError):
                     print("Open the URL above in a browser.", flush=True)
-            server.serve_forever()
+            try:
+                server.serve_forever()
+            finally:
+                workspace.jobs.close()
     except KeyboardInterrupt:
         return 0
     except (OSError, ValueError) as exc:

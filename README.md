@@ -31,6 +31,9 @@ The first supported evaluation harness is [Inspect AI](https://inspect.aisi.org.
 
 Run `outerloop workbench` after installing the package. The [local experiment workbench](docs/WORKBENCH.md) creates synthetic campaigns, permits manual review and rollback within the demo registry, and attaches existing series read-only. The [offline installation check](docs/BETA_ACCEPTANCE.md) exercises a clean base-only wheel.
 
+- [Compare matched experiments](docs/EXPERIMENT_COMPARE.md) in the workbench or with `experiment-compare`. Analyze the first generation of each predeclared independent series separately with `experiment-replicate`.
+- [Review lesson changes](docs/LESSON_DRAFT.md) by generation. Preview rule conflicts and rendered size, then save a separate draft for review.
+- [Check provider settings offline](docs/PROVIDER_PREFLIGHT.md) before model access. Export a configuration in the workbench and run `provider-preflight` on the evaluation host.
 - [Check contradictory experience and scope](docs/LESSON_REVIEW.md) with `lesson-review`. The six-generation exercise uses a small bilingual rule set.
 - [Budget the rendered R1 instructions](docs/TOKEN_BUDGET.md) with an operator-supplied local tokenizer and explicit reserves.
 - [Compare judges on matched anchor groups](docs/JUDGE_STUDY.md) with `judge-study`. The included three-model fixture is synthetic.

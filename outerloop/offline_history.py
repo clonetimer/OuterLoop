@@ -150,25 +150,36 @@ def build_demo(
     generations: int = 6,
     historical_limit: float = 0.25,
     pause_final: bool = False,
+    max_context_bytes: int = BUDGET,
+    progress=None,
 ):
     """Never accept an existing directory or a caller's registry."""
     if type(generations) is not int or not 2 <= generations <= len(LESSONS):
         raise ValueError("select two to six synthetic generations")
     if type(historical_limit) not in (int, float) or not 0 <= historical_limit <= 1:
         raise ValueError("invalid historical limit")
+    if type(max_context_bytes) is not int or max_context_bytes < 1:
+        raise ValueError("invalid byte budget")
     output.mkdir(parents=True, exist_ok=False)
     source = output / "synthetic-observations"
     source.mkdir()
     policy = files("outerloop").joinpath("lesson_policy.json").read_bytes()
     previous = []
 
+    def stage(index, phase):
+        if progress is not None:
+            progress(index, phase)
+
     def runner(index, parent, root):
+        stage(index, "baseline")
+
         def evidence_builder(src, destination, r0):
+            stage(index, "evidence")
             snapshot = EvidenceSnapshot(src, destination)
             snapshot.add_text("trace.txt", f"合成记录 {index}，请复核报告的证据完整性。")
             if previous:
                 draft = output / "compositions" / f"for-v{index}"
-                compose_experience(previous, output=draft, max_context_bytes=BUDGET)
+                compose_experience(previous, output=draft, max_context_bytes=max_context_bytes)
                 add_composed_content(
                     snapshot,
                     draft,
@@ -179,23 +190,30 @@ def build_demo(
                 source_run_id=r0.session_id, task_revision=r0.task_revision, gold_excluded=True
             )
 
+        def researcher(evidence, package):
+            stage(index, "proposal")
+            return _propose(index, parent, evidence, package)
+
+        def candidate(session, package, logs):
+            stage(index, "candidate")
+            return _scores(index, _experience_instructions(package))
+
         campaign = run_campaign(
             root,
             source_run=source,
             r0_runner=lambda *_: _scores(0, BASE),
             evidence_builder=evidence_builder,
-            researcher=lambda evidence, package: _propose(index, parent, evidence, package),
-            r1_runner=lambda session, package, logs: _scores(
-                index, _experience_instructions(package)
-            ),
-            max_context_bytes=BUDGET,
+            researcher=researcher,
+            r1_runner=candidate,
+            max_context_bytes=max_context_bytes,
             lesson_policy=policy,
         )
+        stage(index, "gate")
         previous.append(root)
         return campaign
 
     # The simulated flags and records below are confined to this new demo directory.
-    return run_evolution_series(
+    result = run_evolution_series(
         output / "series",
         registry=ContentRegistry(output / "synthetic-registry"),
         campaign_runner=runner,
@@ -208,6 +226,8 @@ def build_demo(
         max_generations=generations,
         max_historical_regression_fraction=historical_limit,
     )
+    stage(len(previous), "verified")
+    return result
 
 
 def main():

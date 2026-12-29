@@ -57,15 +57,17 @@ The offline engineering track remains open while provider access is unavailable.
 | Plan | Available offline | Remaining verification or work |
 | --- | --- | --- |
 | P1-01/02 | [Matched judge study](JUDGE_STUDY.md) with grouped agreement, reference bias and paired absolute errors | Collect independent real ratings on a predeclared protocol |
-| P1-03/04/05 | Stronger input checks for ambiguous critical flags, slice labels, scores and scorer changes | Semantic support assessment, local provider compatibility and real R0/R1 |
+| P1-03/04/05 | Stronger input checks for ambiguous critical flags, slice labels, scores and scorer changes | Semantic support assessment, live provider compatibility and real R0/R1 |
 | P2-01/02 | [Failure and cleanup](SANDBOX_RECOVERY.md) with bounded output, termination, cleanup verification, interruption records and independent restart | Bounded resource-pressure exercises and operational host-loss recovery |
-| P2-03/04/05 | [Review](EXPERIENCE_REVIEW.md), [candidate preparation](EXPERIENCE_COMPOSE.md), R1 byte limits, [pre-R1 instruction checks](LESSON_REVIEW.md), [tokenizer budgets](TOKEN_BUDGET.md) and optional [historical protection](SERIES_TRENDS.md) | Unlisted semantic conflicts, provider accounting and transfer to unseen tasks |
+| P2-03/04/05 | [Review](EXPERIENCE_REVIEW.md), [line-level conflict review and isolated drafts](LESSON_DRAFT.md), [candidate preparation](EXPERIENCE_COMPOSE.md), R1 byte limits, [pre-R1 instruction checks](LESSON_REVIEW.md), [tokenizer budgets](TOKEN_BUDGET.md) and optional [historical protection](SERIES_TRENDS.md) | Unlisted semantic conflicts, provider accounting and transfer to unseen tasks |
 | P2-06 | [Six synthetic generations](OFFLINE_HISTORY.md) with an intentional critical regression | Repeated real multi-generation evaluation |
 | P3-01 | [Signed evidence bundles](RELEASE_EVIDENCE.md) with matched inputs, policy replay, explicit approval and optional Docker campaign binding | Independent custody and a real approved rollout rehearsal |
 | P3-02/03 | [Offline dependency review](SBOM_REVIEW.md) for PyPI and Debian, signed replay and [planned signing-key rotation](KEY_ROTATION.md) | Independent vulnerability feeds, unmanaged native files, image attestation, key custody and emergency revocation |
-| P3-04/05/06 | [Local workbench](WORKBENCH.md) with synthetic review, rollback, read-only series and [clean wheel acceptance](BETA_ACCEPTANCE.md) | Independent experiment comparison, operator acceptance and real-provider qualification |
+| P3-04/05/06 | [Local workbench](WORKBENCH.md) with background runs, synthetic review, rollback, trace export, [matched comparison and replication protocol checks](EXPERIMENT_COMPARE.md), [offline provider checks](PROVIDER_PREFLIGHT.md) and [clean wheel acceptance](BETA_ACCEPTANCE.md) | Independent real campaigns, operator acceptance and real-provider qualification |
 
-Next, test rule coverage on new scenarios and provide side-by-side comparisons of matched experiments in the workbench. Keep statistical replication across independent campaigns separate from sequential generations.
+The R1.1 workbench exercise uses two synthetic experiments. Compare generation four against generation six, locate the critical regression, inspect a conflicting edit and replay a separately saved draft. Reuse settings from stopped or failed jobs only in a new directory. The comparison is descriptive. The replication CLI rejects synthetic fixtures.
+
+Next offline, exercise rule coverage on previously unseen wording, rehearse interrupted runs on a separate host and collect guided operator feedback. Once a provider is available, check actual context usage, run matched R0/R1 and repeat with a frozen protocol. Keep statistical replication across independent campaigns separate from sequential generations.
 
 ## Earlier implementation snapshot
 

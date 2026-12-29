@@ -142,7 +142,13 @@ def _install(record: dict, root: Path, original: Path) -> tuple[Path, Path, Path
     record["step"] = "console_script"
     help_text = _run(root, cli, "--help")
     _require(
-        all(name in help_text for name in (b"series-trends", b"experience-compose", b"workbench"))
+        all(
+            name in help_text
+            for name in (
+                b"series-trends", b"experience-compose", b"workbench",
+                b"experiment-compare", b"experiment-replicate", b"provider-preflight",
+            )
+        )
     )
 
     return python, cli, installed

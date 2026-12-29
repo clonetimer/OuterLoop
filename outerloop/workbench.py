@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import json
 import re
-import secrets
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .comparison import read_json
+from .experiment_compare import load_experiment_series
 from .identity import sha256_bytes
-from .offline_history import MODEL, build_demo
+from .offline_history import BUDGET, MODEL, build_demo
 from .registry import ContentRegistry
 from .series_trends import analyze_series_trends
+from .workbench_jobs import RunQueue, options
 
 _ID = re.compile("[a-f0-9]{16}")
 _INVALID = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError)
@@ -31,22 +32,9 @@ def _directory(path: Path) -> Path:
     return path
 
 
-def _report(series: Path, *, external: bool = False) -> dict:
+def _report(series: Path) -> dict:
     roots = sorted(_directory(series).glob("generation-[0-9][0-9][0-9]"))
-    state = series / "series-state.json"
-    # Older, unprotected series can be mounted for score analysis only.
-    if external and not state.is_symlink():
-        if not state.exists():
-            state = None
-        else:
-            rows = read_json(_bytes(state)).get("generations")
-            if (
-                isinstance(rows, list)
-                and rows
-                and all(isinstance(row, dict) and "historical_gate" not in row for row in rows)
-            ):
-                state = None
-    return analyze_series_trends(roots, series_state=state)
+    return analyze_series_trends(roots, series_state=series / "series-state.json")
 
 
 def _label(value: str, length: int) -> str:
@@ -142,8 +130,7 @@ class Workspace:
     """A trusted local data directory plus explicitly attached read-only series."""
 
     def __init__(self, root: Path, attached=()):
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self.root = _directory(root).resolve()
+        self.root = root.resolve()
         self.sources = {}
         self.lock = threading.RLock()
         for path in attached:
@@ -152,29 +139,47 @@ class Workspace:
                 raise ValueError("只读实验与工作目录必须分开")
             self.sources["ref-" + sha256_bytes(str(source).encode())[:16]] = source
 
-    def create(self, name: str, generations: int, limit: int) -> dict:
-        name = _label(name, 48)
-        if type(limit) is not int or not 0 <= limit <= 100:
-            raise ValueError("退化比例上限应为 0 到 100 的整数")
-        if type(generations) is not int or not 2 <= generations <= 6:
-            raise ValueError("请选择 2 至 6 代")
-        key = secrets.token_hex(8)
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if self.root != _directory(root).resolve():
+            raise ValueError("工作目录已变化")
+        self.jobs = RunQueue(self.root, self._verified)
+
+    def _verified(self, key):
+        try:
+            self.view(key)
+        except _INVALID:
+            return False
+        return True
+
+    def start(self, name: str, generations: int, limit: int, budget: int = BUDGET) -> dict:
+        return self.jobs.start(self._create, options(name, generations, limit, budget))
+
+    def create(self, name: str, generations: int, limit: int, budget: int = BUDGET) -> dict:
+        key = self.jobs.run(self._create, options(name, generations, limit, budget))
+        return self.view(key)
+
+    def _create(self, key: str, settings: dict, progress=None):
         root = _directory(self.root) / key
+        build_demo(
+            root,
+            generations=settings["generations"],
+            historical_limit=settings["limit"] / 100,
+            pause_final=True,
+            max_context_bytes=settings["budget"],
+            progress=progress,
+        )
+        state = _bytes(root / "series/series-state.json")
+        marker = {
+            "type": "outerloop-synthetic-v1",
+            "name": settings["name"],
+            "id": key,
+            "created": datetime.now(timezone.utc).isoformat(),
+            "series_sha256": sha256_bytes(state),
+        }
         with self.lock:
-            build_demo(
-                root, generations=generations, historical_limit=limit / 100, pause_final=True
-            )
-            state = _bytes(root / "series/series-state.json")
-            marker = {
-                "type": "outerloop-synthetic-v1",
-                "name": name,
-                "id": key,
-                "created": datetime.now(timezone.utc).isoformat(),
-                "series_sha256": sha256_bytes(state),
-            }
             with (root / "experiment.json").open("xb") as f:
                 f.write(json.dumps(marker, ensure_ascii=False).encode())
-            return self.view(key)
+            self.view(key)
 
     def view(self, key: str) -> dict:
         if not isinstance(key, str):
@@ -182,7 +187,7 @@ class Workspace:
         with self.lock:
             if key in self.sources:
                 src = self.sources[key]
-                trend = _report(src, external=True)
+                trend = load_experiment_series(src)
                 return {
                     "id": key,
                     "name": src.parent.name + " / " + src.name,
@@ -201,6 +206,8 @@ class Workspace:
             marker = read_json(_bytes(root / "experiment.json"))
             if marker.get("type") != "outerloop-synthetic-v1" or marker.get("id") != key:
                 raise ValueError("无效的演示记录")
+            if datetime.fromisoformat(marker["created"]).tzinfo is None:
+                raise ValueError("无效的创建时间")
             trend = _report(root / "series")
             if (
                 trend["provenance"]["model_spec"] != MODEL
@@ -222,9 +229,16 @@ class Workspace:
         with self.lock:
             ids = [p.name for p in _directory(self.root).iterdir() if _ID.fullmatch(p.name)]
             for key in [*ids, *self.sources]:
+                if key not in self.sources and not (self.root / key / "experiment.json").is_file():
+                    continue
                 try:
                     run = self.view(key)
-                    items.append({k: run[k] for k in ("name", "id", "created", "readonly")})
+                    items.append(
+                        {
+                            **{k: run[k] for k in ("name", "id", "created", "readonly")},
+                            "generations": len(run["trend"]["generations"]),
+                        }
+                    )
                 except _INVALID:
                     items.append({"id": key, "name": key, "invalid": True, "created": ""})
         return sorted(items, key=lambda x: x["created"], reverse=True)

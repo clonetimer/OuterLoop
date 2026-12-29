@@ -35,7 +35,7 @@ The verifier removes the temporary environment and synthetic records after the c
 Run this from the repository root after the wheel passes acceptance.
 
 ```bash
-python -I scripts/package_workbench.py --wheel dist --output OuterLoop-Workbench-R1.zip
+python -I scripts/package_workbench.py --wheel dist --output OuterLoop-Workbench-R1.1.zip
 ```
 
 The archive contains a Python zipapp, two launchers and a Chinese startup guide. It requires a local Python 3.10+ interpreter. See [workbench instructions](WORKBENCH.md). The base archive excludes optional dependencies for model access, signing and native tokenizer loading. A successful startup and an offline synthetic exercise qualify only those functions on the recorded operating system.
@@ -44,8 +44,10 @@ The archive contains a Python zipapp, two launchers and a Chinese startup guide.
 The two operating systems check out package sources with LF line endings. The builder emits CRLF for the Windows launcher. CI compares the complete archive bytes after exercising each platform. To verify a trusted archive locally, use a new unpacking directory.
 
 ```bash
-python -m zipfile -e OuterLoop-Workbench-R1.zip portable
+python -m zipfile -e OuterLoop-Workbench-R1.1.zip portable
 python -I -S scripts/verify_portable.py portable/OuterLoop.pyz
 ```
 
-The second check imports from the zipapp, serves the UI on a temporary loopback port and uses an isolated synthetic registry. It checks manual approval and rollback through the HTTP API and confirms that the exported original report stays unchanged. Use this check only with a trusted build.
+The second check imports from the zipapp, serves the UI on a temporary loopback port and uses an isolated synthetic registry. It checks manual approval and rollback through the HTTP API and confirms that the exported original report stays unchanged. It also exercises an offline profile, a background run, 30 matched items, conflict rejection and saved draft replay. Use this check only with a trusted build.
+
+The separate Inspect job installs both optional SDKs and runs `python scripts/verify_provider_adapters.py`. The script checks parameter binding and initializes LM Studio, OpenAI and Anthropic adapters with placeholder credentials while blocking DNS resolution and connections. It never executes a model evaluation.

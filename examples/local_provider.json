@@ -1,0 +1,8 @@
+{
+  "model_spec": "openai-api/lmstudio/qwen-demo",
+  "base_url": "http://127.0.0.1:1234/v1",
+  "temperature": 0.2,
+  "max_output_tokens": 512,
+  "context_window": 8192,
+  "reserved_tokens": 2048
+}
