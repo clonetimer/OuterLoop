@@ -52,7 +52,7 @@
 
 ## Alpha closeout and Beta preparation R1
 
-The offline engineering track remains open while provider access is unavailable. Keep the phase exit criteria above unchanged. No part of this increment authorizes a production rollout.
+The [R1.2 offline workbench](R1_2_CLOSEOUT.md) passed its engineering checks. The empirical exit criteria above remain open while provider access is unavailable. Production rollout requires separate approval.
 
 | Plan | Available offline | Remaining verification or work |
 | --- | --- | --- |

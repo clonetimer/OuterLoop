@@ -29,6 +29,8 @@ The first supported evaluation harness is [Inspect AI](https://inspect.aisi.org.
 
 ## Alpha closeout and Beta preparation R1
 
+The [R1.2 offline acceptance record](docs/R1_2_CLOSEOUT.md) lists the tested revision, portable archive checksum, reproducible checks and outstanding Beta evidence.
+
 Run `outerloop workbench` after installing the package. The [local experiment workbench](docs/WORKBENCH.md) creates synthetic campaigns, permits manual review and rollback within the demo registry, and attaches existing series read-only. The [offline installation check](docs/BETA_ACCEPTANCE.md) exercises a clean base-only wheel.
 
 - Use the [guided rehearsal](docs/WORKBENCH.md) for the four-generation review and six-generation regression exercise. Export a [printable assessment](docs/EVALUATION_REPORT.md) and optional local operator feedback.
