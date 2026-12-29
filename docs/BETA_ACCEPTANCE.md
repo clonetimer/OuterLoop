@@ -39,3 +39,13 @@ python -I scripts/package_workbench.py --wheel dist --output OuterLoop-Workbench
 ```
 
 The archive contains a Python zipapp, two launchers and a Chinese startup guide. It requires a local Python 3.10+ interpreter. See [workbench instructions](WORKBENCH.md). The base archive excludes optional dependencies for model access, signing and native tokenizer loading. A successful startup and an offline synthetic exercise qualify only those functions on the recorded operating system.
+
+
+The two operating systems check out package sources with LF line endings. The builder emits CRLF for the Windows launcher. CI compares the complete archive bytes after exercising each platform. To verify a trusted archive locally, use a new unpacking directory.
+
+```bash
+python -m zipfile -e OuterLoop-Workbench-R1.zip portable
+python -I -S scripts/verify_portable.py portable/OuterLoop.pyz
+```
+
+The second check imports from the zipapp, serves the UI on a temporary loopback port and uses an isolated synthetic registry. It checks manual approval and rollback through the HTTP API and confirms that the exported original report stays unchanged. Use this check only with a trusted build.

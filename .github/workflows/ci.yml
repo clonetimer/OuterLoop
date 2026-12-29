@@ -43,6 +43,7 @@ jobs:
       - run: python -I scripts/verify_beta_wheel.py --wheel dist --output beta-acceptance.json
       - run: python -I scripts/package_workbench.py --wheel dist --output workbench.zip
       - run: python -m zipfile -e workbench.zip portable
+      - run: python -I -S scripts/verify_portable.py portable/OuterLoop.pyz
       - name: Test Windows launcher
         if: runner.os == 'Windows'
         shell: cmd
@@ -58,6 +59,19 @@ jobs:
             beta-acceptance.json
           if-no-files-found: error
           retention-days: 14
+
+  portable-identity:
+    needs: beta-install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: workbench-*
+          path: bundles
+      - name: Compare Windows and Linux workbench bytes
+        run: |
+          cmp bundles/workbench-ubuntu-latest/workbench.zip bundles/workbench-windows-latest/workbench.zip
+          sha256sum bundles/workbench-*/workbench.zip
 
   inspect-compat:
     runs-on: ubuntu-latest
