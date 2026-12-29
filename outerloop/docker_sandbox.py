@@ -14,10 +14,27 @@ import shutil
 import subprocess
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from .evidence import load_evidence_snapshot
+
+
+def _completed_successfully(
+    exit_code: int,
+    timed_out: bool,
+    container_name: str | None,
+    cleanup_verified: bool | None,
+) -> bool:
+    """Use the same completion rule for both host results and retained receipts."""
+    if type(exit_code) is not int or exit_code != 0 or timed_out is not False:
+        return False
+    if container_name is None:
+        # Offline callbacks with no Docker container cannot attest a daemon check.
+        return cleanup_verified is None
+    return isinstance(container_name, str) and bool(container_name.strip()) and cleanup_verified is True
 
 
 @dataclass(frozen=True)
@@ -29,10 +46,91 @@ class SandboxResult:
     stderr: str
     evidence_tree_sha256: str
     duration_seconds: float
+    container_name: str | None = None
+    cleanup_verified: bool | None = None
+    output_truncated: bool = False
+
+    @property
+    def succeeded(self) -> bool:
+        return _completed_successfully(
+            self.exit_code, self.timed_out, self.container_name, self.cleanup_verified
+        )
+
+    def diagnostics(self) -> dict:
+        """Operational state only. Keep untrusted stream contents out of campaign records."""
+        return {
+            "image": self.image,
+            "container_name": self.container_name,
+            "exit_code": self.exit_code,
+            "timed_out": self.timed_out,
+            "duration_seconds": self.duration_seconds,
+            "cleanup_verified": self.cleanup_verified,
+            "output_truncated": self.output_truncated,
+        }
+
+
+def _drain(stream: BinaryIO, limit: int = 65536) -> tuple[str, bool]:
+    """Drain to EOF even after the retained diagnostic prefix reaches its limit."""
+    prefix = bytearray()
+    truncated = False
+    while chunk := stream.read(16384):
+        room = limit - len(prefix)
+        truncated |= len(chunk) > room
+        prefix.extend(chunk[:room])
+    return prefix.decode("utf-8", errors="replace"), truncated
+
+
+def _run_container(args: list[str], timeout: int) -> tuple[int, bool, str, str, bool]:
+    # Reading both pipes concurrently prevents a full stderr pipe stalling stdout.
+    with (
+        subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process,
+        ThreadPoolExecutor(max_workers=2) as readers,
+    ):
+        timed_out = False
+        try:
+            out = readers.submit(_drain, process.stdout)
+            err = readers.submit(_drain, process.stderr)
+            code = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            code = 124
+        finally:
+            # Reap the CLI before joining pipe readers on timeout or interruption.
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+        stdout, out_truncated = out.result()
+        stderr, err_truncated = err.result()
+    return code, timed_out, stdout, stderr, out_truncated or err_truncated
+
+
+def _cleanup_container(docker: str, name: str) -> bool:
+    """Auto-removal can race rm. Require a successful, empty exact-name lookup."""
+    try:
+        subprocess.run(
+            [docker, "rm", "-f", name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        # The daemon may still have completed the removal.
+        pass
+    try:
+        check = subprocess.run(
+            [docker, "ps", "--all", "--quiet", "--filter", f"name=^/{name}$"],
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return check.returncode == 0 and not check.stdout.strip()
 
 
 def _validate_image(image: str) -> None:
-    if not (
+    if not isinstance(image, str) or not (
         re.fullmatch(r"[A-Za-z0-9./_:-]+@sha256:[0-9a-f]{64}", image)
         or re.fullmatch(r"sha256:[0-9a-f]{64}", image)
     ):
@@ -136,6 +234,11 @@ def run_docker_sandbox(
         raise ValueError("evidence and output directories must be separate")
     if output.resolve().is_relative_to(evidence.resolve()):
         raise ValueError("output directory cannot be inside evidence")
+    sources = [evidence, output]
+    if model_socket_dir is not None:
+        sources.append(Path(model_socket_dir))
+    if any("," in str(source.resolve()) for source in sources):
+        raise ValueError("mount paths containing commas are not supported")
     output.mkdir(parents=True)
     output.chmod(0o770)
     container_gid = output.stat().st_gid
@@ -188,6 +291,7 @@ def run_docker_sandbox(
     args = [
         docker_executable, "run", "--name", container_name, "--rm",
         "--network=none",
+        "--log-driver=none",
         f"--cpus={cpus}",
         f"--memory={memory}",
         f"--pids-limit={pids_limit}",
@@ -204,8 +308,6 @@ def run_docker_sandbox(
         "--tmpfs=/workspace:rw,noexec,nosuid,nodev,size=256m",
     ]
     for mount in mounts:
-        if "," in mount.split("src=", 1)[1].split(",", 1)[0]:
-            raise ValueError("mount paths containing commas are not supported")
         args.extend(["--mount", mount])
     for key, value in sorted(env.items()):
         args.extend(["--env", f"{key}={value}"])
@@ -213,33 +315,10 @@ def run_docker_sandbox(
     args.extend(container_command)
 
     started = time.monotonic()
-    timed_out = False
-    stdout = stderr = ""
-    exit_code = 1
     try:
-        completed = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
-        exit_code = completed.returncode
-        stdout = completed.stdout
-        stderr = completed.stderr
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        exit_code = 124
-        stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-        stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        exit_code, timed_out, stdout, stderr, truncated = _run_container(args, timeout_seconds)
     finally:
-        subprocess.run(
-            [docker_executable, "rm", "-f", container_name],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
+        cleanup_verified = _cleanup_container(docker_executable, container_name)
 
     return SandboxResult(
         image=image,
@@ -249,4 +328,7 @@ def run_docker_sandbox(
         stderr=stderr,
         evidence_tree_sha256=evidence_hash,
         duration_seconds=time.monotonic() - started,
+        container_name=container_name,
+        cleanup_verified=cleanup_verified,
+        output_truncated=truncated,
     )

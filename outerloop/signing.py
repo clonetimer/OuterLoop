@@ -130,7 +130,7 @@ def verify_artifact(
     findings = []
     try:
         envelope = json.loads(signature_file.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         envelope = None
         findings.append("invalid_signature_envelope")
     if expected_public_key_sha256 is not None:
@@ -150,9 +150,13 @@ def verify_artifact(
             "artifact_sha256": hashlib.sha256(data).hexdigest(),
             "public_key_sha256": fingerprint,
             "verified": False,
-            "findings": ["invalid_signature_envelope"],
+            "findings": findings,
         }
-    if envelope.get("schema_version") != 1 or envelope.get("algorithm") != "Ed25519":
+    if (
+        type(envelope.get("schema_version")) is not int
+        or envelope["schema_version"] != 1
+        or envelope.get("algorithm") != "Ed25519"
+    ):
         findings.append("unsupported_signature_envelope")
     if envelope.get("artifact_sha256") != hashlib.sha256(data).hexdigest():
         findings.append("artifact_digest_mismatch")

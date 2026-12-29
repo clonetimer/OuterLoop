@@ -21,33 +21,71 @@ class PairedReport:
     critical_regressions: int
 
 
-def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> PairedReport:
-    def index(rows: Iterable[dict], arm: str) -> dict[str, tuple[float, bool]]:
-        result: dict[str, tuple[float, bool]] = {}
-        for row in rows:
-            item = str(row["item_id"])
-            if item in result:
-                raise ValueError(f"duplicate {arm} item_id: {item}")
-            score = float(row["score"])
-            if not 0.0 <= score <= 1.0:
-                raise ValueError(f"score outside [0,1]: {item}")
-            metadata = row.get("metadata")
-            critical = row.get("critical", metadata.get("critical", False) if isinstance(metadata, dict) else False)
-            if not isinstance(critical, bool):
-                raise TypeError(f"critical marker must be boolean: {item}")
-            result[item] = (score, critical)
-        return result
+def _item_id(row: dict) -> str:
+    if not isinstance(row, dict):
+        raise TypeError("score row must be an object")
+    value = row.get("item_id")
+    if type(value) not in (str, int) or not str(value).strip():
+        raise ValueError("expected non-empty string or integer item_id")
+    return str(value)
 
-    a, b = index(with_rows, "with"), index(without_rows, "without")
+
+def _field(row: dict, name: str, default=None):
+    metadata = row.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise TypeError("metadata must be an object")
+    if name in row and name in metadata and (
+        type(row[name]) is not type(metadata[name]) or row[name] != metadata[name]
+    ):
+        raise ValueError(f"conflicting {name} in row and metadata for {row['item_id']}")
+    return row.get(name, metadata.get(name, default))
+
+
+@dataclass(frozen=True)
+class _Observation:
+    score: float
+    critical: bool
+    scorer: str | None
+    original_id: str | int
+
+
+def _index(rows: Iterable[dict], arm: str) -> dict[str, _Observation]:
+    result = {}
+    for row in rows:
+        item = _item_id(row)
+        if item in result:
+            raise ValueError(f"duplicate {arm} item_id: {item}")
+        score = row.get("score")
+        if type(score) not in (float, int) or not 0.0 <= score <= 1.0:
+            raise ValueError(f"expected numeric score inside [0,1]: {item}")
+        critical = _field(row, "critical", False)
+        if not isinstance(critical, bool):
+            raise TypeError(f"critical marker must be boolean: {item}")
+        scorer = _field(row, "scorer")
+        if ("scorer" in row or "scorer" in row.get("metadata", {})) and (
+            not isinstance(scorer, str) or not scorer.strip()
+        ):
+            raise ValueError(f"invalid scorer: {item}")
+        result[item] = _Observation(float(score), critical, scorer, row["item_id"])
+    return result
+
+
+def compare_rows(with_rows: Iterable[dict], without_rows: Iterable[dict]) -> PairedReport:
+    a, b = _index(with_rows, "with"), _index(without_rows, "without")
     if not a or set(a) != set(b):
         raise ValueError("paired arms must contain the same non-empty item_id set")
+    for key in a:
+        if a[key].original_id != b[key].original_id:
+            raise ValueError(f"paired arms use different item_id types: {key}")
+        if a[key].scorer != b[key].scorer:
+            raise ValueError(f"paired arms use different scorers: {key}")
     items = tuple(
         {
             "item_id": key,
-            "with": a[key][0],
-            "without": b[key][0],
-            "delta": a[key][0] - b[key][0],
-            "critical": a[key][1] or b[key][1],
+            "with": a[key].score,
+            "without": b[key].score,
+            "delta": a[key].score - b[key].score,
+            "critical": a[key].critical or b[key].critical,
         }
         for key in sorted(a)
     )
@@ -138,11 +176,13 @@ def compare_slices(
 
     def group(rows: Iterable[dict], arm: str) -> dict[str, list[dict]]:
         result: dict[str, list[dict]] = {}
+        seen = set()
         for row in rows:
-            metadata = row.get("metadata")
-            value = row.get(slice_field)
-            if value is None and isinstance(metadata, dict):
-                value = metadata.get(slice_field)
+            item = _item_id(row)
+            if item in seen:
+                raise ValueError(f"duplicate {arm} item_id across slices: {item}")
+            seen.add(item)
+            value = _field(row, slice_field)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{arm} item {row.get('item_id')} has no slice label: {slice_field}")
             result.setdefault(value, []).append(row)

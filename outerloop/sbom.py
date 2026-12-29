@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 from datetime import datetime, timezone
 from importlib import metadata
 from urllib.parse import quote
@@ -121,7 +122,58 @@ def create_python_environment_sbom(
     }
 
 
-def write_python_environment_sbom(output_path, *, document_name="OuterLoop Python environment") -> dict:
+def _debian_packages(rows: str) -> list[dict]:
+    packages = {}
+    for row in rows.splitlines():
+        status, name, version, arch = row.split("\t")
+        if status != "installed":
+            continue
+        if (not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", name)
+                or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", arch)
+                or not version or any(c.isspace() for c in version)):
+            raise ValueError("invalid installed dpkg record")
+        if (name, arch) in packages:
+            raise ValueError(f"duplicate dpkg record: {name}:{arch}")
+        purl = f"pkg:deb/debian/{quote(name, safe='')}@{quote(version, safe='')}?arch={arch}"
+        suffix = hashlib.sha256(purl.encode()).hexdigest()[:16]
+        packages[name, arch] = {
+            "name": name, "versionInfo": version, "SPDXID": f"SPDXRef-Deb-{suffix}",
+            "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
+            "licenseConcluded": "NOASSERTION", "licenseDeclared": "NOASSERTION",
+            "copyrightText": "NOASSERTION",
+            "externalRefs": [{
+                "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl",
+                "referenceLocator": purl,
+            }],
+        }
+    if not packages:
+        raise ValueError("no installed Debian packages found")
+    return [packages[key] for key in sorted(packages)]
+
+
+def _include_debian(report: dict) -> None:
+    result = subprocess.run(
+        ["dpkg-query", "-W", r"-f=${db:Status-Status}\t${Package}\t${Version}\t${Architecture}\n"],
+        check=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=30,
+    )
+    packages = _debian_packages(result.stdout)
+    report["packages"].extend(packages)
+    report["relationships"].extend({
+        "spdxElementId": "SPDXRef-DOCUMENT",
+        "relationshipType": "DESCRIBES",
+        "relatedSpdxElement": package["SPDXID"],
+    } for package in packages)
+    inventory = json.dumps(report["packages"], sort_keys=True, separators=(",", ":")).encode()
+    report["documentNamespace"] = f"https://outerloop.dev/spdx/{hashlib.sha256(inventory).hexdigest()}"
+    report["annotations"][0]["comment"] = (
+        "Includes installed Python distributions and Debian dpkg packages. "
+        "Unmanaged native files and host components are outside this inventory."
+    )
+
+
+def write_python_environment_sbom(
+    output_path, *, document_name="OuterLoop Python environment", include_dpkg=False
+) -> dict:
     import os
     from pathlib import Path
 
@@ -129,6 +181,8 @@ def write_python_environment_sbom(output_path, *, document_name="OuterLoop Pytho
     if output.exists() or output.is_symlink():
         raise FileExistsError("refusing to overwrite existing SBOM")
     report = create_python_environment_sbom(document_name=document_name)
+    if include_dpkg:
+        _include_debian(report)
     output.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:

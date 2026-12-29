@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from .audit_bundle import holm_adjust
@@ -48,12 +49,23 @@ def evaluate_gate(
     audit_manifest_passed: bool | None = None,
 ) -> GateResult:
     reasons: list[str] = []
+    for name in ("min_pairs", "min_slice_pairs", "bootstrap_resamples", "permutation_resamples"):
+        if type(getattr(policy, name)) is not int:
+            raise TypeError(f"{name} must be an integer")
+    for name in ("min_mean_delta", "min_r1_mean", "min_ci_lower", "min_slice_mean_delta",
+                 "max_regression_fraction", "max_p_value", "max_slice_regression_fraction",
+                 "max_slice_adjusted_p_value"):
+        value = getattr(policy, name)
+        if value is None and name not in {"min_mean_delta", "max_regression_fraction"}:
+            continue
+        if type(value) not in (float, int) or not math.isfinite(value):
+            raise ValueError(f"{name} must be finite")
+        if (name.startswith("max_") or name == "min_r1_mean") and not 0 <= value <= 1:
+            raise ValueError(f"{name} must be in [0,1]")
     if policy.min_pairs < 1 or policy.min_slice_pairs < 1:
         raise ValueError("minimum pair counts must be positive")
     if len(set(policy.required_slices)) != len(policy.required_slices):
         raise ValueError("required_slices must not contain duplicates")
-    if policy.max_slice_adjusted_p_value is not None and not 0 <= policy.max_slice_adjusted_p_value <= 1:
-        raise ValueError("max_slice_adjusted_p_value must be in [0,1]")
     ci_lower = ci_upper = p_value = None
     if report.n_pairs < policy.min_pairs:
         reasons.append(f"insufficient_pairs:{report.n_pairs}<{policy.min_pairs}")
@@ -89,6 +101,8 @@ def evaluate_gate(
     slice_gates_enabled = (
         policy.min_slice_mean_delta is not None
         or policy.max_slice_regression_fraction is not None
+        or policy.min_slice_pairs > 1
+        or policy.max_slice_adjusted_p_value is not None
         or bool(policy.required_slices)
     )
     if slice_gates_enabled:

@@ -75,7 +75,7 @@ def make_docker_researcher(
             relay.close()
             relay_dir.rmdir()
 
-        if result.timed_out or result.exit_code != 0:
+        if not result.succeeded:
             return result
         if output_dir.is_symlink() or not output_dir.is_dir():
             raise ValueError("Docker sandbox output directory is missing or unsafe")

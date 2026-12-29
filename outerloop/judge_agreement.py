@@ -12,42 +12,44 @@ import random
 from statistics import mean
 
 
+def _score(value: object, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise TypeError(f"{label} must be numeric")
+    if not 0 <= value <= 1:
+        raise ValueError(f"{label} outside [0,1]")
+    return float(value)
+
+
 def _validate_panel(
     anchor_scores: dict[str, dict[str, float]],
     *,
     min_anchors: int = 3,
     min_judges: int = 3,
 ) -> tuple[list[str], list[str], list[list[float]]]:
+    for name, count in (("min_judges", min_judges), ("min_anchors", min_anchors)):
+        if type(count) is not int or count < 3:
+            raise ValueError(f"{name} must be an integer of at least 3")
     if not isinstance(anchor_scores, dict) or not anchor_scores:
         raise ValueError("a non-empty judge panel is required")
+    if any(not isinstance(j, str) or not j.strip() for j in anchor_scores):
+        raise ValueError("judge IDs must be non-empty strings")
     judges = sorted(anchor_scores)
     if len(judges) < min_judges:
         raise ValueError(f"at least {min_judges} judges are required")
-    if any(not isinstance(j, str) or not j.strip() for j in judges):
-        raise ValueError("judge IDs must be non-empty strings")
     first = anchor_scores[judges[0]]
     if not isinstance(first, dict):
         raise TypeError("each judge must provide an anchor score mapping")
+    if any(not isinstance(a, str) or not a.strip() for a in first):
+        raise ValueError("anchor IDs must be non-empty strings")
     anchors = sorted(first)
     if len(anchors) < min_anchors:
         raise ValueError(f"at least {min_anchors} anchors are required")
-    if any(not isinstance(a, str) or not a.strip() for a in anchors):
-        raise ValueError("anchor IDs must be non-empty strings")
     judge_rows = []
     for judge in judges:
         values = anchor_scores[judge]
         if not isinstance(values, dict) or set(values) != set(anchors):
             raise ValueError("all judges must score the identical fixed anchor set")
-        row = []
-        for anchor in anchors:
-            value = values[anchor]
-            if isinstance(value, bool) or not isinstance(value, int | float):
-                raise TypeError(f"judge score must be numeric: {judge}/{anchor}")
-            value = float(value)
-            if not math.isfinite(value) or not 0 <= value <= 1:
-                raise ValueError(f"judge score outside [0,1]: {judge}/{anchor}")
-            row.append(value)
-        judge_rows.append(row)
+        judge_rows.append([_score(values[a], f"judge score {judge}/{a}") for a in anchors])
     # ICC rows are targets/anchors and columns are raters/judges.
     matrix = [
         [judge_rows[judge_index][anchor_index] for judge_index in range(len(judges))]
@@ -106,18 +108,17 @@ def analyze_judge_agreement(
     judges, anchors, matrix = _validate_panel(
         anchor_scores, min_anchors=min_anchors, min_judges=min_judges
     )
-    if bootstrap_resamples and bootstrap_resamples < 200:
-        raise ValueError("bootstrap_resamples must be zero or at least 200")
-    if not 0 < confidence < 1:
+    if type(bootstrap_resamples) is not int or (bootstrap_resamples and bootstrap_resamples < 200):
+        raise ValueError("bootstrap_resamples must be zero or at least 200 (integer)")
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer")
+    if not isinstance(confidence, int | float) or not 0 < confidence < 1:
         raise ValueError("confidence must be between 0 and 1")
     icc_single, icc_average, anova = _icc2(matrix)
     pairwise = []
     for i, left in enumerate(judges):
-        for right in judges[i + 1:]:
-            diffs = [
-                matrix[anchor_index][i] - matrix[anchor_index][judges.index(right)]
-                for anchor_index in range(len(anchors))
-            ]
+        for j, right in enumerate(judges[i + 1:], i + 1):
+            diffs = [row[i] - row[j] for row in matrix]
             pairwise.append({
                 "judge_a": left,
                 "judge_b": right,

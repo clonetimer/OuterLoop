@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .docker_sandbox import SandboxResult
+from .docker_sandbox import SandboxResult, _completed_successfully, _validate_image
 from .evidence import load_evidence_snapshot
 from .experience import ExperienceSpec, freeze_experience
 from .identity import tree_digest
@@ -55,6 +55,7 @@ class CampaignState:
     paired_report: dict | None = None
     notes: list[str] = field(default_factory=list)
     failure: str | None = None
+    sandbox: dict | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -63,6 +64,7 @@ class CampaignState:
             "r0": self.r0.as_dict() if self.r0 else None,
             "evidence_receipt": self.evidence_receipt,
             "collection": self.collection,
+            "sandbox": self.sandbox,
             "frozen": self.frozen,
             "r1": self.r1.as_dict() if self.r1 else None,
             "paired_report": self.paired_report,
@@ -88,12 +90,17 @@ def require_collection(collection_path: str | Path, experience_dir: str | Path) 
         raise ValueError("collection receipt must be outside the frozen experience package")
     data = json.loads(receipt_path.read_text(encoding="utf-8"))
     if (
-        data.get("completed") is not True
-        or data.get("exit_code") != 0
-        or data.get("timed_out") is not False
-        or not data.get("image")
+        not isinstance(data, dict)
+        or data.get("completed") is not True
+        or not _completed_successfully(
+            data.get("exit_code"),
+            data.get("timed_out"),
+            data.get("container_name"),
+            data.get("cleanup_verified"),
+        )
     ):
         raise ValueError("evolution did not complete in the approved sandbox; no new R1 budget is granted")
+    _validate_image(data.get("image"))
     if package_path.is_symlink() or not package_path.is_dir():
         raise ValueError("collected experience directory is missing")
     expected = data.get("experience_tree_sha256")
@@ -108,13 +115,12 @@ def write_collection_receipt(
     sandbox_result: SandboxResult,
 ) -> dict:
     """Host-side completion receipt; the untrusted container cannot self-attest."""
-    if sandbox_result.timed_out or sandbox_result.exit_code != 0:
+    if not sandbox_result.succeeded:
         raise ValueError("evolution sandbox did not complete successfully")
-    if not (
-        sandbox_result.image.startswith("sha256:")
-        or "@sha256:" in sandbox_result.image
-    ):
-        raise ValueError("collection receipt requires an immutable sandbox image digest")
+    try:
+        _validate_image(sandbox_result.image)
+    except ValueError as exc:
+        raise ValueError("collection receipt requires an immutable sandbox image digest") from exc
     collection_root = Path(collection_dir)
     package = Path(experience_dir)
     if package.is_symlink() or not package.is_dir():
@@ -131,6 +137,8 @@ def write_collection_receipt(
         "exit_code": sandbox_result.exit_code,
         "timed_out": False,
         "image": sandbox_result.image,
+        "container_name": sandbox_result.container_name,
+        "cleanup_verified": sandbox_result.cleanup_verified,
         "experience_tree_sha256": digest,
         "experience_files": summary["files"],
         "experience_bytes": summary["bytes"],
@@ -165,8 +173,8 @@ def run_campaign(
 ) -> CampaignState:
     """Execute exactly one campaign. Failed/interrupted campaigns are not auto-retried.
 
-    The researcher writes its package to collected/experience and a separate
-    collected/collection.json receipt with completed=true and the package tree hash.
+    The researcher writes its package to collected/experience. Only the host
+    writes collected/collection.json after verifying completion and cleanup.
     R1 receives only the frozen experience directory, never the R0 workspace.
     """
     base = Path(root)
@@ -224,7 +232,11 @@ def run_campaign(
         experience_dir = collected / "experience"
         collected.mkdir()
         sandbox_result = researcher(evidence_dir, experience_dir)
-        if sandbox_result.evidence_tree_sha256 != state.evidence_receipt["tree_sha256"]:
+        state.sandbox = sandbox_result.diagnostics()
+        if (
+            sandbox_result.evidence_tree_sha256 != evidence_tree
+            or tree_digest(evidence_dir) != evidence_tree
+        ):
             raise ValueError("evolution sandbox used a different evidence snapshot")
         write_collection_receipt(collected, experience_dir, sandbox_result)
         state.collection = require_collection(collected / "collection.json", experience_dir)
@@ -284,8 +296,8 @@ def run_campaign(
         state.notes.append("all paired items reported; no verdict was recomputed or selected")
         _write_state(state_file, state)
         return state
-    except Exception as exc:
-        state.status = "failed"
+    except (Exception, KeyboardInterrupt, SystemExit) as exc:
+        state.status = "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed"
         state.failure = f"{type(exc).__name__}: {exc}"
         state.notes.append("campaign stopped; no automatic retry or additional evolution budget")
         _write_state(state_file, state)

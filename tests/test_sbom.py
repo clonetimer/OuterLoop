@@ -60,3 +60,52 @@ def test_spdx_sbom_writer_refuses_overwrite_and_writes_json(tmp_path):
     assert json.loads(output.read_text(encoding="utf-8"))["documentNamespace"] == report["documentNamespace"]
     with pytest.raises(FileExistsError, match="refusing to overwrite"):
         write_python_environment_sbom(output)
+
+
+def test_optional_dpkg_inventory_preserves_arch_and_namespace(tmp_path, monkeypatch):
+    from outerloop.cli import main
+
+    rows = [
+        "installed\tlibdemo++\t1:2+3\tamd64",
+        "config-files\tremoved\t123\tall",
+        "installed\tlibdemo++\t1:2+3\tarm64",
+    ]
+
+    def query(cmd, **kwargs):
+        assert cmd[:2] == ["dpkg-query", "-W"]
+        assert kwargs["check"] and kwargs["timeout"] == 30
+        return SimpleNamespace(stdout="\n".join(rows))
+
+    monkeypatch.setattr("outerloop.sbom.subprocess.run", query)
+    output = tmp_path / "image.json"
+    monkeypatch.setattr("sys.argv", [
+        "outerloop", "sbom-create", "--include-dpkg", "--output", str(output),
+    ])
+    assert main() == 0
+    report = json.loads(output.read_bytes())
+    debs = [p for p in report["packages"] if p["SPDXID"].startswith("SPDXRef-Deb-")]
+    assert len(debs) == 2
+    assert debs[0]["externalRefs"][0]["referenceLocator"] == (
+        "pkg:deb/debian/libdemo%2B%2B@1%3A2%2B3?arch=amd64"
+    )
+    assert len({p["SPDXID"] for p in debs}) == 2
+    assert {p["SPDXID"] for p in debs} <= {
+        rel["relatedSpdxElement"] for rel in report["relationships"]
+        if rel["relationshipType"] == "DESCRIBES"
+    }
+    rows.reverse()
+    repeat = write_python_environment_sbom(tmp_path / "next", include_dpkg=True)
+    assert repeat["documentNamespace"] == report["documentNamespace"]
+    assert create_python_environment_sbom()["documentNamespace"] != report["documentNamespace"]
+
+
+@pytest.mark.parametrize("rows", [
+    "", "invalid", "installed\tbad name\t1\tall", "installed\tpkg\t\tall",
+    "installed\tpkg\t1\tall\ninstalled\tpkg\t2\tall",
+])
+def test_bad_dpkg_inventory_never_creates_partial_sbom(tmp_path, monkeypatch, rows):
+    monkeypatch.setattr("outerloop.sbom.subprocess.run",
+                        lambda *args, **kwargs: SimpleNamespace(stdout=rows))
+    with pytest.raises(ValueError):
+        write_python_environment_sbom(tmp_path / "sbom", include_dpkg=True)
+    assert not (tmp_path / "sbom").exists()

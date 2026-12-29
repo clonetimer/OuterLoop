@@ -129,3 +129,46 @@ def test_inspect_evolution_researcher_builds_relayed_container_command():
         parent_version="0.2.0",
     )
     assert child_command[-2:] == ["--parent-version", "0.2.0"]
+
+
+def test_unconfirmed_cleanup_leaves_candidate_uncollected(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+
+    import outerloop.evolution_runtime as runtime
+
+    relay = Mock()
+    monkeypatch.setattr(runtime, "UnixModelRelay", lambda *_: relay)
+
+    def fake_sandbox(**kwargs):
+        produced = kwargs["output_dir"] / "experience"
+        produced.mkdir(parents=True)
+        (produced / "AGENTS.md").write_text("unreviewed candidate")
+        return SandboxResult(
+            image=kwargs["image"],
+            exit_code=0,
+            timed_out=False,
+            stdout="",
+            stderr="",
+            evidence_tree_sha256="b" * 64,
+            duration_seconds=0.1,
+            container_name="outerloop-test",
+            cleanup_verified=False,
+        )
+
+    monkeypatch.setattr(runtime, "run_docker_sandbox", fake_sandbox)
+    researcher = make_docker_researcher(
+        image="sha256:" + "a" * 64,
+        command=["python", "agent.py"],
+        relay_config=RelayConfig(
+            upstream_base_url="http://127.0.0.1:8000",
+            model_name="offline",
+            upstream_headers={},
+        ),
+    )
+    result = researcher(tmp_path / "evidence", tmp_path / "experience")
+    assert not result.succeeded
+    assert not (tmp_path / "experience").exists()
+    assert (tmp_path / "sandbox-output/experience/AGENTS.md").is_file()
+    assert not (tmp_path / "model-relay").exists()
+    relay.shutdown.assert_called_once()
+    relay.close.assert_called_once()

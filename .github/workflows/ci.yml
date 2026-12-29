@@ -61,11 +61,22 @@ jobs:
       - name: Extract and validate image SBOM
         run: |
           mkdir -p dist
-          printf '%s\\n' "$OUTERLOOP_TEST_IMAGE" > dist/image-digest.txt
-          container_id=$(docker create outerloop-evolution:ci)
+          printf '%s\n' "$OUTERLOOP_TEST_IMAGE" > dist/image-digest.txt
+          container_id=$(docker create "$OUTERLOOP_TEST_IMAGE")
+          trap 'docker rm -f "$container_id" >/dev/null' EXIT
           docker cp "$container_id:/opt/outerloop/outerloop-image.spdx.json" dist/outerloop-image.spdx.json
-          docker rm "$container_id"
-          python -c "import json,pathlib; p=json.loads(pathlib.Path('dist/outerloop-image.spdx.json').read_text()); assert p['spdxVersion']=='SPDX-2.3' and p['packages']; print('SPDX image SBOM: {} Python packages'.format(len(p['packages'])))"
+          python - <<'PYCODE'
+          import json, os, pathlib
+          base = pathlib.Path("dist")
+          assert (base / "image-digest.txt").read_text() == os.environ["OUTERLOOP_TEST_IMAGE"] + "\n"
+          report = json.loads((base / "outerloop-image.spdx.json").read_bytes())
+          assert report["spdxVersion"] == "SPDX-2.3"
+          purls = [p["externalRefs"][0]["referenceLocator"] for p in report["packages"]]
+          for prefix in ("pkg:pypi/", "pkg:deb/debian/"):
+              count = sum(ref.startswith(prefix) for ref in purls)
+              assert count > 0, prefix
+              print(f"SPDX {prefix} packages: {count}")
+          PYCODE
       - uses: actions/upload-artifact@v4
         with:
           name: outerloop-image-sbom

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
@@ -9,29 +8,30 @@ from pathlib import Path, PurePosixPath
 from .audit_bundle import (
     audit_manifest,
     audit_manifest_digest,
-    holm_adjust,
     verify_audit_manifest,
 )
+from .comparison import comparison_report
 from .evidence_review import evidence_manifest, verify_claim_evidence
-from .gates import GatePolicy, evaluate_gate
+from .experience_review import add_experience_review_parser, run_experience_review
+from .gates import GatePolicy
 from .inspect_ai import read_inspect_samples
 from .judge_drift import judge_drift
+from .judge_study import add_judge_study_parser, run_judge_study
 from .judges import aggregate_judges, calibrate_judges
-from .paired import compare_rows, compare_slices, paired_permutation_p_value
+from .release_evidence import add_release_parsers, run_release
 from .replication import analyze_replicates, evaluate_replication_gate
 from .rubric import Rubric, score_rubric
 from .task_outcome import verify_task_outcome
 from .trajectory import evaluate_trajectory
 
 
-def _read_rows(path: Path) -> list[dict]:
-    try:
-        rows = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ValueError(f"cannot read score rows from {path}") from exc
-    if not isinstance(rows, list):
-        raise TypeError(f"score file must contain a JSON list: {path}")
-    return rows
+def _protect_inputs(output: Path, *inputs: Path | None) -> None:
+    for source in inputs:
+        if source is not None and (
+            output.resolve() == source.resolve()
+            or (output.exists() and source.exists() and output.samefile(source))
+        ):
+            raise ValueError("output would overwrite an input")
 
 
 def main() -> int:
@@ -166,16 +166,28 @@ def main() -> int:
 
     sbom_create = commands.add_parser(
         "sbom-create",
-        help="create an SPDX 2.3 inventory of installed Python distributions",
+        help="inventory Python distributions and optionally Debian packages in SPDX 2.3",
     )
     sbom_create.add_argument("--output", type=Path, required=True)
+    sbom_create.add_argument("--include-dpkg", action="store_true", help="also inventory installed Debian packages")
     sbom_create.add_argument("--name", default="OuterLoop Python environment")
 
+    add_experience_review_parser(commands)
+    add_judge_study_parser(commands)
+    add_release_parsers(commands)
     args = parser.parse_args()
+
+    if args.command == "experience-review":
+        return run_experience_review(args)
+    if args.command == "judge-study":
+        return run_judge_study(args)
+    if args.command in {"release-review", "release-pack", "release-verify"}:
+        return run_release(args)
 
     if args.command == "audit-keygen":
         from .signing import generate_ed25519_keypair
 
+        _protect_inputs(args.output, args.private_key, args.public_key)
         result = generate_ed25519_keypair(args.private_key, args.public_key)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
@@ -192,6 +204,7 @@ def main() -> int:
     if args.command == "audit-verify":
         from .signing import verify_artifact
 
+        _protect_inputs(args.output, args.input, args.public_key, args.signature)
         result = verify_artifact(
             args.input,
             args.public_key,
@@ -206,7 +219,9 @@ def main() -> int:
     if args.command == "sbom-create":
         from .sbom import write_python_environment_sbom
 
-        result = write_python_environment_sbom(args.output, document_name=args.name)
+        result = write_python_environment_sbom(
+            args.output, document_name=args.name, include_dpkg=args.include_dpkg,
+        )
         print(
             f"sbom_packages={len(result['packages'])} "
             f"namespace={result['documentNamespace']}"
@@ -418,6 +433,7 @@ def main() -> int:
             "schema_version": 1,
             "sha256": manifest,
             "manifest_sha256": manifest_digest,
+            "expected_supplied": args.expected is not None,
             "passed": passed,
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -495,15 +511,8 @@ def main() -> int:
         return 0 if gate["passed"] else 3
 
     if args.command == "compare":
-        report = compare_rows(_read_rows(args.r1), _read_rows(args.r0))
-        slice_reports = (
-            compare_slices(
-                _read_rows(args.r1),
-                _read_rows(args.r0),
-                slice_field=args.slice_field,
-            )
-            if args.slice_field
-            else None
+        _protect_inputs(
+            args.output, args.r0, args.r1, args.agent_session_report, args.audit_manifest_report
         )
         policy = GatePolicy(
             min_pairs=args.min_pairs,
@@ -516,76 +525,32 @@ def main() -> int:
             max_slice_adjusted_p_value=args.max_slice_adjusted_p_value,
             min_slice_pairs=args.min_slice_pairs,
             required_slices=tuple(args.required_slices),
+            require_agent_session=bool(args.require_agent_session or args.agent_session_report),
+            require_audit_manifest=bool(args.require_audit_manifest or args.audit_manifest_report),
         )
-        agent_session_payload = None
-        agent_session_passed = None
-        agent_session_sha256 = None
-        if args.agent_session_report is not None:
-            agent_session_bytes = args.agent_session_report.read_bytes()
-            agent_session_payload = json.loads(agent_session_bytes.decode("utf-8"))
-            agent_session_passed = agent_session_payload.get("session_compliant") is True
-            agent_session_sha256 = hashlib.sha256(agent_session_bytes).hexdigest()
-        if args.require_agent_session and args.agent_session_report is None:
-            agent_session_passed = None
-        audit_manifest_passed = None
-        audit_manifest_sha256 = None
-        if args.audit_manifest_report is not None:
-            audit_bytes = args.audit_manifest_report.read_bytes()
-            audit_payload = json.loads(audit_bytes.decode("utf-8"))
-            audit_manifest_passed = audit_payload.get("passed") is True
-            audit_manifest_sha256 = hashlib.sha256(audit_bytes).hexdigest()
-        policy = GatePolicy(**(asdict(policy) | {
-            "require_agent_session": bool(args.require_agent_session or args.agent_session_report),
-            "require_audit_manifest": bool(args.require_audit_manifest or args.audit_manifest_report),
-        }))
-        gate = evaluate_gate(
-            report,
-            policy,
-            safety_passed=args.safety_passed,
-            human_approved=bool(args.approval_record.strip()),
-            slice_reports=slice_reports,
-            agent_session_passed=agent_session_passed,
-            audit_manifest_passed=audit_manifest_passed,
+        session, audit = args.agent_session_report, args.audit_manifest_report
+        payload = comparison_report(
+            args.r0.read_bytes(), args.r1.read_bytes(), policy=policy,
+            campaign_id=args.campaign_id, slice_field=args.slice_field,
+            safety_passed=args.safety_passed, approval_record=args.approval_record.strip() or None,
+            session=session.read_bytes() if session else None,
+            audit=audit.read_bytes() if audit else None,
         )
-        payload = {
-            "schema_version": 1,
-            "r1_file": str(args.r1),
-            "r0_file": str(args.r0),
-            "campaign_id": args.campaign_id,
-            "paired_report": asdict(report) | (
-                {"campaign_id": args.campaign_id} if args.campaign_id else {}
-            ),
-            "slice_reports": (
-                {label: asdict(value) for label, value in slice_reports.items()}
-                if slice_reports is not None else None
-            ),
-            "slice_p_values_holm_adjusted": (
-                holm_adjust({
-                    label: paired_permutation_p_value(value)
-                    for label, value in slice_reports.items()
-                }) if slice_reports is not None and all(
-                    value.n_pairs >= 2 for value in slice_reports.values()
-                ) else None
-            ),
-            "gate": asdict(gate),
-            "safety_evidence_supplied": args.safety_passed,
-            "approval_record": args.approval_record.strip() or None,
-            "agent_session_report": str(args.agent_session_report) if args.agent_session_report else None,
-            "agent_session_sha256": agent_session_sha256,
-            "agent_session_compliant": agent_session_passed,
-            "audit_manifest_report": str(args.audit_manifest_report) if args.audit_manifest_report else None,
-            "audit_manifest_report_sha256": audit_manifest_sha256,
-            "audit_manifest_verified": audit_manifest_passed,
-        }
+        payload.update({
+            "r1_file": str(args.r1), "r0_file": str(args.r0),
+            "agent_session_report": str(session) if session else None,
+            "audit_manifest_report": str(audit) if audit else None,
+        })
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
-            json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
+        report, gate = payload["paired_report"], payload["gate"]
         print(
-            f"pairs={report.n_pairs} mean_delta={report.mean_delta:.6f} "
-            f"ci_lower={gate.ci_lower} p_value={gate.p_value} gate_passed={gate.passed}"
+            f"pairs={report['n_pairs']} mean_delta={report['mean_delta']:.6f} "
+            f"ci_lower={gate['ci_lower']} p_value={gate['p_value']} gate_passed={gate['passed']}"
         )
-        return 0 if gate.passed else 3
+        return 0 if gate["passed"] else 3
 
     return 2

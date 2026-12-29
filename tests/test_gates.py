@@ -172,3 +172,18 @@ def test_release_gate_can_require_verified_audit_manifest():
         audit_manifest_passed=True,
     )
     assert valid.passed
+
+
+def test_minimum_slice_size_alone_is_enforced():
+    policy = GatePolicy(min_pairs=2, min_slice_pairs=3, min_ci_lower=None, max_p_value=None)
+    result = evaluate_gate(_report(), policy, safety_passed=True, human_approved=True,
+                           slice_reports={"rare": _report(2)})
+    assert "insufficient_slice_pairs:rare:2<3" in result.reasons
+    missing = evaluate_gate(_report(), policy, safety_passed=True, human_approved=True)
+    assert "slice_reports_missing" in missing.reasons
+
+
+@pytest.mark.parametrize("field", ["min_mean_delta", "max_p_value", "max_regression_fraction"])
+def test_nonfinite_policy_thresholds_are_rejected(field):
+    with pytest.raises(ValueError, match="finite"):
+        evaluate_gate(_report(), GatePolicy(**{field: float("nan")}))

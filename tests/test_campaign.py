@@ -220,3 +220,128 @@ def test_campaign_rejects_missing_provenance_from_one_paired_arm(tmp_path):
             researcher=_researcher(),
             r1_runner=r1_runner,
         )
+
+
+def _single_run(source_run, researcher, r1_calls):
+    def r1(session, *_):
+        r1_calls.append(session)
+        return {"items": [{"item_id": "one", "score": 1.0}]}
+
+    return {
+        "source_run": source_run,
+        "r0_runner": lambda *_: {"items": [{"item_id": "one", "score": 0.0}]},
+        "evidence_builder": _build_evidence,
+        "researcher": researcher,
+        "r1_runner": r1,
+    }
+
+
+@pytest.mark.parametrize(
+    "exit_code,timeout,cleanup",
+    [(0, False, False), (0, False, None), (124, True, True), (137, False, True)],
+)
+def test_failure_diagnostics_no_receipt_and_explicit_new_campaign(
+    tmp_path, exit_code, timeout, cleanup
+):
+    from dataclasses import replace
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("evidence")
+    root = tmp_path / "failed"
+    r1_calls = []
+
+    def failed(*args):
+        return replace(
+            _researcher()(*args),
+            exit_code=exit_code,
+            timed_out=timeout,
+            container_name="outerloop-test",
+            cleanup_verified=cleanup,
+            stderr="raw-untrusted-message",
+            stdout="private contents",
+        )
+
+    with pytest.raises(ValueError, match="did not complete successfully"):
+        run_campaign(root, **_single_run(source, failed, r1_calls))
+    assert not r1_calls
+    assert not (root / "collected/collection.json").exists()
+    assert not (root / "frozen_experience").exists()
+    record = (root / "campaign-state.json").read_text()
+    assert "raw-untrusted-message" not in record
+    assert "private contents" not in record
+    state = json.loads(record)
+    assert state["status"] == "failed"
+    assert state["sandbox"]["cleanup_verified"] is cleanup
+    assert state["sandbox"]["exit_code"] == exit_code
+    assert state["sandbox"]["timed_out"] is timeout
+    assert state["sandbox"]["container_name"] == "outerloop-test"
+    assert state["collection"] is None
+    with pytest.raises(ValueError, match="automatic retry"):
+        run_campaign(root, **_single_run(source, _researcher(), r1_calls))
+    fresh = run_campaign(tmp_path / "fresh", **_single_run(source, _researcher(), r1_calls))
+    assert fresh.status == "completed"
+    assert len(r1_calls) == 1
+    assert state["r0"]["session_id"] != fresh.r0.session_id
+    assert (root / "campaign-state.json").read_text() == record
+
+
+def test_operator_interrupt_is_terminal(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("evidence")
+    calls = []
+
+    def interrupted(*_):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run_campaign(tmp_path / "campaign", **_single_run(source, interrupted, calls))
+    state = json.loads((tmp_path / "campaign/campaign-state.json").read_text())
+    assert state["status"] == "interrupted" and state["phase"] == "evidence_frozen"
+    assert state["collection"] is None and not calls
+
+
+def test_receipt_validation_rechecks_cleanup_and_image_digest(tmp_path):
+    from dataclasses import replace
+
+    from outerloop.campaign import require_collection
+
+    package = tmp_path / "experience"
+    result = _researcher()(tmp_path, package)
+    with pytest.raises(ValueError, match="immutable sandbox image digest"):
+        write_collection_receipt(tmp_path, package, replace(result, image="sha256:bad"))
+    verified = replace(result, container_name="outerloop-test", cleanup_verified=True)
+    receipt = write_collection_receipt(tmp_path, package, verified)
+    path = tmp_path / "collection.json"
+    assert require_collection(path, package)["cleanup_verified"] is True
+    for change in (
+        {"cleanup_verified": False},
+        {"cleanup_verified": None},
+        {"container_name": ""},
+        {"container_name": None},
+        {"image": "sha256:bad"},
+        {"exit_code": False},
+    ):
+        path.write_text(json.dumps({**receipt, **change}))
+        with pytest.raises(ValueError):
+            require_collection(path, package)
+
+
+def test_changed_evidence_fails_before_host_receipt(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("evidence")
+    calls = []
+
+    def changed(evidence, experience):
+        result = _researcher()(evidence, experience)
+        trace = evidence / "trace.txt"
+        trace.chmod(0o644)
+        trace.write_text("changed after launch")
+        return result
+
+    with pytest.raises(ValueError, match="evidence snapshot"):
+        run_campaign(tmp_path / "campaign", **_single_run(source, changed, calls))
+    assert not calls
+    assert not (tmp_path / "campaign/collected/collection.json").exists()

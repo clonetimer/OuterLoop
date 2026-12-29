@@ -27,6 +27,15 @@ Managed content types:
 
 The first supported evaluation harness is [Inspect AI](https://inspect.aisi.org.uk/). OuterLoop owns content evolution, evidence handling, comparison, governance, and release decisions; Inspect AI owns task execution and scoring.
 
+## Alpha closeout and Beta preparation R1
+
+- [Compare judges on matched anchor groups](docs/JUDGE_STUDY.md) with `judge-study`. The included three-model fixture is synthetic.
+- [Review accumulated experience](docs/EXPERIENCE_REVIEW.md) with `experience-review`. Inspect exact duplicates, changed paths, byte budgets and historical task regressions without editing frozen content.
+- [Diagnose interrupted sandbox runs](docs/SANDBOX_RECOVERY.md). A Docker result requires verified container cleanup to qualify for R1.
+- [Prepare, seal and replay release evidence](docs/RELEASE_EVIDENCE.md) with `release-review`, `release-pack` and `release-verify`. The workflow preserves the separate human decision and never activates content.
+
+See the [phase tracker](docs/ROADMAP.md#alpha-closeout-and-beta-preparation-r1) for remaining work and real-model exit criteria.
+
 ## Development status
 
 The initial public package API is implemented under outerloop/. Its evidence snapshot, typed content assets, paired comparison, fail-closed release gate, and optional Inspect AI log adapter are based on the supplied outer_loop_evolve.zip prototype's evidence-first and R0/R1 invariants. The prototype's original campaign implementation is being preserved as a reference for subsequent migration; the normalized API is not a claim that every prototype runtime feature has been migrated.
@@ -248,10 +257,10 @@ The input JSON contains `anchor_scores` mapping judge IDs to the same fixed anch
 
 ### SPDX SBOM for the built evolution image
 
-The digest-pinned Docker image now embeds an SPDX 2.3 inventory of the Python distributions installed in that image. CI extracts and validates this SBOM as part of the Docker job. You can generate an inventory for the current Python environment with:
+The digest-pinned Docker image now embeds an SPDX 2.3 inventory of Python distributions and installed Debian packages in that image. CI extracts and validates this SBOM as part of the Docker job. You can generate an inventory for the current Python environment with:
 
 ```bash
 outerloop sbom-create --output outerloop-environment.spdx.json
 ```
 
-The inventory records installed distribution names, versions, PyPI package URLs, and dependency relationships available from installed metadata. It is explicitly a Python-distribution SBOM; it does not inventory OS packages, native libraries, runtime-loaded files, or host components. Sign the resulting SBOM with `audit-sign` and verify it with a separately trusted public-key fingerprint when retaining release evidence.
+The default command inventories installed Python distributions. On Debian, add `--include-dpkg` to include installed packages with architecture-specific identifiers. This mode fails if the package database is unavailable or empty. Unmanaged native files, host components and vulnerability assessment remain outside the inventory.

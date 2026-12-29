@@ -2,12 +2,48 @@
 
 import json
 import os
+import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from outerloop import EvidenceSnapshot, RelayConfig, UnixModelRelay, run_docker_sandbox
+
+
+def _failure_smoke(image: str, root: Path) -> None:
+    # Each probe gets an independent, single-use output directory.
+    for case, action, budget, code in (
+        ("exit", "raise SystemExit(17)", 30, 17),
+        ("timeout", "import time; time.sleep(20)", 5, 124),
+    ):
+        output = root / case
+        script = "from pathlib import Path; Path('/output/started').touch(); " + action
+        result = run_docker_sandbox(
+            image=image,
+            command=["python", "-c", script],
+            evidence_dir=root / "evidence",
+            output_dir=output,
+            timeout_seconds=budget,
+            cpus=1,
+            memory="256m",
+            pids_limit=32,
+        )
+        if (
+            result.succeeded
+            or result.exit_code != code
+            or result.timed_out != (case == "timeout")
+            or not result.cleanup_verified
+            or not result.container_name
+            or not (output / "started").is_file()
+        ):
+            raise RuntimeError(f"Docker {case} probe failed: {result.diagnostics()}")
+        names = subprocess.check_output(
+            ["docker", "ps", "--all", "--format", "{{.Names}}"], timeout=10, text=True
+        )
+        if result.container_name in names.splitlines():
+            raise RuntimeError(f"Docker {case} probe left its container behind")
+    print("Docker nonzero exit, bounded timeout and cleanup PASS")
 
 
 def main() -> None:
@@ -49,6 +85,8 @@ def main() -> None:
             task_revision="docker-smoke-task",
             gold_excluded=True,
         )
+
+        _failure_smoke(image, root)
 
         relay_dir = root / "relay"
         relay_dir.mkdir()
@@ -153,7 +191,7 @@ pathlib.Path("/output/result.json").write_text(json.dumps(result))
                 memory="256m",
                 pids_limit=32,
             )
-            if result.timed_out or result.exit_code != 0:
+            if not result.succeeded:
                 raise RuntimeError(f"Docker + relay isolation smoke failed: {result!r}")
             output = json.loads((root / "output/result.json").read_text())
             if not output["ok"] or upstream_auth != ["Bearer host-only-secret"]:

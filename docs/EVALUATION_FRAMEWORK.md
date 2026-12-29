@@ -250,6 +250,8 @@ ICC is a descriptive absolute-agreement reliability statistic for the supplied p
 
 ## 15. SPDX software inventory
 
-`outerloop sbom-create --output environment.spdx.json` creates an SPDX 2.3 package inventory for installed Python distributions. The digest-pinned evolution Docker image generates and embeds its own SBOM during build; CI extracts the file and validates the SPDX document and non-empty package inventory.
+`outerloop sbom-create --output environment.spdx.json` inventories installed Python distributions. The Docker build adds `--include-dpkg` for Debian packages, including architecture and version. CI extracts the inventory by image ID and checks that both package families are present. Unmanaged native libraries and host components remain outside its scope. Vulnerability analysis is separate.
 
-The inventory contains package names, versions, PyPI purls, and dependency edges recoverable from installed distribution metadata. It does not claim to inventory operating-system packages, native libraries, runtime-loaded files, or host components. It is a software inventory, not a vulnerability scan. Retain the SBOM alongside the exact image digest and sign the SBOM or release manifest with a separately trusted signing key.
+## 16. Alpha closeout R1
+
+See the [judge study](JUDGE_STUDY.md) for matched anchor groups and the [experience review](EXPERIENCE_REVIEW.md) for cross-generation task retention. Signed [release evidence](RELEASE_EVIDENCE.md) binds an explicit human review to exact comparison inputs. Inspect the policy before trusting a replay. Statistical quality, trace integrity, review identity and production readiness require separate evidence.

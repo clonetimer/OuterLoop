@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "data_kind": "synthetic",
+  "gold_scores": {"a1": 0.2, "a2": 0.5, "a3": 0.8, "b1": 0.2, "b2": 0.5, "b3": 0.8},
+  "anchor_groups": {
+    "a1": "grounding", "a2": "grounding", "a3": "grounding",
+    "b1": "reasoning", "b2": "reasoning", "b3": "reasoning"
+  },
+  "runs": {
+    "mock-a/v1": {
+      "protocol_sha256": "7ee3e4c904c775eb7e8d0631191ebf18bd3d226598c481a48d70fc96028bc1ec",
+      "anchor_scores": {"a1": 0.3, "a2": 0.6, "a3": 0.9, "b1": 0.1, "b2": 0.4, "b3": 0.7}
+    },
+    "mock-b/v1": {
+      "protocol_sha256": "7ee3e4c904c775eb7e8d0631191ebf18bd3d226598c481a48d70fc96028bc1ec",
+      "anchor_scores": {"a1": 0.2, "a2": 0.5, "a3": 0.8, "b1": 0.2, "b2": 0.5, "b3": 0.8}
+    },
+    "mock-c/v1": {
+      "protocol_sha256": "7ee3e4c904c775eb7e8d0631191ebf18bd3d226598c481a48d70fc96028bc1ec",
+      "anchor_scores": {"a1": 0.2, "a2": 0.4, "a3": 0.8, "b1": 0.3, "b2": 0.4, "b3": 0.8}
+    }
+  }
+}

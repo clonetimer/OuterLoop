@@ -50,7 +50,24 @@
 6. Production promotion is blocked on unresolved safety or critical regression findings.
 
 
-## Current implementation snapshot
+## Alpha closeout and Beta preparation R1
+
+The offline engineering track remains open while provider access is unavailable. Keep the phase exit criteria above unchanged. No part of this increment authorizes a production rollout.
+
+| Plan | Implemented in this increment | Remaining verification or work |
+| --- | --- | --- |
+| P1-01/02 | [Matched judge study](JUDGE_STUDY.md) with grouped agreement, reference bias and paired absolute errors | Collect independent real ratings on a predeclared protocol |
+| P1-03/04/05 | Stronger input checks for ambiguous critical flags, slice labels, scores and scorer changes | Semantic support assessment, local provider compatibility and real R0/R1 |
+| P2-01/02 | [Failure and cleanup](SANDBOX_RECOVERY.md) with bounded output, termination, cleanup verification, interruption records and independent restart | Bounded resource-pressure exercises and operational host-loss recovery |
+| P2-03/04/05 | [Experience review](EXPERIENCE_REVIEW.md) with duplicate and path-change findings, actual rendered byte count and historical per-item declines | Semantic conflict review, candidate-only consolidation, model-specific token budgets |
+| P2-06 | No real-model claims | Repeated real multi-generation evaluation |
+| P3-01 | [Signed evidence bundles](RELEASE_EVIDENCE.md) with matched inputs, policy replay, explicit approval and optional Docker campaign binding | Independent custody and a real approved rollout rehearsal |
+| P3-02/03 | Python and installed Debian package inventory, pinned image extraction, signed evidence manifests | Unmanaged native files, dependency risk review, image attestation and key rotation |
+| P3-04/05/06 | Per-item historical comparisons via the CLI | Trend visualization, experiment workbench and Beta installation acceptance |
+
+For the next offline iteration, connect the history review to candidate preparation and retain the original, unedited evidence. Exercise false-positive and missing-evidence cases before any automated content consolidation. Keep statistical replication across independent campaigns separate from sequential generations.
+
+## Earlier implementation snapshot
 
 This snapshot is intentionally separate from the phase exit criteria above.
 
@@ -159,12 +176,3 @@ This increment strengthens offline evaluation governance without changing the re
 - **P3 — Trusted signing-key pinning:** `audit-verify` now requires an independently trusted public-key SHA-256 fingerprint. A valid signature from an arbitrary caller-supplied key is not accepted by the CLI unless that key matches the trusted fingerprint.
 - **P3 — SPDX inventory:** added `sbom-create` for installed Python distributions; the digest-pinned evolution image embeds an SPDX 2.3 inventory and CI extracts and validates it. Scope is Python distributions only, not OS/native components or a vulnerability scan.
 - **Verification boundary:** these checks improve reliability and software inventory provenance; real-provider model campaigns, independently operated key custody, complete OS/native SBOM coverage, and production image attestations remain open.
-
-
-## P1–P3 reliability and SBOM increment (2026-12-14)
-
-- **P1 — Inter-rater agreement:** implemented balanced-panel ICC(2,1) and ICC(2,k) absolute-agreement estimates, pairwise bias/MAE/RMSE, and seeded anchor-bootstrap confidence intervals. Requires at least three judges and three identical fixed anchors; descriptive reliability only.
-- **P2 — Effective resource limits:** Docker relay smoke inspects cgroup-v2 CPU, memory, and PID limits from inside the container, in addition to the filesystem/network/identity checks.
-- **P3 — Trusted signing key:** CLI verification requires an independently pinned SHA-256 fingerprint of the public key, rather than trusting any public key supplied alongside a signature.
-- **P3 — SPDX SBOM:** added `sbom-create` for installed Python distributions. The digest-pinned evolution image embeds an SPDX 2.3 inventory, and CI extracts, validates, and retains the SBOM with the immutable image digest as a 30-day workflow artifact.
-- **Limitations:** this SBOM covers Python distributions, not OS/native packages or vulnerability status. CI validation and synthetic judge fixtures do not establish real-model quality, evaluator validity, or production supply-chain assurance.
