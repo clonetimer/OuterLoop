@@ -92,8 +92,13 @@ class _Handler(BaseHTTPRequestHandler):
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         )
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # A reload can close the tab after a decision was persisted. Drop
+            # only the response to this peer. Never repeat the operation.
+            self.close_connection = True
 
     def _local(self):
         return self.headers.get_all("Host") == [self.server.authority]

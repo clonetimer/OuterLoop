@@ -84,3 +84,41 @@ def test_invalid_operation_cannot_return_a_file_or_trace(server, data):
 
 def test_session_cannot_submit_large_bodies(server):
     assert request(server, data=b"x" * 8193)[0] == 413
+
+
+@pytest.mark.parametrize("stage", ["headers", "body"])
+@pytest.mark.parametrize("error", [BrokenPipeError, ConnectionResetError, ConnectionAbortedError])
+def test_disconnection_after_dispatch_never_retries_operation(stage, error, monkeypatch):
+    from email.message import Message
+    from io import BytesIO
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    import outerloop.workbench_http as http
+
+    body = b'{"op":"decide"}'
+    client = object.__new__(http._Handler)
+    client.server = SimpleNamespace(authority="127.0.0.1:1234", secret="session", workspace=object())
+    client.headers = Message()
+    for key, value in (
+        ("Host", client.server.authority),
+        ("Origin", "http://" + client.server.authority),
+        ("X-OuterLoop", client.server.secret),
+        ("Content-Length", str(len(body))),
+        ("Content-Type", "application/json"),
+    ):
+        client.headers[key] = value
+    client.path = "/api"
+    client.request_version = "HTTP/1.1"
+    client.requestline = "POST /api HTTP/1.1"
+    client.command = "POST"
+    client.rfile = BytesIO(body)
+    client.wfile = Mock()
+    client.wfile.write.side_effect = [error] if stage == "headers" else [None, error]
+    dispatch = Mock(return_value={"active": "v4"})
+    monkeypatch.setattr(http, "_request", dispatch)
+
+    client.do_POST()
+    dispatch.assert_called_once_with(client.server.workspace, {"op": "decide"})
+    assert client.close_connection
+    assert client.wfile.write.call_count == (1 if stage == "headers" else 2)

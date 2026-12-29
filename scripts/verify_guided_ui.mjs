@@ -12,8 +12,11 @@ const temp = await fs.mkdtemp(path.join(os.tmpdir(), "outerloop-ui-"));
 const bundle = process.argv[2];
 const cmd = bundle ? ["python", "-I", "-S", "-X", "utf8", path.resolve(bundle)] : ["outerloop", "workbench"];
 const server = spawn(cmd[0], [...cmd.slice(1), "--workspace", path.join(temp, "data"), "--no-browser"], {
-  stdio: ["ignore", "pipe", "inherit"]
+  stdio: ["ignore", "pipe", "pipe"]
 });
+let serverErrors = "";
+server.stderr.on("data", chunk => { serverErrors = (serverErrors + chunk).slice(-16384); });
+server.stderr.pipe(process.stderr);
 const downloads = path.join(temp, "downloads");
 let browser;
 try {
@@ -146,6 +149,7 @@ try {
   await click("#guideGo");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
   assert.deepEqual(errors,[]);
+  assert.doesNotMatch(serverErrors,/Traceback|BrokenPipeError|ConnectionResetError/);
   console.log("Mobile resume and zero off-origin requests PASS");
 } finally {
   if(browser) await browser.close();
