@@ -59,13 +59,13 @@ The offline engineering track remains open while provider access is unavailable.
 | P1-01/02 | [Matched judge study](JUDGE_STUDY.md) with grouped agreement, reference bias and paired absolute errors | Collect independent real ratings on a predeclared protocol |
 | P1-03/04/05 | Stronger input checks for ambiguous critical flags, slice labels, scores and scorer changes | Semantic support assessment, local provider compatibility and real R0/R1 |
 | P2-01/02 | [Failure and cleanup](SANDBOX_RECOVERY.md) with bounded output, termination, cleanup verification, interruption records and independent restart | Bounded resource-pressure exercises and operational host-loss recovery |
-| P2-03/04/05 | [Review](EXPERIENCE_REVIEW.md), [candidate preparation](EXPERIENCE_COMPOSE.md), R1 byte limits and optional pre-approval [historical protection](SERIES_TRENDS.md) | Semantic conflicts, model-specific token budgets and transfer to unseen tasks |
+| P2-03/04/05 | [Review](EXPERIENCE_REVIEW.md), [candidate preparation](EXPERIENCE_COMPOSE.md), R1 byte limits [pre-R1 instruction checks](LESSON_REVIEW.md), [tokenizer budgets](TOKEN_BUDGET.md) and optional [historical protection](SERIES_TRENDS.md) | Unlisted semantic conflicts, provider accounting and transfer to unseen tasks |
 | P2-06 | [Six synthetic generations](OFFLINE_HISTORY.md) with an intentional critical regression | Repeated real multi-generation evaluation |
 | P3-01 | [Signed evidence bundles](RELEASE_EVIDENCE.md) with matched inputs, policy replay, explicit approval and optional Docker campaign binding | Independent custody and a real approved rollout rehearsal |
 | P3-02/03 | [Offline dependency review](SBOM_REVIEW.md) for PyPI and Debian, signed replay and [planned signing-key rotation](KEY_ROTATION.md) | Independent vulnerability feeds, unmanaged native files, image attestation, key custody and emergency revocation |
-| P3-04/05/06 | [Offline HTML and JSON reports](SERIES_TRENDS.md) with historical verdict replay and task filters | Experiment workbench and Beta installation acceptance |
+| P3-04/05/06 | [Local workbench](WORKBENCH.md) with synthetic review, rollback, read-only series and [clean wheel acceptance](BETA_ACCEPTANCE.md) | Independent experiment comparison, operator acceptance and real-provider qualification |
 
-Next, test conflicting lessons and scope boundaries, support provider token budgets and compare independent experiments in the workbench. Keep statistical replication across independent campaigns separate from sequential generations.
+Next, test rule coverage on new scenarios and provide side-by-side comparisons of matched experiments in the workbench. Keep statistical replication across independent campaigns separate from sequential generations.
 
 ## Earlier implementation snapshot
 

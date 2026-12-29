@@ -20,6 +20,7 @@ from .judge_drift import judge_drift
 from .judge_study import add_judge_study_parser, run_judge_study
 from .judges import aggregate_judges, calibrate_judges
 from .key_rotation import add_rotation_parsers, run_rotation
+from .lesson_review import add_lesson_parser, run_lesson_review
 from .release_evidence import add_release_parsers, run_release
 from .replication import analyze_replicates, evaluate_replication_gate
 from .rubric import Rubric, score_rubric
@@ -27,6 +28,7 @@ from .sbom_review import add_sbom_review_parser, run_sbom_review
 from .series_trends import add_series_trends_parser, run_series_trends
 from .task_outcome import verify_task_outcome
 from .trajectory import evaluate_trajectory
+from .workbench_http import add_workbench_parser, run_workbench
 
 
 def _protect_inputs(output: Path, *inputs: Path | None) -> None:
@@ -178,6 +180,8 @@ def main() -> int:
 
     trend = add_series_trends_parser(commands)
     trend.add_argument("--html", type=Path, help="create a self-contained interactive report")
+    add_workbench_parser(commands)
+    add_lesson_parser(commands)
     add_compose_parser(commands)
     add_experience_review_parser(commands)
     add_judge_study_parser(commands)
@@ -186,6 +190,10 @@ def main() -> int:
     add_release_parsers(commands)
     args = parser.parse_args()
 
+    if args.command == "workbench":
+        return run_workbench(args)
+    if args.command == "lesson-review":
+        return run_lesson_review(args)
     if args.command == "series-trends":
         if args.html is None:
             return run_series_trends(args)

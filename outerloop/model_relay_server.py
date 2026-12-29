@@ -55,9 +55,12 @@ def _validate_config(config: RelayConfig) -> tuple[str, str, int]:
     return parsed.scheme, parsed.hostname or "", parsed.port or (443 if parsed.scheme == "https" else 80)
 
 
-class _ThreadingUnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
-    daemon_threads = True
-    allow_reuse_address = True
+if hasattr(socketserver, "UnixStreamServer"):
+    class _ThreadingUnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+        daemon_threads = True
+        allow_reuse_address = True
+else:
+    _ThreadingUnixHTTPServer = None
 
 
 class _RelayHandler(BaseHTTPRequestHandler):
@@ -207,6 +210,8 @@ class UnixModelRelay:
     """Serve one frozen model through a Unix socket for isolated containers."""
 
     def __init__(self, socket_path: str | Path, config: RelayConfig):
+        if _ThreadingUnixHTTPServer is None:
+            raise RuntimeError("The isolated relay requires a host with Unix socket support")
         self.socket_path = Path(socket_path)
         if self.socket_path.name != "endpoint.sock":
             raise ValueError("relay socket must be named endpoint.sock")

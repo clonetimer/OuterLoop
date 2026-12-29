@@ -32,6 +32,54 @@ def _verify_sources(state: dict) -> None:
             raise ValueError("missing or malformed evidence, baseline or configuration digest")
 
 
+def _preflight_summary(entry: dict, state: dict) -> dict:
+    """Expose only bound, passing receipts. Legacy runs may lack these checks."""
+    result = {}
+    frozen = state["frozen"]
+    fields = ("lesson_review", "token_budget")
+    if not any(field in frozen for field in fields):
+        return result
+    if frozen.get("context_sha256") != entry["context_sha256"]:
+        raise ValueError("preflight instruction digest mismatch")
+    if "lesson_review" in frozen:
+        review = frozen["lesson_review"]
+        if (
+            not isinstance(review, dict)
+            or review.get("passed") is not True
+            or review.get("tree_sha256") != entry["tree_sha256"]
+            or review.get("decision") != "no_listed_conflict"
+            or review.get("findings") != []
+            or not isinstance(review.get("matched_rule_ids"), list)
+            or not re.fullmatch(r"[a-f0-9]{64}", review.get("policy_sha256", ""))
+        ):
+            raise ValueError("inconsistent lesson review")
+        result.update(
+            lesson_rules=len(review["matched_rule_ids"]),
+            lesson_policy_sha256=review["policy_sha256"],
+        )
+    if "token_budget" in frozen:
+        receipt = frozen["token_budget"]
+        if (
+            not isinstance(receipt, dict)
+            or receipt.get("passed") is not True
+            or receipt.get("model_spec") != state["r1"]["model_spec"]
+            or receipt.get("context_sha256") != entry["context_sha256"]
+            or any(
+                type(receipt.get(n)) is not int or receipt[n] < 1
+                for n in ("context_tokens", "max_tokens", "reserved_tokens")
+            )
+            or type(receipt.get("remaining_tokens")) is not int
+            or receipt["remaining_tokens"] < 0
+            or receipt["remaining_tokens"] + receipt["context_tokens"] + receipt["reserved_tokens"]
+            != receipt["max_tokens"]
+        ):
+            raise ValueError("inconsistent token budget")
+        result.update(
+            context_tokens=receipt["context_tokens"], remaining_tokens=receipt["remaining_tokens"]
+        )
+    return result
+
+
 def _change_summary(items: list[dict], reference: str) -> dict:
     field = f"delta_vs_{reference}"
     if items[0][field] is None:
@@ -116,6 +164,7 @@ def _summarize_chain(generations: list[dict], states: list[dict], *, allow_first
                 ),
                 "asset_count": len(entry["assets"]),
                 "context_bytes": entry["context_bytes"],
+                **_preflight_summary(entry, state),
                 "context_delta_bytes": (
                     entry["context_bytes"] - results[-1]["context_bytes"] if results else None
                 ),

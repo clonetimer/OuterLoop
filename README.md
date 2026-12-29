@@ -29,6 +29,10 @@ The first supported evaluation harness is [Inspect AI](https://inspect.aisi.org.
 
 ## Alpha closeout and Beta preparation R1
 
+Run `outerloop workbench` after installing the package. The [local experiment workbench](docs/WORKBENCH.md) creates synthetic campaigns, permits manual review and rollback within the demo registry, and attaches existing series read-only. The [offline installation check](docs/BETA_ACCEPTANCE.md) exercises a clean base-only wheel.
+
+- [Check contradictory experience and scope](docs/LESSON_REVIEW.md) with `lesson-review`. The six-generation exercise uses a small bilingual rule set.
+- [Budget the rendered R1 instructions](docs/TOKEN_BUDGET.md) with an operator-supplied local tokenizer and explicit reserves.
 - [Compare judges on matched anchor groups](docs/JUDGE_STUDY.md) with `judge-study`. The included three-model fixture is synthetic.
 - [Review accumulated experience](docs/EXPERIENCE_REVIEW.md) with `experience-review`. Inspect exact duplicates, changed paths, byte budgets and historical task regressions without editing frozen content.
 - [Compose reviewed experience](docs/EXPERIENCE_COMPOSE.md) with `experience-compose`. Select historical versions, protect essential lessons and recheck the final context before R1.

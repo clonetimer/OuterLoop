@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OuterLoop · 实验工作台</title>
+<style>
+:root{--ink:#152f39;--sub:#56707a;--green:#00786f;--line:#dae5e6;--soft:#e5f5f1;--red:#ac381d;--warm:#fff0e8}
+*{box-sizing:border-box}body{font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0;color:var(--ink);background:#f3f6f6;font-variant-numeric:tabular-nums}
+button,select,input{border:1px solid #cad8da;border-radius:8px;background:white;color:inherit;font:inherit;padding:9px 14px;box-shadow:0 1px 2px #112b3510;min-width:0}
+button,select{cursor:pointer}button{font-weight:600}button:hover,select:hover{border-color:var(--green);color:var(--green)}button:disabled{cursor:default;opacity:.56}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #48b9b5;outline-offset:2px}
+.primary{border-color:var(--green);background:var(--green);color:white}.primary:hover{background:#006259;color:white}
+button.bare{border:0;background:none;box-shadow:none;color:var(--green);padding:7px 0}button.bare:hover{text-decoration:underline}
+header{background:#14363e;color:white}header>div,main{width:min(1200px,93%);margin:auto}
+header>div,.row,.line,.toolbar{display:flex;align-items:center;gap:12px}header>div,.row,.toolbar{justify-content:space-between}
+header>div{height:68px}.brand{font-size:20px;font-weight:700;letter-spacing:-.5px}.brand span{border-left:1px solid #507178;padding-left:17px;margin-left:6px;font-size:14px;letter-spacing:1px;color:#d9e9ea;font-weight:500}
+.indicator{font-size:13px;color:#d3e7e8}.indicator:before{content:"";display:inline-block;border-radius:50%;width:8px;height:8px;background:#62d8b5;margin-right:9px}
+main{padding:27px 0 36px}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:.25px;line-height:1.4;overflow-wrap:anywhere}h2{font-size:18px}h3{font-size:15px}small,p,.sub{color:var(--sub)}small{font-size:12px}p{line-height:1.8}
+label{font-weight:600}label input,label select{display:block;width:100%;margin-top:6px;font-weight:400}label small{display:block;font-weight:400;margin-top:7px}
+[hidden]{display:none!important}.toolbar{margin-bottom:28px;flex-wrap:wrap}.toolbar select{width:min(335px,50vw);font-weight:600}.toolbar .line{gap:10px}.tag{display:inline-flex;align-items:center;padding:4px 10px;border-radius:6px;background:var(--soft);color:#036d61;font-size:13px;font-weight:600;white-space:nowrap}
+.warn{color:var(--red);background:var(--warm)}.neutral{color:#475f78;background:#eaf0f6}.box,dialog{border-radius:15px;background:white;border:1px solid var(--line);box-shadow:0 2px 5px #23474f04}
+.hero{padding:48px 5%;background:#fff;display:grid;grid-template-columns:55% 45%;align-items:center;margin-top:38px;overflow:hidden}.hero h1{font-size:34px;margin:18px 0 12px}.hero p{font-size:16px;max-width:470px}.hero svg{max-width:100%}
+.templates,.panels{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}.templates article{padding:26px}.templates h2{margin:13px 0 7px}.templates button{margin-top:20px}
+.title{margin-bottom:20px}.title p{margin-top:6px;overflow-wrap:anywhere}.title .line{flex-wrap:wrap}.title>button{flex:none}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}.metrics>div{border-right:1px solid var(--line);padding:0 24px}.metrics>div:last-child{border:0}.metrics span,.metrics small{display:block}.metrics span{font-size:14px;color:var(--sub)}.metrics b{font-size:31px;letter-spacing:-.7px;line-height:1.6;overflow-wrap:anywhere}.good{color:var(--green)}.bad{color:var(--red)}
+.panels{grid-template-columns:1.45fr 1fr}.panels>article{padding:23px;min-width:0}.legend{display:flex;gap:18px;margin-top:12px;font-size:12px;color:var(--sub)}.legend span:before{display:inline-block;content:"";width:20px;border-top:3px solid var(--green);vertical-align:middle;margin-right:7px}.legend span+span:before{border-top:2px dashed #8da6ae}
+#chart{width:100%;min-height:207px}#chart svg{display:block;width:100%;height:207px}#chart text{font:12px system-ui;fill:var(--sub)}#chart text.point{font-weight:700;fill:var(--green)}
+.notice{padding:13px 15px;border-radius:9px;background:var(--soft);font-size:14px;line-height:1.65;margin:14px 0 10px}.notice.warn{background:var(--warm)}.notice.neutral{background:#eef3f8}
+.check{margin:0;display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:var(--sub);font-size:13px}.check b{color:var(--ink);text-align:right}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.tabs{border-bottom:1px solid var(--line);padding:0 22px;display:flex;gap:24px}.tabs button{padding:16px 0 14px;color:var(--sub);border:none;border-radius:0;border-bottom:3px solid transparent;box-shadow:none}.tabs button[aria-pressed=true]{border-bottom-color:var(--green);color:var(--green)}
+.controls{padding:18px 22px;flex-wrap:wrap}.controls input{max-width:200px}.controls select,.controls input{padding:7px 11px;font-size:13px}.scroll{overflow:auto;max-height:440px;border-radius:0 0 15px 15px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}th,td{padding:13px 22px;text-align:right;border-bottom:1px solid #e1eaeb}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;color:var(--sub);font-size:13px;background:#f6f9f9;font-weight:500}tr:last-child td{border:none}tr:hover td{background:#f8fbfb}.flag{display:inline-block;font-size:11px;margin-left:9px;padding:2px 6px;color:#a04427;background:#fff1ea;border-radius:4px}
+footer{text-align:center;color:var(--sub);font-size:12px;margin:25px auto 0}.empty{text-align:center;padding:22px;color:var(--sub)}.pad{padding:22px}.caption{margin-top:10px}
+dialog{padding:26px;max-width:min(440px,91%);width:100%;color:var(--ink);box-shadow:0 24px 80px #17313c26}dialog::backdrop{background:#122c3759}dialog h2{font-size:21px}dialog p{margin-top:8px}dialog form{display:grid;gap:18px}.dialogFoot{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+#toast{position:fixed;z-index:4;bottom:28px;left:50%;transform:translateX(-50%);border-radius:10px;background:#183c44;color:white;padding:12px 19px;max-width:90vw;width:max-content;box-shadow:0 8px 28px #1e303b18}
+#busy{position:fixed;inset:0;display:grid;place-items:center;background:#f0f6f6ba;z-index:5}#busy>div{font-weight:600;padding:24px;display:flex;align-items:center;gap:13px}#busy>div:before{content:"";width:17px;height:17px;border:2px solid #b2ded9;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:850px){.panels{grid-template-columns:1fr}.metrics>div{padding:0 15px}.metrics b{font-size:26px}.templates{gap:12px}.hero h1{font-size:27px}.hero{padding:26px}.hero p{font-size:14px}.title{align-items:flex-start}.title h1{font-size:22px}}
+@media(max-width:650px){header>div{height:58px}.indicator{font-size:11px}.brand{font-size:17px;gap:8px}.brand span{font-size:12px;padding-left:10px;margin:0}main{padding:17px 0}.toolbar{margin-bottom:18px}.toolbar label,.toolbar #refresh{display:none}.toolbar select{width:49vw}.toolbar button,.title>button{font-size:13px;padding:8px 10px}.toolbar .line{gap:4px}.title,.controls{align-items:flex-start;flex-direction:column}.title .line{gap:7px}.title p{font-size:12px}.metrics{grid-template-columns:1fr 1fr;gap:16px 0}.metrics>div:nth-child(even){border:none}.templates,.hero{grid-template-columns:1fr}.hero{margin-top:10px}.hero svg{display:none}.panels>article,.templates article,.hero{padding:18px}.controls .line{flex-wrap:wrap}.controls input{width:130px}.tabs{gap:18px;padding:0 14px}th,td{padding:12px 13px}.panels,.templates{gap:14px;margin:14px 0}.row h2{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand line"><svg width="33" height="33" viewBox="0 0 36 36" stroke-width="3.3" stroke-linecap="round" fill="none"><path d="M30 14A13 13 0 1 0 24 30" stroke="#64debf"/><path d="M6 22A13 13 0 1 0 12 6" stroke="white"/><circle cx="18" cy="18" r="3" fill="#64debf"/></svg>OuterLoop <span>实验工作台</span></div><div class="indicator">本地运行</div></div></header>
+<main>
+<p id="error" hidden class="notice warn" role="alert"></p>
+<div id="home" hidden>
+<section class="hero box"><div><span class="tag">离线演练</span><h1>从一次候选审核开始</h1><p>用 30 项模拟卫星诊断任务，观察经验更新怎样影响每一代的得分，再决定是否切换版本。</p></div>
+<svg viewBox="0 0 430 200" fill="none" aria-hidden="true"><g stroke="#dfebec"><path d="M40 40H410M40 90H410M40 140H410M40 190H410"/></g><path d="M40 157C100 152 100 125 156 125S197 98 254 98S300 59 352 59L406 35" stroke="#008778" stroke-width="4"/><path d="M40 158H407" stroke="#809ba3" stroke-width="2" stroke-dasharray="5 6"/><path d="M254 98L352 59L406 151" stroke="#bb5434" stroke-width="3" stroke-dasharray="5 5"/><g stroke="#008778" stroke-width="3" fill="white"><circle cx="40" cy="157" r="6"/><circle cx="156" cy="125" r="6"/><circle cx="254" cy="98" r="6"/><circle cx="352" cy="59" r="6"/><circle cx="406" cy="35" r="6"/></g><circle cx="406" cy="151" r="7" fill="#bb5434"/></svg></section>
+<div class="templates"><article class="box"><span class="tag">案例一 · 4 代</span><h2>审核并激活新版本</h2><p>核对第四代的评分和关键任务，填写审核意见，再尝试回滚到已激活过的版本。</p><button class="primary" id="start4">创建审批实验</button></article>
+<article class="box"><span class="tag warn">案例二 · 6 代</span><h2>发现均分掩盖的退化</h2><p>第六代均分上升，飞轮力矩衰减任务却出现退化。查看历史保护规则如何拦截这次更新。</p><button id="start6">创建退化实验</button></article></div>
+</div>
+<section id="desk" hidden>
+<div class="toolbar"><div class="line"><label for="runs">实验</label><select id="runs" aria-label="切换实验"></select><button class="bare" id="refresh">刷新</button></div><button id="new" class="primary">＋ 新建实验</button></div>
+<div id="detail">
+<div class="row title"><div><div class="line"><h1 id="name"></h1><span class="tag neutral" id="mode"></span></div><p id="summary"></p></div><button id="download">导出原始趋势报告 ↓</button></div>
+<section class="box metrics">
+<div><span>末代候选均分</span><b id="score"></b><small id="baseline"></small></div>
+<div><span>较上一代</span><b id="gain" class="good"></b><small id="parent"></small></div>
+<div><span>关键任务退化</span><b id="critical"></b><small>对比各项历史最佳</small></div>
+<div><span id="activeLabel">当前激活版本</span><b id="active"></b><small id="currentHint"></small></div>
+</section>
+<div class="panels"><article class="box"><div class="row"><h2>各代得分</h2><small id="pairLabel"></small></div><div class="legend"><span>候选 R1</span><span>基线 R0</span></div><div id="chart"></div></article>
+<article class="box"><div class="row"><h2>末代审核</h2><span class="tag" id="status"></span></div><div class="notice" id="verdict"></div><div id="checks"></div><div class="actions"><button id="approve" class="primary">审核并激活</button><button id="rollback">回滚版本</button></div></article></div>
+<section class="box"><nav class="tabs" aria-label="实验记录"><button data-tab="tasks">任务对比</button><button data-tab="generations">演化记录</button><button data-tab="history">版本历史</button></nav>
+<div id="tasks"><div class="row controls"><div class="line"><select id="gen" aria-label="选择代次"></select><select id="filter" aria-label="筛选任务"><option value="all">全部任务</option><option value="loss">仅退化</option><option value="critical">仅关键</option></select><input type="search" id="query" placeholder="搜索任务" aria-label="搜索任务"></div><small id="count"></small></div><div class="scroll" id="taskRows"></div></div>
+<div id="generations" hidden><p class="pad">此处保留每一代结束时的记录。后续审核和回滚请查看版本历史。</p><div class="scroll" id="genRows"></div></div>
+<div id="history" hidden><p class="pad" id="historyHint"></p><div class="scroll" id="historyRows"></div></div>
+</section>
+</div>
+</section>
+<footer id="foot">合成分数只用于验证流程。操作仅影响独立的演示版本库。</footer>
+</main>
+<dialog id="creator"><form id="createForm"><div><h2>新建合成实验</h2><p>前序版本使用预置的模拟审批。末代通过检查后，等待你审核。</p></div>
+<label>实验名称<input id="label" maxlength="48" required></label>
+<label>演化代数<select id="number"><option value="2">2 代</option><option value="3">3 代</option><option value="4">4 代</option><option value="5">5 代</option><option value="6">6 代</option></select><small>选择 6 代可复现关键任务退化。</small></label>
+<label>允许退化的任务比例上限（%）<input id="limit" type="number" min="0" max="100" required value="25"><small>关键任务只要低于历史最高分，就会被拦截。</small></label>
+<div class="dialogFoot"><button type="button" data-close>取消</button><button type="submit" class="primary">运行实验</button></div></form></dialog>
+<dialog id="reviewer"><form id="reviewForm"><div><h2 id="reviewTitle"></h2><p id="reviewHint"></p></div><label id="chooseTarget">回滚到<select id="target"></select></label>
+<label>审核意见<input id="note" placeholder="填写本次操作的依据" maxlength="160" required><small>意见会写入本机演示版本库，请勿填写敏感信息。</small></label>
+<div class="dialogFoot"><button type="button" data-close>取消</button><button class="primary" type="submit" id="confirm"></button></div></form></dialog>
+<div id="busy" hidden role="status"><div class="box" id="processing">正在核对实验记录…</div></div><div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), show=(id,v)=>$(id).hidden=!v, put=(id,v)=>$(id).textContent=v;
+const key=location.hash.slice(1)||sessionStorage.getItem("key")||"";
+if(location.hash){sessionStorage.setItem("key",key);history.replaceState(null,"","/")}
+const fmt=x=>x==null?"—":x.toFixed(3), delta=x=>(x>0?"+":"")+fmt(x), tone=x=>x<0?"bad":x>0?"good":"";
+let run=null, gens=[], command="", timer, locked=false;
+function text(tag,t,c=""){const e=document.createElement(tag);e.textContent=t;e.className=c;return e}
+async function api(op,data={}){
+ const response=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-OuterLoop":key},body:JSON.stringify({op,...data})});
+ const result=await response.json();if(!response.ok)throw Error(result.error||"请刷新工作台。");return result
+}
+function toast(message){put("toast",message);show("toast",true);clearTimeout(timer);timer=setTimeout(()=>show("toast",false),3500)}
+async function work(fn,label="正在核对实验记录…"){
+ if(locked)return;locked=true;put("processing",label);show("busy",true);show("error",false);
+ try{await fn()}catch(e){
+  put("error",e.message==="Failed to fetch"?"无法连接工作台，请检查本地启动窗口。":e.message);show("error",true);
+  if($("desk").hidden)show("home",true);
+  window.scrollTo(0,0)
+ }finally{show("busy",false);locked=false}
+}
+function tab(name){
+ document.querySelectorAll("[data-tab]").forEach(b=>{const current=b.dataset.tab===name;b.setAttribute("aria-pressed",String(current));show(b.dataset.tab,current)})
+}
+function grid(id,head,rows,empty="没有符合条件的记录"){
+ const host=$(id);host.replaceChildren();
+ if(!rows.length){host.append(text("div",empty,"empty"));return}
+ const table=document.createElement("table"),header=table.createTHead().insertRow(),body=table.createTBody();
+ head.forEach(h=>header.append(text("th",h)));
+ for(const cells of rows){const row=body.insertRow();for(const c of cells){const td=row.insertCell();if(c instanceof Node)td.append(c);else td.textContent=c}}
+ host.append(table);host.scrollTop=0
+}
+function tasks(){
+ if(!run)return;const gen=gens[Number($("gen").value)],q=$("query").value.toLowerCase().trim(),mode=$("filter").value;
+ const matches=gen.items.filter(t=>t.item_id.toLowerCase().includes(q)&&(mode==="all"||(mode==="critical"?t.critical:t.delta_vs_best<0)));
+ matches.sort((a,b)=>a.delta_vs_best-b.delta_vs_best||Number(b.critical)-Number(a.critical));
+ const rows=matches.map(t=>{
+  const n=text("span",t.item_id);if(t.critical)n.append(text("span","关键","flag"));
+  return [n,fmt(t.r0),text("strong",fmt(t.r1)),fmt(t.best_score)+" · "+t.best_version,text("b",delta(t.delta_vs_best),tone(t.delta_vs_best))]
+ });
+ put("count",rows.length+" / "+gen.items.length+" 项任务");
+ grid("taskRows",["任务","同代基线","候选得分","历史最佳","较最佳变化"],rows)
+}
+function lineChart(){
+ const host=$("chart");if(!run||host.clientWidth<1)return;host.replaceChildren();
+ const w=Math.max(235,host.clientWidth),h=207,gap=(w-85)/(gens.length-1);
+ const make=(tag,attrs,label)=>{const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(label!=null)el.textContent=label;return el};
+ const svg=make("svg",{viewBox:"0 0 "+w+" "+h,role:"img","aria-label":"各代 R0 和 R1 得分折线图"});host.append(svg);
+ const x=i=>59+i*gap,y=v=>171-v*145;
+ for(let i=0;i<=4;i++){let a=i/4;svg.append(make("line",{x1:53,x2:w-25,y1:y(a),y2:y(a),stroke:"#e1ebea"}),make("text",{x:35,y:y(a)+4,"text-anchor":"end"},a.toFixed(2)))}
+ for(const [field,c,dashed] of [["r0_mean","#8da6ae",true],["r1_mean","#00786f",false]]){
+  svg.append(make("polyline",{points:gens.map((g,i)=>x(i)+","+y(g[field])).join(" "),fill:"none",stroke:c,"stroke-width":dashed?2:3,"stroke-dasharray":dashed?"6 5":"none"}));
+  const step=Math.ceil(42/gap);
+  gens.forEach((g,i)=>{
+    const last=i===gens.length-1,display=last||(i%step===0&&gens.length-1-i>=step);
+    if(gap>10||last)svg.append(make("circle",{cx:x(i),cy:y(g[field]),r:last?5:3.3,fill:last?c:"white",stroke:c,"stroke-width":2}));
+    if(!dashed&&display)svg.append(make("text",{x:x(i),y:y(g[field])-12,"text-anchor":"middle",class:"point"},fmt(g[field])),make("text",{x:x(i),y:198,"text-anchor":"middle"},"G"+g.index))
+  })
+ }
+}
+function render(data){
+ run=data;gens=data.trend.generations;const g=gens.at(-1),d=g.decision,external=run.readonly,prev=gens.at(-2);
+ show("home",false);show("desk",true);show("detail",true);$("runs").value=run.id;
+ put("name",run.name);put("mode",external?"只读接入":"合成实验");
+ put("summary",gens.length+" 个连续代次　·　"+(external?run.trend.provenance.model_spec:"卫星遥测诊断")+"　·　末代 "+g.version);
+ put("pairLabel","每代 "+run.trend.n_pairs+" 项配对任务");
+ put("score",fmt(g.r1_mean));put("baseline","同代基线 "+fmt(g.r0_mean));put("gain",delta(g.delta_vs_parent));$("gain").className=tone(g.delta_vs_parent);
+ put("parent",prev.version+" 均分 "+fmt(prev.r1_mean));
+ put("critical",g.critical_regressions_vs_best+" / "+g.items.filter(t=>t.critical).length);$("critical").className=g.critical_regressions_vs_best?"bad":"good";
+ put("activeLabel",external?"实验结束时版本":"当前激活版本");put("active",external?(d?.active_after||"—"):run.active);
+ put("currentHint",external?"只读记录":"独立演示版本库");
+ let state="仅分析",style="neutral",message="未提供历史审核记录，仅展示配对得分。";
+ if(d){
+  const fail=d.status==="rejected";
+  if(fail){
+   const why=[];
+   if(!d.release_gate_passed)why.push("当代检查未通过");
+   if(d.historical_reasons.includes("historical_critical_regression"))why.push("关键任务低于历史最佳");
+   if(d.historical_reasons.includes("historical_regression_fraction_exceeded"))why.push("退化比例超过上限");
+   state="已拦截";style="warn";message=g.version+" 未激活。"+why.join("，")+"，请核对退化任务。";
+  }else if(external){
+   state=d.status==="promoted"?"曾激活":"待审批";message="此处仅显示原实验结束时的状态。"
+  }else if(run.pending){
+   state="待审批";style="";message=g.version+" 通过当代和历史检查。请核对任务表现，再决定是否激活。"
+  }else if(run.active===g.version){
+   state="已激活";style="";message="已完成演示审批。版本库当前使用 "+run.active+"。"
+  }else{
+   state="已回滚";message="当前使用 "+run.active+"，原实验结果保持不变。"
+  }
+ }
+ put("status",state);$("status").className="tag "+style;put("verdict",message);$("verdict").className="notice "+style;
+ const checks=$("checks");checks.replaceChildren();
+ function add(label,val){const div=text("div",label,"check");div.append(text("b",val));checks.append(div)}
+ add("历史退化任务",g.regressed_vs_best+" / "+g.items.length+(d?"　上限 "+Number((100*d.max_historical_regression_fraction).toFixed(2))+"%":""));
+ add("经验规则检查",g.lesson_rules==null?"未记录":"覆盖 "+g.lesson_rules+" 条规则");
+ add("外部上下文",g.context_bytes+" B"+(g.context_tokens==null?"":" · "+g.context_tokens+" tokens"));
+ show("approve",!external&&run.pending);show("rollback",run.rollback.length>0);
+ $("gen").replaceChildren(...gens.map((v,i)=>new Option("第 "+v.index+" 代 · "+v.version,i)));$("gen").value=gens.length-1;
+ $("filter").value="all";$("query").value="";tasks();tab("tasks");lineChart();
+ const labels={promoted:"已激活",rejected:"已拦截",awaiting_human_approval:"待审批"};
+ grid("genRows",["代次","版本","基线","候选","较上代","退化任务","上下文","当时判定"],gens.map(v=>[
+  "第 "+v.index+" 代",v.version,fmt(v.r0_mean),fmt(v.r1_mean),text("b",delta(v.delta_vs_parent),tone(v.delta_vs_parent)),
+  v.regressed_vs_best,v.context_bytes+" B",labels[v.decision?.status]||"未记录"
+ ]));
+ put("historyHint",external?"外部版本库未接入。原实验判定可在演化记录中查看。":"初始历史使用模拟审批。后续手动操作只写入此实验的演示版本库。");
+ grid("historyRows",["本地时间","版本","操作","记录来源"],run.history.slice().reverse().map(v=>[new Date(v.at).toLocaleString("zh-CN",{hour12:false}),v.version,v.action==="rollback"?"回滚":"激活",v.fixture?"预置模拟":"手动演练"]),"无本地操作记录");
+ put("foot",external?"只读接入 · 仅供结果复核，无法在此操作外部版本库。":"合成分数只用于验证流程。导出的趋势报告保留原始判定，后续操作见版本历史。")
+}
+async function load(id,selected=null){
+ const entries=await api("list");
+ $("runs").replaceChildren(...entries.map(r=>new Option(r.name+(r.invalid?" · 记录异常":r.readonly?" · 只读":""),r.id)));
+ if(!entries.length){show("home",true);show("desk",false);return}
+ const choice=entries.find(e=>e.id===id)||entries.find(e=>!e.invalid)||entries[0];
+ show("desk",true);show("home",false);show("detail",false);$("runs").value=choice.id;
+ if(choice.invalid)throw Error("实验记录不完整或核验未通过，已停用写入。请选择其他实验。");
+ render(selected||await api("view",{key:choice.id}))
+}
+function create(n){
+ $("label").value=n===6?"卫星遥测 · 历史退化检查":"卫星遥测 · 候选审核";
+ $("number").value=n;$("limit").value=25;$("creator").showModal()
+}
+function review(action){
+ command=action;const back=action==="rollback";
+ $("target").replaceChildren(...run.rollback.map(x=>new Option(x,x)));show("chooseTarget",back);
+ put("reviewTitle",back?"回滚演示版本":"审核并激活 "+run.pending);
+ put("reviewHint",back?"当前版本为 "+run.active+"。回滚后，原末代候选不能再次激活。":"确认已复核任务表现与历史检查结果。此操作将切换当前演示版本。");
+ put("confirm",back?"确认回滚":"确认激活");$("note").value="";$("reviewer").showModal()
+}
+$("createForm").onsubmit=e=>{
+ e.preventDefault();const name=$("label").value.trim();if(!name)return $("label").focus();$("creator").close();
+ work(async()=>{const r=await api("create",{name,generations:Number($("number").value),limit:Number($("limit").value)});await load(r.id,r)},"正在运行合成实验并核对各代记录…")
+};
+$("reviewForm").onsubmit=e=>{
+ e.preventDefault();const note=$("note").value.trim();if(!note)return $("note").focus();$("reviewer").close();
+ work(async()=>{const result=await api("decide",{key:run.id,revision:run.revision,action:command,version:command==="rollback"?$("target").value:run.pending,note});render(result);tab("history");toast("演示版本库已切换至 "+result.active)})
+};
+$("runs").onchange=()=>work(()=>load($("runs").value));$("refresh").onclick=()=>work(()=>load($("runs").value));
+$("start4").onclick=$("new").onclick=()=>create(4);$("start6").onclick=()=>create(6);
+$("approve").onclick=()=>review("approve");$("rollback").onclick=()=>review("rollback");
+$("download").onclick=()=>work(async()=>{
+ const result=await api("report",{key:run.id}),url=URL.createObjectURL(new Blob([result.html],{type:"text/html;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="OuterLoop-"+run.id+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+});
+$("gen").onchange=$("filter").onchange=$("query").oninput=tasks;
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+window.addEventListener("resize",lineChart);work(()=>load());
+</script>
+</body>
+</html>

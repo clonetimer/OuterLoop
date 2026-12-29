@@ -16,6 +16,7 @@ from .experience_review import _campaign_chain, _inventory
 from .identity import safe_relative, sha256_bytes, tree_digest
 from .inspect_runtime import _experience_instructions
 from .proposal import MAX_ASSET_BYTES, MAX_ASSETS, MAX_TOTAL_ASSET_BYTES
+from .token_budget import TokenBudget
 
 
 def _assets(root: Path, entry: dict) -> dict[str, ContentAsset]:
@@ -109,6 +110,7 @@ def compose_experience(
     prefer: Sequence[str] = (),
     exclude: Sequence[str] = (),
     fit_budget: bool = False,
+    token_budget: TokenBudget | None = None,
 ) -> dict:
     """Select from typed content only. Never rank or expose evaluator scores."""
     if type(max_context_bytes) is not int or max_context_bytes <= 0 or type(fit_budget) is not bool:
@@ -117,7 +119,12 @@ def compose_experience(
         raise FileExistsError("refusing to replace existing output")
     if any(output.resolve().is_relative_to(Path(root).resolve()) for root in campaigns):
         raise ValueError("composition must be outside all campaigns")
-    entries, _ = _campaign_chain(campaigns)
+    entries, states = _campaign_chain(campaigns)
+    model = states[-1]["r1"].get("model_spec")
+    if token_budget is not None and (
+        not isinstance(token_budget, TokenBudget) or model != token_budget.model_spec
+    ):
+        raise ValueError("token budget model does not match the parent campaign")
     if any(not entry["version"] for entry in entries):
         raise ValueError("composition requires versioned proposals")
     roots = {
@@ -134,6 +141,7 @@ def compose_experience(
         canonical = {}
         retained = {}
         size = 0
+        receipt = None
         # Root instructions must exist for every call to the actual Inspect renderer.
         ordered.sort(key=lambda asset: asset.kind != AssetKind.INSTRUCTIONS)
         for asset in ordered:
@@ -149,17 +157,26 @@ def compose_experience(
             dest = root / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(raw)
-            excess = (
-                len(retained) >= MAX_ASSETS
-                or size + len(raw) > MAX_TOTAL_ASSET_BYTES
-                or len(_experience_instructions(root).encode()) > max_context_bytes
-            )
-            if excess:
+            reason = None
+            measurement = None
+            if len(retained) >= MAX_ASSETS or size + len(raw) > MAX_TOTAL_ASSET_BYTES:
+                reason = "budget"
+            else:
+                text = _experience_instructions(root)
+                if len(text.encode()) > max_context_bytes:
+                    reason = "budget"
+                elif token_budget is not None:
+                    # Count the combined prompt. Per-file counts miss token boundaries.
+                    measurement = token_budget.measure(text, model_spec=model)
+                    if not measurement["passed"]:
+                        reason = "token_budget"
+            if reason:
                 if pinned or not fit_budget:
                     raise ValueError(f"budget exceeded at {path}, no content written")
                 dest.unlink()
-                omitted.append({"path": path, "reason": "budget"})
+                omitted.append({"path": path, "reason": reason})
                 continue
+            receipt = measurement
             size += len(raw)
             if asset.kind == AssetKind.EXPERIENCE:
                 canonical.setdefault(key, path)
@@ -190,6 +207,10 @@ def compose_experience(
             "retained": retained,
             "omitted": omitted,
         }
+        if token_budget is not None:
+            if receipt is None or receipt["context_sha256"] != plan["context_sha256"]:
+                raise ValueError("token measurement does not match the final context")
+            plan["token_budget"] = receipt
         (stage / "plan.json").write_bytes(
             (json.dumps(plan, sort_keys=True, indent=2) + "\n").encode()
         )
@@ -203,6 +224,7 @@ def add_composed_content(
     *,
     expected_plan_sha256: str,
     expected_parent_version: str,
+    token_budget: TokenBudget | None = None,
 ) -> None:
     """Import only verified asset bytes into a fresh evidence builder, before freeze."""
     root, path = directory / "current_content", directory / "plan.json"
@@ -225,6 +247,15 @@ def add_composed_content(
         or len(rendered) > plan["max_context_bytes"]
     ):
         raise ValueError("composed context failed verification")
+    if "token_budget" in plan or token_budget is not None:
+        recorded = plan.get("token_budget")
+        if not isinstance(token_budget, TokenBudget) or not isinstance(recorded, dict):
+            raise ValueError("reviewed plan and token budget must both be present")
+        replay = token_budget.measure(rendered.decode(), model_spec=recorded.get("model_spec"))
+        if not replay["passed"] or json.dumps(replay, sort_keys=True) != json.dumps(
+            recorded, sort_keys=True
+        ):
+            raise ValueError("token measurement does not match the reviewed plan")
     inventory = _inventory(root)
     if inventory != {name: entry["sha256"] for name, entry in plan["retained"].items()}:
         raise ValueError("invalid composition inventory")
@@ -245,6 +276,13 @@ def add_compose_parser(commands) -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--max-context-bytes", type=int, required=True)
     parser.add_argument("--fit-budget", action="store_true")
+    group = parser.add_argument_group("optional local token limit (supply all six arguments)")
+    group.add_argument("--tokenizer-json", type=Path, help="path to the offline tokenizer")
+    group.add_argument("--tokenizer-sha256", help="independently trusted tokenizer SHA-256")
+    group.add_argument("--tokenizer-id")
+    group.add_argument("--model-spec", help="exact parent model specification")
+    group.add_argument("--max-tokens", type=int, help="full model context window")
+    group.add_argument("--reserved-tokens", type=int, help="reserve for task, template and output")
     for option in ("select", "protect", "prefer", "exclude"):
         parser.add_argument(
             "--" + option,
@@ -256,11 +294,32 @@ def add_compose_parser(commands) -> None:
 
 def run_compose(args: argparse.Namespace) -> int:
     try:
-        result = compose_experience(**{k: v for k, v in vars(args).items() if k != "command"})
+        options = {k: v for k, v in vars(args).items() if k != "command"}
+        fields = (
+            "tokenizer_json",
+            "tokenizer_sha256",
+            "tokenizer_id",
+            "model_spec",
+            "max_tokens",
+            "reserved_tokens",
+        )
+        config = {k: options.pop(k, None) for k in fields}
+        if any(v is not None for v in config.values()):
+            if any(v is None for v in config.values()):
+                raise ValueError("supply all six local token budget arguments")
+            options["token_budget"] = TokenBudget.from_file(
+                config.pop("tokenizer_json"),
+                expected_sha256=config.pop("tokenizer_sha256"),
+                **config,
+            )
+        result = compose_experience(**options)
+        count = ""
+        if "token_budget" in result:
+            count = f"context_tokens={result['token_budget']['context_tokens']} "
         digest = sha256_bytes((args.output / "plan.json").read_bytes())
         print(
             f"retained={len(result['retained'])} omitted={len(result['omitted'])} "
-            f"context_bytes={result['context_bytes']} plan_sha256={digest}"
+            f"context_bytes={result['context_bytes']} {count}plan_sha256={digest}"
         )
         return 0
     except (OSError, ValueError, TypeError, KeyError) as exc:

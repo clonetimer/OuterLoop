@@ -14,6 +14,7 @@ from .experience import ExperienceSpec, freeze_experience
 from .identity import sha256_bytes, tree_digest
 from .inspect_runtime import _experience_instructions
 from .paired import compare_rows
+from .token_budget import TokenBudget
 
 
 @dataclass
@@ -172,6 +173,8 @@ def run_campaign(
     researcher: Callable[[Path, Path], SandboxResult],
     r1_runner: Callable[[str, Path, Path], dict],
     max_context_bytes: int | None = None,
+    token_budget: TokenBudget | None = None,
+    lesson_policy: bytes | None = None,
 ) -> CampaignState:
     """Execute exactly one campaign. Failed/interrupted campaigns are not auto-retried.
 
@@ -181,6 +184,11 @@ def run_campaign(
     """
     if max_context_bytes is not None and (type(max_context_bytes) is not int or max_context_bytes < 1):
         raise ValueError("max_context_bytes must be a positive integer")
+    if token_budget is not None and not isinstance(token_budget, TokenBudget):
+        raise TypeError("token_budget must be a TokenBudget")
+    if lesson_policy is not None and not isinstance(lesson_policy, bytes):
+        raise TypeError("lesson_policy must be policy JSON bytes")
+    preflight = any(x is not None for x in (max_context_bytes, token_budget, lesson_policy))
     base = Path(root)
     if base.exists():
         raise ValueError("campaign root already exists; automatic retry is forbidden")
@@ -256,14 +264,32 @@ def run_campaign(
 
         if tree_digest(frozen_dir) != state.frozen["tree_sha256"]:
             raise ValueError("frozen experience changed before R1 execution")
-        if max_context_bytes is not None:
-            context = _experience_instructions(frozen_dir).encode("utf-8")
-            state.frozen.update(
-                context_bytes=len(context), max_context_bytes=max_context_bytes,
-                context_sha256=sha256_bytes(context),
-            )
-            if len(context) > max_context_bytes:
-                raise ValueError("frozen context exceeds the configured R1 byte budget")
+        if preflight:
+            text = _experience_instructions(frozen_dir)
+            context = text.encode("utf-8")
+            state.frozen.update(context_bytes=len(context), context_sha256=sha256_bytes(context))
+            if max_context_bytes is not None:
+                state.frozen["max_context_bytes"] = max_context_bytes
+                if len(context) > max_context_bytes:
+                    raise ValueError("frozen context exceeds the configured R1 byte budget")
+            if lesson_policy is not None:
+                from .lesson_review import review_frozen_lessons
+
+                review = review_frozen_lessons(
+                    frozen_dir, expected_tree_sha256=state.frozen["tree_sha256"],
+                    policy=lesson_policy,
+                )
+                state.frozen["lesson_review"] = review
+                if review["passed"] is not True:
+                    raise ValueError(f"lesson review blocked R1: {review['decision']}")
+            if token_budget is not None:
+                receipt = token_budget.measure(text, model_spec=state.r0.model_spec)
+                state.frozen["token_budget"] = receipt
+                if receipt["passed"] is not True:
+                    raise ValueError("frozen context exceeds the configured R1 token budget")
+            if tree_digest(frozen_dir) != state.frozen["tree_sha256"]:
+                raise ValueError("frozen content changed during preflight")
+            _write_state(state_file, state)
         r1_session = new_session("R1")
         if r1_session == r0_session:
             raise AssertionError("R1 must not reuse the R0 session identity")
@@ -284,8 +310,7 @@ def run_campaign(
             run_config_sha256=r1_data.get("run_config_sha256"),
             instructions_sha256=r1_data.get("instructions_sha256"),
         )
-        if (max_context_bytes is not None
-                and state.r1.instructions_sha256 != state.frozen["context_sha256"]):
+        if preflight and state.r1.instructions_sha256 != state.frozen["context_sha256"]:
             raise ValueError("R1 must report the exact budgeted instruction digest")
         for field_name in (
             "model_spec",
