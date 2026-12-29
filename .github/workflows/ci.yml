@@ -1,0 +1,147 @@
+name: CI
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev,signing,tokens]"
+      - run: ruff check outerloop tests scripts
+      - run: pytest
+      - run: python -m build
+
+  beta-install:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build
+      - run: python -m build --wheel
+      - run: python -I scripts/verify_beta_wheel.py --wheel dist --output beta-acceptance.json
+      - run: python -I scripts/package_workbench.py --wheel dist --output workbench.zip
+      - run: python -m zipfile -e workbench.zip portable
+      - run: python -I -S scripts/verify_portable.py portable/OuterLoop.pyz
+      - name: Check repeated runs, interruption and recovery
+        run: python -I -S scripts/verify_resilience.py portable/OuterLoop.pyz --cycles 3
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: "24"
+      - name: Exercise guided review in Chrome
+        if: runner.os == 'Linux'
+        run: |
+          mkdir "$RUNNER_TEMP/guide"
+          cp scripts/verify_guided_ui.mjs "$RUNNER_TEMP/guide/"
+          npm install --prefix "$RUNNER_TEMP/guide" --ignore-scripts --no-audit --no-fund --no-package-lock puppeteer-core@26.3.0
+          node "$RUNNER_TEMP/guide/verify_guided_ui.mjs" portable/OuterLoop.pyz
+      - name: Test Windows launcher
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: portable\start.cmd --help
+      - name: Test POSIX launcher
+        if: runner.os == 'Linux'
+        run: sh portable/start.sh --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: workbench-${{ matrix.os }}
+          path: |
+            workbench.zip
+            beta-acceptance.json
+          if-no-files-found: error
+          retention-days: 14
+
+  portable-identity:
+    needs: beta-install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: workbench-*
+          path: bundles
+      - name: Compare Windows and Linux workbench bytes
+        run: |
+          cmp bundles/workbench-ubuntu-latest/workbench.zip bundles/workbench-windows-latest/workbench.zip
+          sha256sum bundles/workbench-*/workbench.zip
+
+  inspect-compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[inspect,inspect-openai,inspect-anthropic,dev]"
+      - run: python scripts/verify_provider_adapters.py
+      - run: python -c "from inspect_ai.log import read_eval_log; from inspect_ai.solver import generate; from outerloop.inspect_ai import read_inspect_samples, with_external_instructions; assert len(with_external_instructions(generate(), 'external system instruction')) == 2; print('Inspect Log API and solver injection OK')"
+      - run: python examples/inspect_mock_smoke.py
+      - run: python examples/inspect_paired_mock_campaign.py
+      - run: python examples/inspect_full_campaign_smoke.py
+      - run: python examples/inspect_proposal_smoke.py
+
+  docker-sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,signing]"
+      - name: Build digest-pinned evolution image
+        run: |
+          docker pull python:3.12-slim
+          base_image=$(docker image inspect --format='{{index .RepoDigests 0}}' python:3.12-slim)
+          docker build --build-arg PYTHON_BASE_IMAGE="$base_image" -f docker/Dockerfile.evolution -t outerloop-evolution:ci .
+          image_id=$(docker image inspect --format='{{.Id}}' outerloop-evolution:ci)
+          echo "OUTERLOOP_TEST_IMAGE=$image_id" >> "$GITHUB_ENV"
+      - name: Extract and validate image SBOM
+        run: |
+          mkdir -p dist
+          printf '%s\n' "$OUTERLOOP_TEST_IMAGE" > dist/image-digest.txt
+          container_id=$(docker create "$OUTERLOOP_TEST_IMAGE")
+          trap 'docker rm -f "$container_id" >/dev/null' EXIT
+          docker cp "$container_id:/opt/outerloop/outerloop-image.spdx.json" dist/outerloop-image.spdx.json
+          python - <<'PYCODE'
+          import json, os, pathlib
+          base = pathlib.Path("dist")
+          assert (base / "image-digest.txt").read_text() == os.environ["OUTERLOOP_TEST_IMAGE"] + "\n"
+          report = json.loads((base / "outerloop-image.spdx.json").read_bytes())
+          assert report["spdxVersion"] == "SPDX-2.3"
+          purls = [p["externalRefs"][0]["referenceLocator"] for p in report["packages"]]
+          for prefix in ("pkg:pypi/", "pkg:deb/debian/"):
+              count = sum(ref.startswith(prefix) for ref in purls)
+              assert count > 0, prefix
+              print(f"SPDX {prefix} packages: {count}")
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outerloop-image-sbom
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+      - run: python examples/docker_sandbox_smoke.py
+      - run: python examples/docker_campaign_smoke.py

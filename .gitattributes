@@ -1,0 +1,4 @@
+# These bytes are packaged and audited on both Windows and POSIX hosts.
+outerloop/*.py text eol=lf
+outerloop/*.json text eol=lf
+outerloop/*.html text eol=lf

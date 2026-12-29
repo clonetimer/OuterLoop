@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "policy_id": "telemetry-lessons-v1",
+  "scopes": {
+    "general": ["general", "通用"],
+    "telemetry": ["synthetic-telemetry", "遥测诊断"],
+    "nominal": ["nominal mode", "正常模式"],
+    "safe": ["safe mode", "安全模式"]
+  },
+  "exclusive_scopes": [["nominal", "safe"]],
+  "rules": [
+    {
+      "id": "timestamp",
+      "require": ["核对遥测时间戳", "检查时间戳", "verify telemetry timestamps", "check timestamps"],
+      "forbid": ["跳过时间戳核查", "禁止核对遥测时间戳", "do not check timestamps", "skip timestamp checks"]
+    },
+    {
+      "id": "event-window",
+      "require": ["标明异常的起止时刻", "include the event interval"],
+      "forbid": ["省略异常的起止时刻", "omit the event interval"]
+    },
+    {
+      "id": "counterevidence",
+      "require": ["列出支持证据与相反观测", "include contrary observations"],
+      "forbid": ["忽略相反观测", "ignore contrary observations"]
+    },
+    {
+      "id": "evidence-gaps",
+      "require": ["标明证据缺口", "report evidence gaps"],
+      "forbid": ["隐瞒证据缺口", "hide evidence gaps"]
+    },
+    {
+      "id": "alternative-causes",
+      "require": ["保留尚未排除的解释", "keep alternative explanations"],
+      "forbid": ["删除尚未排除的解释", "discard alternative explanations"]
+    },
+    {
+      "id": "timeline",
+      "require": ["按事件时间排序", "sort by event time"],
+      "forbid": ["按到达时间排序", "sort by arrival time"]
+    }
+  ]
+}
