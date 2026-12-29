@@ -14,10 +14,15 @@ from pathlib import Path
 from .comparison import read_json
 from .series_html import render_series_html
 from .workbench import Workspace
+from .workbench_flow import displayed, evaluation, exercise
 
 
 def _request(workspace: Workspace, data: dict):
     operation = data.pop("op", None)
+    if operation == "exercise" and data.keys() == {"base", "trial"}:
+        return exercise(workspace, **data)
+    if operation == "evaluation" and data.keys() == {"key", "view_sha256", "pair"}:
+        return evaluation(workspace, **data)
     if operation == "compare" and data.keys() == {
         "key",
         "reference",
@@ -48,14 +53,14 @@ def _request(workspace: Workspace, data: dict):
     if operation == "list" and not data:
         return workspace.list()
     if operation == "create" and data.keys() == {"name", "generations", "limit"}:
-        return workspace.create(**data)
+        return displayed(workspace.create(**data))
     if operation == "decide" and data.keys() == {"key", "revision", "action", "version", "note"}:
-        return workspace.decide(**data)
+        return displayed(workspace.decide(**data))
     if operation in ("view", "report") and data.keys() == {"key"}:
         run = workspace.view(data["key"])
         if operation == "report":
             return {"html": render_series_html(run["trend"])}
-        return run
+        return displayed(run)
     raise ValueError("请求无效")
 
 

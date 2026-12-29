@@ -98,6 +98,20 @@ def _exercise(server):
     _check(comparison["n_pairs"] == 30 and comparison["mean_delta"] > 0)
     _check(comparison["independent_replicates"] is False)
 
+    choice = {
+        "reference": job["id"],
+        "generation": 3,
+        "reference_generation": 2,
+        "left_sha256": comparison["left"]["state_sha256"],
+        "right_sha256": comparison["right"]["state_sha256"],
+    }
+    body = request(
+        "evaluation", key=key, view_sha256=reverted["view_sha256"], pair=choice
+    )["html"]
+    _check("综合评估报告" in body and "跨实验对比" in body and "已回滚" in body)
+    _check("<script" not in body.lower() and "合成验收" not in body and server.secret not in body)
+    _check(comparison["left"]["state_sha256"] in body)
+
     source = {"key": key, "generation": 3, "revision": reverted["revision"]}
     rows = request("lessons", **source)["lessons"]
     row = next(r for r in rows if r["path"] == "experience/lesson-1.md")
@@ -112,6 +126,8 @@ def _exercise(server):
     replay = request("load_draft", **source, draft_id=draft["id"])
     _check(replay["text"] == edit["text"])
     _check(request("view", key=key)["revision"] == source["revision"])
+    unknown = request("preview", **edit | {"text": row["text"] + "\n引入全新的隔离手段。"})
+    _check(not unknown["passed"])
 
 
 def main():
@@ -141,6 +157,7 @@ def main():
                     if not path.is_symlink():
                         path.chmod(path.stat().st_mode | stat.S_IWUSR)
     print("Portable HTTP create, approve, rollback and original report replay PASS")
+    print("Static assessment, matched reference and unknown instruction review PASS")
     print("Portable preflight, background run, matched comparison and draft replay PASS")
 
 

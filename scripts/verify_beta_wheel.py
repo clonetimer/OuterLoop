@@ -20,6 +20,10 @@ RESOURCES = (
     "offline_history.py",
     "lesson_policy.json",
     "series_report.html",
+    "evaluation_report.html",
+    "evaluation_report.py",
+    "workbench_flow.py",
+    "lesson_policy_v2.json",
     "workbench.py",
     "workbench_http.py",
     "workbench.html",
@@ -208,7 +212,7 @@ print(json.dumps([run["readonly"], run["pending"], run["rollback"], run["trend"]
     _require(json.loads(attached) == [True, None, [], data])
 
     record["step"] = "lesson_review"
-    policy, review = installed / "lesson_policy.json", root / "lesson review.json"
+    policy, review = installed / "lesson_policy_v2.json", root / "lesson review.json"
     _run(root, cli, "lesson-review", "--campaigns", *roots, "--policy", policy, "--output", review)
     checked = _load(review)
     _require(checked["passed"] is True and checked["decision"] == "no_listed_conflict")

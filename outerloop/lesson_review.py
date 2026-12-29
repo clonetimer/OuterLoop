@@ -26,6 +26,15 @@ from .proposal import MAX_ASSET_BYTES, MAX_TOTAL_ASSET_BYTES
 _NEGATION = re.compile(
     r"(?:\b(?:not|no|never|without|avoid|cannot)|n['’]t|不|勿|未|无须|无需|禁止|严禁|不得|不要|不能|不应|不必|未能)\s*$"
 )
+# Schema 2 applies these checks to the text *outside* registered phrases. A
+# listed negative is unambiguous, but modifiers or another negation can flip it.
+_UNCERTAIN = re.compile(
+    r"\b(?:no|not|never|neither|nor|without|avoid|cannot|unless|except|optional|"
+    r"skip|omit|ignore|disregard|instead|only if)\b|n['’]t\b"
+    r"|不|勿|未|无须|无需|禁止|严禁|别再|切忌|避免|省略|忽略|跳过|例外|除非|仅当|仅在|可选"
+    r'|[?“”「」『』‘’"\x60]'
+)
+_STATEMENT = re.compile(r"[^。!?;.]+[。!?;.]*")
 
 
 def _normalize(text: str) -> str:
@@ -66,6 +75,7 @@ class _Policy:
     exclusive: set[frozenset[str]]
     actions: dict[str, tuple[str, str]]
     pattern: re.Pattern
+    schema_version: int
 
 
 def _policy(raw: bytes) -> _Policy:
@@ -75,7 +85,7 @@ def _policy(raw: bytes) -> _Policy:
     if (
         set(data) != {"schema_version", "policy_id", "scopes", "exclusive_scopes", "rules"}
         or type(data["schema_version"]) is not int
-        or data["schema_version"] != 1
+        or data["schema_version"] not in (1, 2)
         or not isinstance(data["scopes"], dict)
         or not 1 <= len(data["scopes"]) <= 32
         or not isinstance(data["exclusive_scopes"], list)
@@ -106,6 +116,8 @@ def _policy(raw: bytes) -> _Policy:
         for side in ("require", "forbid"):
             _add_aliases(actions, rule[side], (name, side))
     for alias, (name, _) in actions.items():
+        if data["schema_version"] == 2 and re.search(r"[。!?;.]", alias):
+            raise ValueError("an action alias must fit within a statement")
         pattern = re.compile(_literal(alias))
         if any(other != name and pattern.search(text) for text, (other, _) in actions.items()):
             raise ValueError("nested aliases from different rules")
@@ -119,20 +131,47 @@ def _policy(raw: bytes) -> _Policy:
         exclusive,
         actions,
         re.compile(f"(?=({alternatives}))"),
+        data["schema_version"],
     )
 
 
-def _line_actions(line: str, policy: _Policy) -> tuple[set, bool]:
-    text = _normalize(line)
+def _actions(text: str, policy: _Policy) -> tuple[set, bool]:
     result, end = set(), 0
     for match in policy.pattern.finditer(text):
         if match.end(1) <= end:
             continue
-        if match.start() < end or _NEGATION.search(text, max(0, match.start() - 40), match.start()):
+        if match.start() < end:
+            return set(), True
+        if policy.schema_version == 1:
+            if _NEGATION.search(text, max(0, match.start() - 40), match.start()):
+                return set(), True
+        elif _UNCERTAIN.search(text, end, match.start()):
             return set(), True
         result.add(policy.actions[match[1]])
         end = match.end(1)
+    if policy.schema_version == 2 and result and _UNCERTAIN.search(text, end):
+        return set(), True
     return result, False
+
+
+def _line_actions(line: str, policy: _Policy):
+    """Keep schema 1 line matching and its serialized findings exactly replayable."""
+    text = _normalize(line)
+    if policy.schema_version == 1:
+        actions, uncertain = _actions(text, policy)
+        yield {}, actions, "ambiguous_action" if uncertain else None
+        return
+    index = 0
+    for match in _STATEMENT.finditer(text):
+        statement = match.group()
+        if not any(c.isalnum() for c in statement):
+            continue
+        index += 1
+        actions, uncertain = _actions(statement, policy)
+        reason = "ambiguous_action" if uncertain else None
+        if not actions and not uncertain:
+            reason = "unmapped_statement"
+        yield {"statement": index}, actions, reason
 
 
 def _decision(findings: list[dict]) -> str:
@@ -167,21 +206,25 @@ def _scan(root: Path, assets: dict[str, ContentAsset], policy: _Policy) -> dict:
         if scope is None:
             findings.append({"reason": "unknown_scope", "locations": [source]})
             continue
-        covered = ambiguous = False
+        covered = False
+        reported = set()
         for number, line in enumerate(raw.decode("utf-8").splitlines(), 1):
-            actions, uncertain = _line_actions(line, policy)
-            if uncertain and not ambiguous:
-                ambiguous = True
-                findings.append(
-                    {"reason": "ambiguous_action", "locations": [source | {"line": number}]}
-                )
-            for rule, side in sorted(actions):
-                covered = True
-                witness = hits[rule][side].setdefault(
-                    scope, source | {"line": number, "action": side, "matched_lines": 0}
-                )
-                witness["matched_lines"] += 1
-        if not covered and not ambiguous and asset.kind == AssetKind.EXPERIENCE:
+            counted = set()
+            for position, actions, reason in _line_actions(line, policy):
+                if reason == "unmapped_statement" and asset.kind != AssetKind.EXPERIENCE:
+                    continue
+                location = source | {"line": number} | position
+                if reason and reason not in reported:
+                    reported.add(reason)
+                    findings.append({"reason": reason, "locations": [location]})
+                for rule, side in sorted(actions - counted):
+                    covered = True
+                    witness = hits[rule][side].setdefault(
+                        scope, location | {"action": side, "matched_lines": 0}
+                    )
+                    witness["matched_lines"] += 1
+                counted.update(actions)
+        if not covered and not reported and asset.kind == AssetKind.EXPERIENCE:
             findings.append({"reason": "unmapped_lesson", "locations": [source]})
 
     for rule, groups in sorted(hits.items()):

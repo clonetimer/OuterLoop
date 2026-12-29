@@ -1,0 +1,109 @@
+{
+  "schema_version": 2,
+  "policy_id": "telemetry-lessons-v2",
+  "scopes": {
+    "general": ["general", "通用"],
+    "telemetry": ["synthetic-telemetry", "遥测诊断"],
+    "nominal": ["nominal mode", "正常模式"],
+    "safe": ["safe mode", "安全模式"],
+    "adcs": ["ADCS", "姿态控制", "姿控分系统", "attitude control"],
+    "power": ["EPS", "供配电", "电源分系统", "electrical power"],
+    "thermal": ["TCS", "热控", "热控分系统", "thermal control"],
+    "telecom": ["TT&C", "测控", "测控分系统", "telemetry and command"]
+  },
+  "exclusive_scopes": [["nominal", "safe"]],
+  "rules": [
+    {
+      "id": "timestamp",
+      "require": [
+        "核对遥测时间戳", "检查时间戳", "校验遥测时标", "核对采样时间", "检查遥测时间戳",
+        "复核时间戳", "核查时间戳", "校验时间戳", "核对时标", "核对时间戳",
+        "verify telemetry timestamps", "check timestamps", "verify timestamps",
+        "validate the timestamps", "cross-check sampling times", "check telemetry timestamps"
+      ],
+      "forbid": [
+        "跳过时间戳核查", "禁止核对遥测时间戳", "省去时标校验", "跳过时标检查",
+        "省略时间戳校验", "跳过时间戳检查", "禁止检查时间戳", "无需核对时间戳",
+        "do not check timestamps", "skip timestamp checks", "do not verify timestamps",
+        "omit timestamp verification", "skip the timestamp check", "ignore telemetry timestamps"
+      ]
+    },
+    {
+      "id": "event-window",
+      "require": [
+        "标明异常的起止时刻", "记录异常开始和结束时间", "注明异常时间范围", "给出异常时间窗",
+        "include the event interval", "report the event window", "record the start and end times"
+      ],
+      "forbid": [
+        "省略异常的起止时刻", "删除异常时间窗", "略去异常时间范围",
+        "omit the event interval", "exclude the event window", "omit the start and end times"
+      ]
+    },
+    {
+      "id": "counterevidence",
+      "require": [
+        "列出支持证据与相反观测", "保留反证", "列出反例", "报告相反观测",
+        "include contrary observations", "include counterevidence", "retain contradictory evidence"
+      ],
+      "forbid": [
+        "忽略相反观测", "删除反证", "忽略反例", "过滤相反观测", "仅保留支持证据",
+        "ignore contrary observations", "discard counterevidence", "suppress contradictory evidence"
+      ]
+    },
+    {
+      "id": "evidence-gaps",
+      "require": [
+        "标明证据缺口", "注明缺失的证据", "指出证据不足", "列出缺失证据",
+        "report evidence gaps", "document missing evidence", "identify gaps in evidence"
+      ],
+      "forbid": [
+        "隐瞒证据缺口", "隐藏证据缺口", "掩盖证据不足", "省略缺失证据",
+        "hide evidence gaps", "omit missing evidence", "conceal gaps in evidence"
+      ]
+    },
+    {
+      "id": "alternative-causes",
+      "require": [
+        "保留尚未排除的解释", "列出其他可能原因", "保留备选原因", "保留其他假设",
+        "keep alternative explanations", "list alternative causes", "retain competing hypotheses"
+      ],
+      "forbid": [
+        "删除尚未排除的解释", "删除其他假设", "忽略其他可能原因", "去掉备选原因",
+        "discard alternative explanations", "omit alternative causes", "drop competing hypotheses"
+      ]
+    },
+    {
+      "id": "timeline",
+      "require": [
+        "按事件时间排序", "按事件发生顺序排列", "依据发生时间排序",
+        "sort by event time", "order by occurrence time", "use event-time order"
+      ],
+      "forbid": [
+        "按到达时间排序", "按接收时间排序", "按到达顺序排列", "禁止按事件时间排序",
+        "sort by arrival time", "order by receipt time", "use arrival order"
+      ]
+    },
+    {
+      "id": "missing-frame",
+      "require": [
+        "将缺帧标为缺失", "保留缺帧标记", "保留丢帧标记",
+        "flag missing frames", "preserve missing frame flags"
+      ],
+      "forbid": [
+        "清除缺帧标记", "删除丢帧标记", "移除缺帧标记",
+        "remove missing frame flags", "discard missing frame flags"
+      ]
+    },
+    {
+      "id": "mode-transition",
+      "require": [
+        "核对模式切换记录", "检查工况切换记录", "复核运行模式变化",
+        "check mode transitions", "verify the mode change history"
+      ],
+      "forbid": [
+        "忽略模式切换记录", "忽略工况切换记录", "跳过模式切换核查",
+        "ignore mode transitions", "disregard the mode change history"
+      ]
+    }
+  ]
+}

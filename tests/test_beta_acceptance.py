@@ -46,6 +46,10 @@ def test_missing_or_truncated_workbench_fails_before_install(tmp_path, partial):
         for item in (
             "__init__.py",
             "series_report.html",
+            "evaluation_report.html",
+            "evaluation_report.py",
+            "workbench_flow.py",
+            "lesson_policy_v2.json",
             "offline_history.py",
             "cli.py",
             "workbench.py",

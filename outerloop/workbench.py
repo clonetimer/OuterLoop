@@ -14,7 +14,7 @@ from .identity import sha256_bytes
 from .offline_history import BUDGET, MODEL, build_demo
 from .registry import ContentRegistry
 from .series_trends import analyze_series_trends
-from .workbench_jobs import RunQueue, options
+from .workbench_jobs import RunQueue, options, publish_record
 
 _ID = re.compile("[a-f0-9]{16}")
 _INVALID = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError)
@@ -177,9 +177,12 @@ class Workspace:
             "series_sha256": sha256_bytes(state),
         }
         with self.lock:
-            with (root / "experiment.json").open("xb") as f:
-                f.write(json.dumps(marker, ensure_ascii=False).encode())
-            self.view(key)
+            self._local_view(key, root, marker)
+            publish_record(
+                root / "experiment.json",
+                json.dumps(marker, ensure_ascii=False).encode(),
+                exclusive=True,
+            )
 
     def view(self, key: str) -> dict:
         if not isinstance(key, str):
@@ -204,25 +207,28 @@ class Workspace:
                 raise ValueError("无效的实验编号")
             root = _directory(_directory(self.root) / key)
             marker = read_json(_bytes(root / "experiment.json"))
-            if marker.get("type") != "outerloop-synthetic-v1" or marker.get("id") != key:
-                raise ValueError("无效的演示记录")
-            if datetime.fromisoformat(marker["created"]).tzinfo is None:
-                raise ValueError("无效的创建时间")
-            trend = _report(root / "series")
-            if (
-                trend["provenance"]["model_spec"] != MODEL
-                or trend["series"]["state_sha256"] != marker["series_sha256"]
-                or not 2 <= len(trend["generations"]) <= 6
-            ):
-                raise ValueError("演示记录与原始摘要不一致")
-            return {
-                "id": key,
-                "name": _label(marker["name"], 48),
-                "created": marker["created"],
-                "readonly": False,
-                "trend": trend,
-                **_registry_snapshot(root, trend),
-            }
+            return self._local_view(key, root, marker)
+
+    def _local_view(self, key: str, root: Path, marker: dict) -> dict:
+        if marker.get("type") != "outerloop-synthetic-v1" or marker.get("id") != key:
+            raise ValueError("无效的演示记录")
+        if datetime.fromisoformat(marker["created"]).tzinfo is None:
+            raise ValueError("无效的创建时间")
+        trend = _report(root / "series")
+        if (
+            trend["provenance"]["model_spec"] != MODEL
+            or trend["series"]["state_sha256"] != marker["series_sha256"]
+            or not 2 <= len(trend["generations"]) <= 6
+        ):
+            raise ValueError("演示记录与原始摘要不一致")
+        return {
+            "id": key,
+            "name": _label(marker["name"], 48),
+            "created": marker["created"],
+            "readonly": False,
+            "trend": trend,
+            **_registry_snapshot(root, trend),
+        }
 
     def list(self) -> list[dict]:
         items = []

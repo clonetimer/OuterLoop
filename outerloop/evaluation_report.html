@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>综合评估报告 · $name</title>
+<style>
+:root{--ink:#14333e;--muted:#49636f;--line:#dae5e5;--green:#006f63;--red:#a43314}
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f3;color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{background:white;max-width:1000px;margin:28px auto;padding:34px 5%;border-top:6px solid var(--green)}
+h1,h2,p,dd,dl{margin:0}
+header,.pair,.status,footer{display:flex;justify-content:space-between;gap:8px 28px;align-items:center;flex-wrap:wrap}
+header,footer{color:var(--muted);font-size:13px}
+header strong{color:var(--green);letter-spacing:1px;font-size:16px}
+h1{font-size:29px;margin:18px 0 3px;line-height:1.4}
+h2{font-size:19px;line-height:1.35;margin-bottom:6px}
+section{margin:26px 0 0}
+p{color:var(--muted);font-size:14px}
+.status{margin-top:18px;padding:14px 18px;background:#edf8f5;border-left:4px solid var(--green)}
+.status div{min-width:0;flex:1 1 220px}
+.status span{font-size:13px;color:var(--muted)}
+.status strong{font-size:21px;display:block}
+.neutral{background:#f1f4f6;border-color:var(--muted)}
+.warning{background:#fff4ed;border-color:var(--red)}
+.warning .state,.loss{color:var(--red)}
+.gain,.pair strong{color:var(--green)}
+.action{margin-top:10px;color:var(--ink)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;padding:14px 0;border-block:1px solid var(--line);gap:12px}
+.metrics span{font-size:13px;color:var(--muted)}
+.metrics strong{font-size:24px;display:block}
+.metrics strong span{font:inherit}
+.metrics .gain{color:var(--green)}
+.metrics .loss{color:var(--red)}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px;text-align:right}
+td,th{padding:8px 9px;border-bottom:1px solid var(--line);position:relative}
+th{font-weight:600;background:#edf3f4;color:var(--muted);white-space:nowrap;font-size:13px}
+:is(td,th):first-child{text-align:left;max-width:240px}
+td i{position:absolute;bottom:1px;left:0;height:3px;background:#48a198}
+td .loss,.gain{font-weight:600}
+.pair{margin:12px 0 4px}
+.pair strong{font-size:19px;color:var(--ink)}
+dl{margin:10px 0 16px}
+dl div{display:grid;grid-template-columns:145px 1fr;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+footer{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
+@media screen and (max-width:740px){
+ main{margin:0;padding:20px 5%}h1{font-size:24px}
+ .metrics{grid-template-columns:repeat(2,1fr)}
+ dl div{grid-template-columns:1fr;gap:1px}dt{font-weight:600}
+}
+@page{size:A4;margin:14mm}
+@media print{
+ body{background:white;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{margin:0;padding:0;max-width:none;border-width:3px}
+ h1{font-size:18pt;margin-top:6pt}h2{font-size:12pt;break-after:avoid}
+ header{margin-top:4pt}header,footer,p,.status span,.metrics span{font-size:9pt}
+ header strong{font-size:10pt}
+ .status{margin-top:9pt;padding:7pt}
+ .status strong,.metrics strong,.pair strong{font-size:13pt}
+ .metrics{margin-top:7pt;padding:6pt 0}
+ section{margin-top:14pt}
+ .scroll{overflow:visible;margin-top:5pt}
+ table{min-width:0;font-size:9pt}th{font-size:8pt}
+ td,th{padding:4pt 3pt}
+ dl div{font-size:9pt;grid-template-columns:94pt 1fr;padding:3pt 0}
+ code{font-size:8pt}
+ .status,.metrics,header,dl div,tr,.pair{break-inside:avoid}
+ thead{display:table-header-group}
+ section>p,.pair{break-after:avoid}
+ .evidence,.cross,.review{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header><strong>OuterLoop</strong><span>实验编号 $identity</span></header>
+<h1>综合评估报告 · $name</h1>
+<p>$size 代实验　·　每代 $pairs 项配对任务　·　$scope</p>
+<div class="status $warning">
+  <div><span>末代原始判定</span><strong class="state">$version $state</strong></div>
+  <div><span>导出时的版本状态</span><strong>$registry</strong><p>$active</p></div>
+</div>
+<p class="action">$action</p>
+$history
+<div class="metrics">
+  <div><span>末代候选均分</span><strong>$r1</strong></div>
+  <div><span>较同代基线</span><strong>$delta</strong></div>
+  <div><span>低于历史最佳</span><strong>$declines / $pairs</strong></div>
+  <div><span>关键任务退化</span><strong>$critical 项</strong></div>
+</div>
+<section>
+  <h2>各代得分与原始判定</h2>
+  <p>色条表示候选均分，满格为 1。较上代比较相邻两代的候选均分。退化按每项任务截至当代的最高分计算。斜线后为退化项中曾标为关键的任务数。$changed</p>
+  $trend
+</section>
+<section class="review">
+  <h2>末代复核清单</h2>
+  <p>历史退化比例 $fraction。$limit 列出所有关键任务及低于同代基线或历史最佳的任务。</p>
+  $items
+</section>
+$cross
+<section class="evidence">
+  <h2>证据索引</h2>
+  <p>以下 SHA-256 摘要可与原始记录核对，仅列出有摘要的项目。$coverage</p>
+  $evidence
+  <p>各代之间存在依赖，不能作为独立重复实验。报告仅供复核，不能替代审批、身份验证或发布验收。</p>
+</section>
+<footer><strong>OuterLoop</strong><span>按实验数据授权范围保管</span></footer>
+</main>
+</body>
+</html>

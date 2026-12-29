@@ -15,7 +15,13 @@ import zipfile
 from email.parser import BytesParser
 from pathlib import Path
 
-_RESOURCES = ("workbench.html", "series_report.html", "lesson_policy.json")
+_RESOURCES = (
+    "workbench.html",
+    "series_report.html",
+    "evaluation_report.html",
+    "lesson_policy.json",
+    "lesson_policy_v2.json",
+)
 _ENTRY = """import sys
 if sys.version_info < (3, 10):
     sys.exit("OuterLoop requires Python 3.10 or newer.")
@@ -56,7 +62,7 @@ echo 'OuterLoop 需要 Python 3.10 或更高版本。请安装 Python 并将它�
 exit 1
 """
 
-_README = """OuterLoop R1.1  ·  离线实验工作台
+_README = """OuterLoop R1.2  ·  离线实验工作台
 
 请先完整解压。需要 Python 3.10 或更高版本和本机浏览器，无需安装第三方包。
 
@@ -67,7 +73,10 @@ Linux/macOS   在解压目录打开终端并运行 sh start.sh
 地址含本次会话凭据，请勿分享。按 Ctrl+C 停止服务，关闭浏览器标签页后服务仍会运行。
 
 新建实验使用合成数据。审核和回滚仅影响本地演示版本库，不会调用模型或发布版本。
-建议先创建四代和六代两个实验，在“跨实验对比”中选择“仅退化”，核对关键任务。
+首次使用可选择“引导演练”。根据提示审批、回滚、修订经验，再查看六代实验的退化。
+服务重启后，可在“引导演练”中选择已完成的四代与六代实验，按记录继续。
+“综合报告”生成可离线阅读和打印的 HTML，跨实验对比页还能导出含对比结果的报告。
+反馈只下载到本机，分享前请检查内容。
 “经验修订”可定位冲突和保存待审草案，草案不会自动进入当前版本。
 “运行记录”可查看进度，失败后可沿用参数新建独立实验。请保留原实验目录。
 “模型预检”只检查配置，无需密钥。请勿填写敏感信息。

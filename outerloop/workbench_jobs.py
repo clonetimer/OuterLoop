@@ -61,6 +61,27 @@ def _locked(file) -> bool:
         raise
 
 
+def publish_record(dest: Path, data: bytes, *, exclusive: bool = False):
+    """Stage complete bytes locally. A failed write or flush must not publish a partial file."""
+    path = None
+    try:
+        with NamedTemporaryFile(dir=dest.parent, delete=False) as temp:
+            path = Path(temp.name)
+            if temp.write(data) != len(data):
+                raise OSError("short record write")
+            temp.flush()
+            os.fsync(temp.fileno())
+        if not exclusive:
+            os.replace(path, dest)
+        elif os.name == "nt":
+            os.rename(path, dest)  # Windows refuses to replace an existing destination.
+        else:
+            os.link(path, dest)  # Atomic, create-only publication on POSIX.
+    finally:
+        if path is not None:
+            path.unlink(missing_ok=True)
+
+
 class RunQueue:
     """One background job per workspace. Other records are immutable on restart."""
 
@@ -101,13 +122,16 @@ class RunQueue:
             return file.read(16) == key.encode("ascii")
 
     def _write(self, job):
-        dest = self._path(job["id"])
-        with NamedTemporaryFile(dir=self.folder, delete=False) as temp:
-            temp.write(json_bytes(job))
+        publish_record(self._path(job["id"]), json_bytes(job))
+
+    def _record_outcome(self, job):
+        # Losing the final journal update cannot undo cancellation or a committed result.
+        # On restart the last persisted checkpoint still requires a full replay.
+        job.pop("progress_saved", None)
         try:
-            os.replace(temp.name, dest)
-        finally:
-            Path(temp.name).unlink(missing_ok=True)
+            self._write(job)
+        except (OSError, ValueError):
+            job["progress_saved"] = False
 
     def status(self, key: str) -> dict:
         with self.lock:
@@ -180,19 +204,20 @@ class RunQueue:
                 if not _locked(worker):
                     raise ValueError("已有实验正在运行")
                 worker.seek(1)
-                worker.write(key.encode("ascii"))
+                if worker.write(key.encode("ascii")) != len(key):
+                    raise OSError("short worker lock write")
                 self._write(job)
                 self.current = job
-                self.thread = Thread(
-                    target=self._run, args=(job, operation, worker), daemon=False
-                )
-                self.thread.start()
-            except RuntimeError as exc:
-                worker.close()
-                self.thread = None
-                job.update(status="failed", reason="worker")
-                self._write(job)
-                raise ValueError("实验线程无法启动") from exc
+                try:
+                    self.thread = Thread(
+                        target=self._run, args=(job, operation, worker), daemon=False
+                    )
+                    self.thread.start()
+                except (OSError, RuntimeError) as exc:
+                    self.thread = None
+                    job.update(status="failed", reason="worker")
+                    self._record_outcome(job)
+                    raise ValueError("实验线程无法启动") from exc
             except BaseException:
                 worker.close()
                 raise
@@ -233,7 +258,7 @@ class RunQueue:
         finally:
             with self.lock, worker:
                 job.update(status=status, reason=reason)
-                self._write(job)
+                self._record_outcome(job)
 
     def stop(self, key):
         with self.lock:
@@ -242,7 +267,7 @@ class RunQueue:
                 raise ValueError("请在发起实验的服务中停止运行")
             if job["status"] == "running" and job["phase"] != "verified":
                 self.current["status"] = "stopping"
-                self._write(self.current)
+                self._record_outcome(self.current)
             return self.status(key)
 
     def close(self):

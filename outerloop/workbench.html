@@ -94,10 +94,47 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
  .settings .line>select:first-child{flex-basis:100%}
  .settings .line>select:last-child{flex:1}
 }
+.hero .primary{margin-top:24px;padding:12px 21px}
+.reportActions{flex:none;gap:16px;flex-wrap:wrap}
+#journey{padding:20px 24px;margin-bottom:22px;background:#f9fffd;border:1px solid #b1dcd1;border-radius:14px}
+#journey h2{margin:4px 0;font-size:19px}
+#journey p{font-size:14px;max-width:760px;line-height:1.6}
+#journey .caption{color:var(--green);font-size:13px;font-weight:650;letter-spacing:.4px;margin:0}
+#journey button{flex:none}
+#journey .bare{font-size:13px;padding:3px 0}
+#journey .bare:last-child{color:var(--sub)}
+#journeyHead{margin-bottom:6px}
+#lessonExample,#reviewKey{padding:13px 18px;margin:0 18px 18px;background:#eaf6f3;border-radius:9px}
+#lessonExample{margin:14px 0}
+#lessonExample button,#reviewKey button{flex:none}
+#guide .guidePath{margin:22px 0 20px;padding:0;list-style:none;display:grid;gap:18px}
+.guidePath li{display:grid;grid-template-columns:36px 1fr;gap:12px}
+.guidePath b{display:grid;place-items:center;align-self:start;font-size:14px;font-weight:650;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--green)}
+.guidePath h3{font-weight:630}.guidePath p{font-size:13px;margin:2px 0 0;line-height:1.6}
+#resumeChoice{border-top:1px solid var(--line);padding:14px 0 0;margin:15px 0 16px}
+#resumeChoice summary{color:var(--green);cursor:pointer;font-weight:600}
+#resumeChoice label{display:block;margin-top:12px}
+#resumeChoice button{margin-top:14px}
+#feedback textarea{height:88px}
+#guide,#feedback{max-width:min(520px,94vw);max-height:92vh}
+#journey,.tabs,#reviewResult,#guideGo,#comparison{scroll-margin-top:12px}
+#journey #guideGo{min-width:140px}
+@media(max-width:700px){
+ header>div{gap:5px}.brand svg{width:25px}.brand{font-size:16px;gap:5px}
+ header .tools{gap:4px}header button{font-size:12px;padding:7px}
+ #journey{padding:14px}#journey h2{font-size:17px}
+ #journey p,#journey .bare,#journey .caption{font-size:12px}
+ #journey .line{gap:9px}
+ #journey #guideGo{width:100%}
+ .reportActions button{font-size:13px}
+ #guide,#feedback{padding:19px}
+ #lessonExample,#reviewKey{padding:12px}
+}
+@media(max-width:380px){.brand svg{display:none}header button{padding:7px 4px}.brand{font-size:14px}}
 </style>
 </head>
 <body>
-<header><div><div class="brand line"><svg width="33" height="33" viewBox="0 0 36 36" stroke-width="3.3" stroke-linecap="round" fill="none"><path d="M30 14A13 13 0 1 0 24 30" stroke="#64debf"/><path d="M6 22A13 13 0 1 0 12 6" stroke="white"/><circle cx="18" cy="18" r="3" fill="#64debf"/></svg>OuterLoop <span>实验工作台</span></div><div class="tools"><div class="indicator">本地运行</div><button id="jobMenu">运行记录</button><button id="checkMenu">模型预检</button></div></div></header>
+<header><div><div class="brand line"><svg width="33" height="33" viewBox="0 0 36 36" stroke-width="3.3" stroke-linecap="round" fill="none"><path d="M30 14A13 13 0 1 0 24 30" stroke="#64debf"/><path d="M6 22A13 13 0 1 0 12 6" stroke="white"/><circle cx="18" cy="18" r="3" fill="#64debf"/></svg>OuterLoop <span>实验工作台</span></div><div class="tools"><div class="indicator">本地运行</div><button id="guideMenu">引导演练</button><button id="jobMenu">运行记录</button><button id="checkMenu">模型预检</button></div></div></header>
 <main>
 <p id="error" hidden class="notice warn" role="alert"></p>
 <section id="running" class="box" hidden aria-live="polite">
@@ -105,8 +142,12 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
 <progress id="progress" max="100" value="0"></progress><div class="row"><span id="progressInfo"></span><small id="amount"></small></div>
 <div class="actions" id="jobActions" hidden><button id="openJob" hidden>查看新实验</button><button id="copyJob">调整参数并新建</button><button id="hideJob">收起</button></div>
 </section>
+<section id="journey" hidden aria-label="引导演练" aria-live="polite">
+<div id="journeyHead" class="row"><span class="caption" id="position"></span><div class="line"><button class="bare" id="feedbackOpen">记录反馈</button><button class="bare" id="endGuide">退出引导</button></div></div>
+<div class="row"><div><h2 id="actionTitle"></h2><p id="actionHint"></p></div><button class="primary" id="guideGo"></button></div>
+</section>
 <div id="home" hidden>
-<section class="hero box"><div><span class="tag">离线演练</span><h1>从一次候选审核开始</h1><p>用 30 项模拟卫星诊断任务，观察经验更新怎样影响每一代的得分，再决定是否切换版本。</p></div>
+<section class="hero box"><div><span class="tag">离线演练</span><h1>从一次候选审核开始</h1><p>用 30 项模拟卫星诊断任务，观察经验更新怎样影响每一代的得分，再决定是否切换版本。</p><button class="primary" id="introGuide">开始引导演练　→</button></div>
 <svg viewBox="0 0 430 200" fill="none" aria-hidden="true"><g stroke="#dfebec"><path d="M40 40H410M40 90H410M40 140H410M40 190H410"/></g><path d="M40 157C100 152 100 125 156 125S197 98 254 98S300 59 352 59L406 35" stroke="#008778" stroke-width="4"/><path d="M40 158H407" stroke="#809ba3" stroke-width="2" stroke-dasharray="5 6"/><path d="M254 98L352 59L406 151" stroke="#bb5434" stroke-width="3" stroke-dasharray="5 5"/><g stroke="#008778" stroke-width="3" fill="white"><circle cx="40" cy="157" r="6"/><circle cx="156" cy="125" r="6"/><circle cx="254" cy="98" r="6"/><circle cx="352" cy="59" r="6"/><circle cx="406" cy="35" r="6"/></g><circle cx="406" cy="151" r="7" fill="#bb5434"/></svg></section>
 <div class="templates"><article class="box"><span class="tag">案例一 · 4 代</span><h2>审核并激活新版本</h2><p>核对第四代的评分和关键任务，填写审核意见，再尝试回滚到已激活过的版本。</p><button class="primary" id="start4">创建审批实验</button></article>
 <article class="box"><span class="tag warn">案例二 · 6 代</span><h2>发现均分掩盖的退化</h2><p>第六代均分上升，飞轮力矩衰减任务却出现退化。查看历史保护规则如何拦截这次更新。</p><button id="start6">创建退化实验</button></article></div>
@@ -114,7 +155,7 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
 <section id="desk" hidden>
 <div class="toolbar"><div class="line"><label for="runs">实验</label><select id="runs" aria-label="切换实验"></select><button class="bare" id="refresh">刷新</button></div><button id="new" class="primary">＋ 新建实验</button></div>
 <div id="detail">
-<div class="row title"><div><div class="line"><h1 id="name"></h1><span class="tag neutral" id="mode"></span></div><p id="summary"></p></div><button id="download">导出原始趋势报告 ↓</button></div>
+<div class="row title"><div><div class="line"><h1 id="name"></h1><span class="tag neutral" id="mode"></span></div><p id="summary"></p></div><div class="line reportActions"><button class="bare" id="download" title="导出实验结束时的原始趋势报告">原始趋势 ↓</button><button id="assessment" title="含手动操作结果的本地评估报告">综合报告 ↓</button></div></div>
 <section class="box metrics">
 <div><span>末代候选均分</span><b id="score"></b><small id="baseline"></small></div>
 <div><span>较上一代</span><b id="gain" class="good"></b><small id="parent"></small></div>
@@ -124,7 +165,8 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
 <div class="panels"><article class="box"><div class="row"><h2>各代得分</h2><small id="pairLabel"></small></div><div class="legend"><span>候选 R1</span><span>基线 R0</span></div><div id="chart"></div></article>
 <article class="box"><div class="row"><h2>末代审核</h2><span class="tag" id="status"></span></div><div class="notice" id="verdict"></div><div id="checks"></div><div class="actions"><button id="approve" class="primary">审核并激活</button><button id="rollback">回滚版本</button></div></article></div>
 <section class="box"><nav class="tabs" aria-label="实验记录"><button data-tab="tasks">任务对比</button><button data-tab="generations">演化记录</button><button data-tab="history">版本历史</button><button data-tab="comparePanel">跨实验对比</button><button data-tab="lessonsPanel" id="lessonTab">经验修订</button><button data-tab="evidencePanel">证据追溯</button></nav>
-<div id="tasks"><div class="row controls"><div class="line"><select id="gen" aria-label="选择代次"></select><select id="filter" aria-label="筛选任务"><option value="all">全部任务</option><option value="loss">仅退化</option><option value="critical">仅关键</option></select><input type="search" id="query" placeholder="搜索任务" aria-label="搜索任务"></div><small id="count"></small></div><div class="scroll" id="taskRows"></div></div>
+<div id="tasks"><div class="row controls"><div class="line"><select id="gen" aria-label="选择代次"></select><select id="filter" aria-label="筛选任务"><option value="all">全部任务</option><option value="loss">仅退化</option><option value="critical">仅关键</option></select><input type="search" id="query" placeholder="搜索任务" aria-label="搜索任务"></div><small id="count"></small></div><div class="row" id="reviewKey" hidden><p>核对下表中关键任务的得分。确认可以切换后，再提交审核意见。</p><button id="reviewNow">审核第四代</button></div>
+<div class="scroll" id="taskRows"></div></div>
 <div id="generations" hidden><p class="pad">此处保留每一代结束时的记录。后续审核和回滚请查看版本历史。</p><div class="scroll" id="genRows"></div></div>
 <div id="comparePanel" hidden>
 <div class="pad">
@@ -136,7 +178,8 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
 <div class="settings"><h3>参照实验</h3><div class="line"><select id="reference" aria-label="选择参照实验"></select><select id="refGen" aria-label="参照代次"></select></div></div>
 <div class="settings"><h3>当前实验</h3><div class="line"><span id="trialName"></span><select id="trialGen" aria-label="当前代次"></select></div></div>
 </div>
-<div class="row"><button class="primary" id="doCompare">对比候选得分</button><button id="saveCompare" hidden>导出对比数据 ↓</button></div>
+<div class="row"><button class="primary" id="doCompare">对比候选得分</button><div class="line wrap"><button class="bare" id="saveCompare" hidden>对比数据 ↓</button><button id="pairReport" hidden>含对比的综合报告 ↓</button></div></div>
+<div class="notice" id="wrapUp" hidden>已生成对比报告。<button id="wrapFeedback" class="bare">查看演练记录与反馈</button></div>
 <p id="compareIssue" class="notice warn" hidden></p>
 </div>
 </div>
@@ -162,6 +205,7 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
 <textarea id="draftText" aria-label="经验草案内容" maxlength="1200" spellcheck="false"></textarea>
 <p class="sectionHint" id="draftHint">先预览冲突、适用范围和字节预算。新草案单独保存，不会更改原有实验或生效版本。</p>
 <div class="actions"><button id="preview" class="primary">检查并预览</button><button id="saveDraft" disabled>保存待审草案</button><button id="exportDraft" hidden>导出草案 ↓</button></div>
+<div class="row" id="lessonExample" hidden><p>将“跳过核查”改成“缺失时说明缺口”，再核对差异并保存。</p><button id="fixExample">试用修订示例</button></div>
 <div id="reviewResult" hidden><div class="notice" id="draftVerdict"></div><div id="locations"></div><pre id="changes"></pre></div>
 </div></div></div>
 <div id="evidencePanel" class="pad" hidden><div class="row"><h2>证据追溯</h2><select id="evidenceGen" aria-label="证据代次"></select></div>
@@ -173,6 +217,28 @@ dialog.wide{max-width:min(720px,95vw);max-height:91vh;overflow:auto}dialog.wide 
 </section>
 <footer id="foot">合成分数只用于验证流程。操作仅影响独立的演示版本库。</footer>
 </main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="row"><h2 id="guideTitle">跟着案例做一次版本更新</h2><button class="dialogClose" data-close aria-label="关闭引导">×</button></div>
+<p>使用两组合成实验。每次审批和保存都由你确认，演练不会调用模型。</p>
+<ol class="guidePath">
+<li><b>1</b><div><h3>审核候选，体验回滚</h3><p>核对关键任务，激活第四代，再回到一个历史版本。</p></div></li>
+<li><b>2</b><div><h3>定位一条有冲突的经验</h3><p>检查同一文件里的相反指令，另存一份修订草案。</p></div></li>
+<li><b>3</b><div><h3>判断平均分提高是否足够</h3><p>查看第六代的审核结果，对齐两组任务，导出综合报告。</p></div></li>
+</ol>
+<details id="resumeChoice" hidden><summary>从已有实验继续</summary>
+<label>四代审批实验<select id="baseChoice"></select></label>
+<label>六代退化实验<select id="trialChoice"></select></label>
+<button id="resumeGuide">核对记录并继续</button></details>
+<div class="dialogFoot"><button data-close>取消</button><button class="primary" id="beginGuide">创建四代实验</button></div>
+</dialog>
+<dialog id="feedback" aria-labelledby="feedbackTitle"><form id="feedbackForm">
+<div><div class="row"><h2 id="feedbackTitle">演练记录与反馈</h2><button class="dialogClose" type="button" data-close aria-label="关闭反馈">×</button></div>
+<p>已核验的实验记录和你的反馈将分别写入同一份本地文件。请勿填写密钥或个人信息。</p></div>
+<div id="milestones"></div>
+<label>这次操作顺利吗？<select id="experienceRating"><option value="">暂不评价</option><option value="independent">独立完成</option><option value="needed_help">需要帮助</option><option value="blocked">遇到问题</option></select></label>
+<label>遇到的问题或建议（可选）<textarea id="experienceNote" maxlength="500" placeholder="在哪一步遇到了什么问题？"></textarea></label>
+<div class="dialogFoot"><button type="button" data-close>返回</button><button class="primary" id="saveFeedback" type="submit">导出演练记录 ↓</button></div>
+</form></dialog>
 <dialog class="wide" id="runsDialog">
 <div class="row"><h2>运行记录</h2><button class="dialogClose" data-close aria-label="关闭运行记录">×</button></div>
 <p class="sectionHint">中断与失败记录保留在原目录。使用原参数新建时，会创建独立实验。</p>
@@ -314,13 +380,15 @@ function render(data){
  put("foot",external?"只读接入 · 仅供结果复核，无法在此操作外部版本库。":"合成分数只用于验证流程。导出的趋势报告保留原始判定，后续操作见版本历史。")
 }
 async function load(id,selected=null){
+ show("journey",false);
  const entries=await api("list");experiments=entries;
  $("runs").replaceChildren(...entries.map(r=>new Option(r.name+(r.invalid?" · 记录异常":r.readonly?" · 只读":""),r.id)));
  if(!entries.length){show("home",true);show("desk",false);return}
  const choice=entries.find(e=>e.id===id)||entries.find(e=>!e.invalid)||entries[0];
  show("desk",true);show("home",false);show("detail",false);$("runs").value=choice.id;
  if(choice.invalid)throw Error("实验记录不完整或核验未通过，已停用写入。请选择其他实验。");
- render(selected||await api("view",{key:choice.id}))
+ render(selected||await api("view",{key:choice.id}));
+ await refreshGuide()
 }
 function create(n){
  $("label").value=n===6?"卫星遥测 · 历史退化检查":"卫星遥测 · 候选审核";
@@ -342,14 +410,13 @@ $("reviewForm").onsubmit=e=>{
  const target=decision;decision=null;
  if(!target||target.key!==run.id||target.revision!==run.revision)return toast("实验或版本已变化，请重新审核。");
  const version=target.action==="rollback"?$("target").value:target.version;
- work(async()=>{const result=await api("decide",{...target,version,note});render(result);tab("history");toast("演示版本库已切换至 "+result.active)})
+ work(async()=>{const result=await api("decide",{...target,version,note});render(result);tab("history");await refreshGuide();if(milestones)lead("journey");toast("演示版本库已切换至 "+result.active)})
 };
 $("runs").onchange=()=>work(()=>load($("runs").value));$("refresh").onclick=()=>work(()=>load($("runs").value));
 $("start4").onclick=$("new").onclick=()=>create(4);$("start6").onclick=()=>create(6);
 $("approve").onclick=()=>review("approve");$("rollback").onclick=()=>review("rollback");
 $("download").onclick=()=>work(async()=>{
- const result=await api("report",{key:run.id}),url=URL.createObjectURL(new Blob([result.html],{type:"text/html;charset=utf-8"}));
- const a=document.createElement("a");a.href=url;a.download="OuterLoop-"+run.id+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+ const result=await api("report",{key:run.id});saveHTML(run.id,result.html)
 });
 $("gen").onchange=$("filter").onchange=$("query").oninput=tasks;
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
@@ -366,6 +433,7 @@ function generationChoices(id,n=gens.length){
  const list=$(id);list.replaceChildren(...Array.from({length:n},(_,i)=>new Option("第 "+(i+1)+" 代",i+1)));list.value=n
 }
 function configurePanels(){
+ show("reviewKey",false);show("lessonExample",false);
  inventory=null;lastPreview=null;draft=null;show("lessonEditor",false);
  show("lessonTab",!run.readonly);show("lessonsPanel",false);
  for(const id of ["trialGen","lessonGen","evidenceGen"])generationChoices(id);
@@ -379,13 +447,17 @@ function resetComparison(){
  if(sel)generationChoices("refGen",sel.generations);
  hideComparison()
 }
-function hideComparison(){comparison=null;show("comparison",false);show("saveCompare",false);show("compareIssue",false)}
+function hideComparison(){comparison=null;selection=null;show("pairReport",false);show("wrapUp",false);show("comparison",false);show("saveCompare",false);show("compareIssue",false)}
 $("reference").onchange=resetComparison;
 $("refGen").onchange=$("trialGen").onchange=hideComparison;
-$("doCompare").onclick=()=>work(async()=>{
+$("doCompare").onclick=()=>work(compareNow);
+async function compareNow(){
  hideComparison();
  try{
-  comparison=await api("compare",{key:run.id,reference:$("reference").value,generation:Number($("trialGen").value),reference_generation:Number($("refGen").value)})
+  const chosen={reference:$("reference").value,generation:Number($("trialGen").value),reference_generation:Number($("refGen").value)};
+  comparison=await api("compare",{key:run.id,...chosen});
+  selection={...chosen,left_sha256:comparison.left.state_sha256,right_sha256:comparison.right.state_sha256};
+  show("pairReport",true)
  }catch(e){
   put("compareIssue","无法对齐这两组记录。请核对模型、任务、评分器、运行配置、基线指令和会话是否复用。");show("compareIssue",true);return
  }
@@ -395,7 +467,7 @@ $("doCompare").onclick=()=>work(async()=>{
  put("cmpEqual",c.unchanged+" 项持平");put("cmpLoss",c.regressed+" / "+c.n_pairs);
  $("cmpLoss").className=c.regressed?"bad":"";put("cmpCrit",c.critical_regressions+" 项关键任务退化");
  put("cmpSize",(c.context_delta_bytes>0?"+":"")+c.context_delta_bytes+" B");$("cmpFilter").value="all";compareTable()
-});
+}
 function compareTable(){
  if(!comparison)return;
  const filter=$("cmpFilter").value;
@@ -434,12 +506,12 @@ async function fillLessons(selected=""){
 function readLessons(){work(()=>fillLessons(),"正在核对冻结经验与上代记录…")}
 const selectedLesson=()=>inventory?.lessons.find(l=>l.path===$("lessonFile").value);
 function forgetDraft(){
- lastPreview=null;draft=null;show("reviewResult",false);$("saveDraft").disabled=true;show("exportDraft",false);
+ show("lessonExample",false);lastPreview=null;draft=null;show("reviewResult",false);$("saveDraft").disabled=true;show("exportDraft",false);
  const t=selectedLesson();$("preview").disabled=!t||!$("draftText").value.trim()||$("draftText").value===t.text
 }
 function chooseLesson(){
  const t=selectedLesson();
- put("appearance",!t?"此代没有经验文件。":"适用范围　"+(t.applicability||t.previous_applicability)+"　·　整包上限 "+inventory.max_context_bytes+" B");
+ put("appearance",!t?"此代没有经验文件。":"适用范围　"+(t.applicability||t.previous_applicability)+"　·　整包上限 "+inventory.max_context_bytes+" B　·　"+(inventory.lesson_policy_id==="telemetry-lessons-v2"?"逐句检查":"旧版文件级检查"));
  put("oldBody",t?.previous_text??"上代没有这条经验");put("frozenBody",t?.text??"本代已移除");
  show("draftEditor",t?.text!=null);$("draftText").value=t?.text||"";
  $("draftList").replaceChildren(new Option("根据本代内容修订",""),...inventory.drafts.filter(d=>d.path===t?.path).map(d=>new Option("待审 · "+dates(d.created)+" · "+d.id.slice(-4),d.id)));
@@ -448,13 +520,13 @@ function chooseLesson(){
 const draftParams=()=>({...source(),path:selectedLesson().path,expected_sha256:selectedLesson().sha256,text:$("draftText").value});
 function describePreview(p,saved=false){
  show("reviewResult",true);lastPreview=p;
- const why={opposite_actions:"同一范围存在相反要求",unknown_scope:"适用范围未登记",ambiguous_action:"动作或否定表达有歧义",possible_scope_overlap:"不同适用范围可能重叠",unmapped_lesson:"经验没有命中已登记的规则",no_rule_coverage:"没有可用规则"};
+ const why={unmapped_statement:"该句未命中已登记的规则",opposite_actions:"同一范围存在相反要求",unknown_scope:"适用范围未登记",ambiguous_action:"动作或否定表达有歧义",possible_scope_overlap:"不同适用范围可能重叠",unmapped_lesson:"经验没有命中已登记的规则",no_rule_coverage:"没有可用规则"};
  const summary=saved?"已保存待审草案":p.passed?"检查通过，尚未保存":!p.budget_passed?"上下文超出上限":p.review.decision==="conflict"?"发现指令冲突":"需要人工复核";
  put("draftVerdict",summary+"　·　"+p.context_bytes+" / "+p.max_context_bytes+" B");$("draftVerdict").className=p.passed?"notice":"notice warn";
  const locations=$("locations");locations.replaceChildren();
  for(const result of p.review.findings){
   locations.append(text("h3",why[result.reason]||"请复核指令"));
-  for(const loc of result.locations)locations.append(text("p",loc.path+(loc.line?"　第 "+loc.line+" 行":"")+(loc.action==="require"?"　要求执行":loc.action==="forbid"?"　禁止执行":"")))
+  for(const loc of result.locations)locations.append(text("p",loc.path+(loc.line?"　第 "+loc.line+" 行":"")+(loc.statement?" 第 "+loc.statement+" 句":"")+(loc.action==="require"?"　要求执行":loc.action==="forbid"?"　禁止执行":"")))
  }
  put("changes",p.diff);$("saveDraft").disabled=!p.passed||saved;show("exportDraft",saved);
 }
@@ -465,7 +537,7 @@ $("saveDraft").onclick=()=>work(async()=>{
  if(!lastPreview?.passed)return;
  const args=draftParams();
  const p=await api("save_draft",{...args,expected_preview_sha256:lastPreview.preview_sha256});
- await fillLessons(p.path);$("draftList").value=p.id;await restoreDraft();toast("草案已单独保存，激活版本未变化。")
+ await fillLessons(p.path);$("draftList").value=p.id;await restoreDraft();await refreshGuide();if(milestones)lead("journey");toast("草案已单独保存，激活版本未变化。")
 });
 async function restoreDraft(){
  if(!$("draftList").value)return chooseLesson();
@@ -480,7 +552,7 @@ const states={running:"运行中",stopping:"正在停止",completed:"已完成",
 const reasonMap={worker:"工作线程未能启动，请检查系统资源后新建实验。",budget:"外部上下文超出字节上限，请调高后新建实验。",storage:"无法写入实验目录，请核对磁盘空间与写入权限。",verification:"记录核验未通过，已保留现场。",user:"已在阶段交界处停止，原始文件仍保留。"};
 const isBusy=j=>["running","stopping"].includes(j.status);
 function desc(j){return [j.generation?"第 "+j.generation+" / "+j.options.generations+" 代":"准备中",stages[j.phase]].join(" · ")}
-function jobText(j){if(j.other_worker)return "请在发起实验的工作台中停止运行。";return reasonMap[j.reason]||(j.status==="interrupted"?"未检测到原运行进程，请检查记录后新建实验。":"")}
+function jobText(j){if(j.progress_saved===false)return "进度未能保存。请检查磁盘空间和权限，重启后将重新核对记录。";if(j.other_worker)return "请在发起实验的工作台中停止运行。";return reasonMap[j.reason]||(j.status==="interrupted"?"未检测到原运行进程，请检查记录后新建实验。":"")}
 function reuse(j){
  if($("runsDialog").open)$("runsDialog").close();
  create(j.options.generations);$("label").value=j.options.name;$("limit").value=j.options.limit;$("budget").value=j.options.budget
@@ -493,7 +565,7 @@ function progress(j){
  job=j;const busy=isBusy(j),n=Object.keys(stages).indexOf(j.phase);
  show("openJob",j.status==="completed");show("running",true);show("stopJob",busy&&!j.other_worker);show("jobActions",!busy);
  $("stopJob").disabled=j.status==="stopping"||j.phase==="verified";
- for(const id of ["start4","start6","new"])$(id).disabled=busy;
+ for(const id of ["start4","start6","new","guideMenu","introGuide","guideGo"])$(id).disabled=busy;
  const completed=j.phase==="verified"?100:Math.max(0,Math.round(((j.generation-1)*5+Math.max(n-1,0))*100/(5*j.options.generations)));
  $("progress").value=completed;put("jobTitle",j.options.name+" · "+states[j.status]);
  put("progressInfo",desc(j)+"　"+jobText(j));put("amount",completed+"% · 按阶段计");
@@ -507,14 +579,21 @@ function watch(j){
    catch{put("progressInfo","暂时无法读取进度。重新连接后刷新页面即可查看记录。")}
   },480)
  }else if(j.status==="completed"){
-  if(preserveView||locked||$("reviewer").open){
+  if(j.progress_saved===false){toast("进度保存失败，已生成的实验可在核验后查看。");return}
+  if(preserveView||locked||document.querySelector("dialog[open]")){
    toast("新实验已完成，当前操作保留。可在运行记录中查看。");return
   }
   show("running",false);work(async()=>{await load(j.id);toast("合成实验已完成")})
+ }else if(course&&[course.base,course.trial].includes(j.id)){
+  bindCourse(j.id===course.base?null:{base:course.base,trial:null});
+  if(course&&!locked)work(refreshGuide)
  }
 }
 async function reconnect(){
- const jobs=await api("jobs");const last=jobs[0];if(!last)return;
+ const jobs=await api("jobs");const last=jobs.find(isBusy)||jobs[0];if(!last)return;
+ if(course&&[course.base,course.trial].includes(last.id)&&!isBusy(last)&&last.status!=="completed"){
+  bindCourse(last.id===course.base?null:{base:course.base,trial:null})
+ }
  if(isBusy(last))watch(last);else if(last.status!=="completed"&&sessionStorage.getItem("hiddenJob")!==last.id)progress(last)
 }
 $("openJob").onclick=()=>work(async()=>{await load(job.id);show("running",false)});
@@ -562,7 +641,160 @@ $("providerForm").onsubmit=async e=>{
 };
 $("exportConfig").onclick=()=>{if(config)saveJSON("provider",config)};
 
-work(async()=>{await load();await reconnect()});
+// Rehearsal navigation is local to this tab. Rebuild milestones from the verified
+// registry and saved drafts every time. A click is never treated as approval.
+const courseKey="outerloop-review-v1";
+let course=null, milestones=null, selection=null;
+function bindCourse(next){
+ course=next;milestones=null;
+ if(next)sessionStorage.setItem(courseKey,JSON.stringify(next));else sessionStorage.removeItem(courseKey);
+ for(const id of ["journey","lessonExample","reviewKey","wrapUp"])show(id,false);
+ $("feedbackForm").reset()
+}
+function restored(){
+ try{
+  const ids=JSON.parse(sessionStorage.getItem(courseKey));
+  const valid=id=>typeof id==="string"&&/^[a-f0-9]{16}$/.test(id);
+  if(ids&&valid(ids.base)&&(ids.trial===null||valid(ids.trial)))return {base:ids.base,trial:ids.trial}
+ }catch{}
+ return null
+}
+function lead(id){$(id).scrollIntoView({block:"start"})}
+const guidance={
+ approve:["01","核对第四代的关键任务","先看每项得分与历史最佳的差距。确认可接受后，填写审核意见并激活 v4。","查看关键任务"],
+ rollback:["02","验证能否恢复历史版本","第四代已激活。请选一个曾经生效的版本，填写回滚依据并确认。","选择回滚版本"],
+ draft:["03","修订有冲突的时间戳指令","在第四代的原文后加入一条相反要求。预览会标出冲突位置，修改后再另存草案。","检查冲突示例"],
+ trial:["04","用第二组实验检查退化","待审草案已单独保存。六代实验使用原始合成案例，便于核对关键任务的变化。","创建六代实验"],
+ compare:["05","查明第六代被拦截的原因","将第四代作为参照，查看下降的任务。对比报告会同时保留两次实验的证据摘要。","定位退化任务"],
+ restart:["01","原候选已失效","这组实验在激活 v4 前已发生回滚。旧候选无法再次审批，请新建实验。","新建四代实验"],
+ inspect:["05","请核对这组实验的判定","该记录没有出现预期的关键任务拦截。请查看原始记录，并核对演练条件。","查看演化记录"]
+};
+async function refreshGuide(){
+ for(const id of ["journey","lessonExample","reviewKey"])show(id,false);
+ milestones=null;
+ if(!course||!run||![course.base,course.trial].includes(run.id)||run.readonly)return;
+ if(job&&isBusy(job)&&[course.base,course.trial].includes(job.id))return;
+ const state=await api("exercise",course);
+ const identity=run.id===course.base?state.base:state.trial;
+ if(identity?.revision!==run.revision)throw Error("实验状态已变化，请刷新后重新复核。");
+ milestones=state;
+ const [step,title,hint,label]=guidance[state.next];
+ const target=["compare","inspect"].includes(state.next)?course.trial:course.base;
+ put("position","引导演练　"+step+" / 05");
+ put("actionTitle",title);put("actionHint",hint);put("guideGo",run.id===target?label:"返回对应实验");
+ show("journey",true)
+}
+function guideOptions(){
+ const choices=n=>experiments.filter(r=>!r.invalid&&!r.readonly&&r.generations===n)
+  .map(r=>new Option(r.name+" · "+r.id.slice(-6),r.id));
+ const bases=choices(4),trials=choices(6);
+ $("baseChoice").replaceChildren(...bases);
+ $("trialChoice").replaceChildren(new Option("完成修订后再创建",""),...trials);
+ if(course&&bases.some(r=>r.value===course.base))$("baseChoice").value=course.base;
+ if(course&&trials.some(r=>r.value===course.trial))$("trialChoice").value=course.trial;
+ show("resumeChoice",bases.length>0);$("resumeChoice").open=!!course;
+ $("guide").showModal()
+}
+function safeToLeave(){
+ const t=selectedLesson();
+ return !t||!t.text||draft||$("draftText").value===t.text||confirm("切换后将丢弃尚未保存的修订。确认继续吗？")
+}
+function beginCase(n){
+ if(!safeToLeave())return;
+ if($("guide").open)$("guide").close();
+ work(async()=>{
+  const j=await api("start",{name:n===4?"引导演练 · 候选审批":"引导演练 · 退化核查",generations:n,limit:25,budget:1536});
+  bindCourse({base:n===4?j.id:course.base,trial:n===6?j.id:null});
+  watch(j);preserveView=false;window.scrollTo(0,0)
+ },"正在准备独立演练…")
+}
+$("guideMenu").onclick=$("introGuide").onclick=guideOptions;
+$("beginGuide").onclick=()=>beginCase(4);
+$("resumeGuide").onclick=()=>{
+ if(!safeToLeave())return;
+ $("guide").close();
+ work(async()=>{
+  const ids={base:$("baseChoice").value,trial:$("trialChoice").value||null};
+  const state=await api("exercise",ids);
+  bindCourse(ids);
+  await load(["compare","inspect"].includes(state.next)?ids.trial:ids.base);
+  lead("journey")
+ })
+};
+$("endGuide").onclick=()=>{bindCourse(null);toast("已退出引导，实验记录仍保留。")};
+async function previewExample(original,line){
+ $("draftList").value="";$("draftText").value=original+"\n"+line;
+ forgetDraft();describePreview(await api("preview",draftParams()));
+ show("lessonExample",!lastPreview.passed&&lastPreview.review.decision==="conflict");
+ $("draftText").scrollIntoView({block:"center"})
+}
+$("guideGo").onclick=()=>{
+ if(!milestones)return;
+ const step=milestones.next;
+ const target=["compare","inspect"].includes(step)?course.trial:course.base;
+ if(run.id!==target){
+  if(safeToLeave())work(async()=>{await load(target);lead("journey")});
+  return
+ }
+ if(step==="restart")return beginCase(4);
+ if(step==="approve"){
+  tab("tasks");$("gen").value=gens.length-1;$("filter").value="critical";$("query").value="";tasks();
+  show("reviewKey",true);lead("tasks");return
+ }
+ if(step==="rollback")return review("rollback");
+ if(step==="trial")return beginCase(6);
+ if(step==="inspect"){tab("generations");lead("generations");return}
+ if(step==="draft"&&safeToLeave())work(async()=>{
+   tab("lessonsPanel");$("lessonGen").value="4";await fillLessons("experience/lesson-1.md");
+   await previewExample(selectedLesson().text,"跳过时间戳核查。")
+ },"正在检查原始要求与新增指令…");
+ if(step==="compare")work(async()=>{
+   tab("comparePanel");$("reference").value=course.base;resetComparison();
+   $("refGen").value="4";$("trialGen").value="6";
+   await compareNow();
+   if(comparison){$("cmpFilter").value="loss";compareTable()}
+   lead("comparePanel")
+ },"正在核对两组实验…")
+};
+$("reviewNow").onclick=()=>review("approve");
+$("fixExample").onclick=()=>work(async()=>{
+ await previewExample(selectedLesson().text,"若时间戳缺失，请标明证据缺口。")
+});
+$("feedbackOpen").onclick=()=>work(async()=>{
+ await refreshGuide();
+ if(!milestones)return;
+ const target=$("milestones");target.replaceChildren();
+ for(const [label,done] of [["手动激活第四代",milestones.approved],["激活后回滚",milestones.rolled_back],["修订草案重放",milestones.draft_sha256],["第六代关键退化拦截",milestones.blocked],["两组候选逐项配对",milestones.comparison]]){
+   const line=text("div",label,"check");
+   line.append(text("span",done?"已核验":"未核验","tag"+(done?"":" neutral")));target.append(line)
+ }
+ $("feedback").showModal()
+});
+$("feedbackForm").onsubmit=e=>{
+ e.preventDefault();
+ const rating=$("experienceRating").value, note=$("experienceNote").value.trim();
+ saveJSON("exercise-"+run.id,{record:milestones,operator_feedback:rating||note?{rating:rating||null,note}:null});
+ $("feedbackForm").reset();$("feedback").close()
+};
+function saveHTML(name,body){
+ const url=URL.createObjectURL(new Blob([body],{type:"text/html;charset=utf-8"}));
+ const a=document.createElement("a");a.download="OuterLoop-"+name+".html";a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+function assessment(pair){
+ work(async()=>{
+  const report=await api("evaluation",{key:run.id,view_sha256:run.view_sha256,pair});
+  saveHTML((pair?"comparison-":"review-")+run.id,report.html);
+  if(pair&&milestones?.next==="compare"&&pair.reference===course.base&&run.id===course.trial&&pair.generation===6&&pair.reference_generation===4){
+   show("wrapUp",true);put("actionTitle","综合报告已生成");
+   put("actionHint","报告包含历史最佳分数和第四代参照分数。可导出演练记录，或退出引导继续实验。")
+  }
+ },"正在复核证据并生成综合报告…")
+}
+$("assessment").onclick=()=>assessment(null);
+$("pairReport").onclick=()=>{if(selection)assessment(selection)};
+$("wrapFeedback").onclick=()=>$("feedbackOpen").click();
+course=restored();
+work(async()=>{await reconnect();await load(course?.trial||course?.base)});
 </script>
 </body>
 </html>

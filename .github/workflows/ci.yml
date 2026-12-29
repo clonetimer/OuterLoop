@@ -44,6 +44,19 @@ jobs:
       - run: python -I scripts/package_workbench.py --wheel dist --output workbench.zip
       - run: python -m zipfile -e workbench.zip portable
       - run: python -I -S scripts/verify_portable.py portable/OuterLoop.pyz
+      - name: Check repeated runs, interruption and recovery
+        run: python -I -S scripts/verify_resilience.py portable/OuterLoop.pyz --cycles 3
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: "24"
+      - name: Exercise guided review in Chrome
+        if: runner.os == 'Linux'
+        run: |
+          mkdir "$RUNNER_TEMP/guide"
+          cp scripts/verify_guided_ui.mjs "$RUNNER_TEMP/guide/"
+          npm install --prefix "$RUNNER_TEMP/guide" --ignore-scripts --no-audit --no-fund --no-package-lock puppeteer-core@26.3.0
+          node "$RUNNER_TEMP/guide/verify_guided_ui.mjs" portable/OuterLoop.pyz
       - name: Test Windows launcher
         if: runner.os == 'Windows'
         shell: cmd

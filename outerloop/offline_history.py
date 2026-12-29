@@ -64,6 +64,7 @@ LESSONS = (
     "报告摘要按事件时间排序，注明需要补充的观测。",
 )
 MODEL = "mockllm/outerloop-demo"
+LESSON_POLICY = "lesson_policy_v2.json"
 BUDGET = 1536
 BASE = "请根据遥测记录撰写诊断报告。"
 
@@ -163,7 +164,7 @@ def build_demo(
     output.mkdir(parents=True, exist_ok=False)
     source = output / "synthetic-observations"
     source.mkdir()
-    policy = files("outerloop").joinpath("lesson_policy.json").read_bytes()
+    policy = files("outerloop").joinpath(LESSON_POLICY).read_bytes()
     previous = []
 
     def stage(index, phase):

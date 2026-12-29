@@ -50,7 +50,7 @@ inventory = lesson_inventory(
 lesson = next(x for x in inventory["lessons"] if x["path"] == "experience/lesson-1.md")
 checks = {
     "expected_tree_sha256": pin,
-    "policy": files("outerloop").joinpath("lesson_policy.json").read_bytes(),
+    "policy": files("outerloop").joinpath("lesson_policy_v2.json").read_bytes(),
     "max_context_bytes": 1536,
 }
 edit = {

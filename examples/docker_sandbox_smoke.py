@@ -46,6 +46,56 @@ def _failure_smoke(image: str, root: Path) -> None:
     print("Docker nonzero exit, bounded timeout and cleanup PASS")
 
 
+def _pressure_smoke(image: str, root: Path) -> None:
+    # A small, isolated cgroup. The parent holds each child on its own stdin,
+    # never starts more than four and waits for all of them before retrying.
+    script = r"""
+import errno
+import pathlib
+import subprocess
+import sys
+
+cgroup = pathlib.Path("/sys/fs/cgroup")
+assert int((cgroup / "pids.max").read_text()) == 4
+children = []
+try:
+    for _ in range(4):
+        try:
+            children.append(subprocess.Popen(
+                [sys.executable, "-I", "-S", "-c", "import sys; sys.stdin.read(1)"],
+                stdin=subprocess.PIPE,
+            ))
+        except OSError as exc:
+            if exc.errno != errno.EAGAIN or not children:
+                raise
+            assert int((cgroup / "pids.current").read_text()) == 4
+            break
+    else:
+        raise RuntimeError("child count exceeded declared PID budget")
+finally:
+    for proc in children:
+        proc.stdin.close()
+    for proc in children:
+        assert proc.wait(timeout=5) == 0
+subprocess.run([sys.executable, "-I", "-S", "-c", "pass"], timeout=5, check=True)
+pathlib.Path("/output/recovered").touch()
+"""
+    output = root / "pid-pressure"
+    result = run_docker_sandbox(
+        image=image,
+        command=["python", "-I", "-S", "-c", script],
+        evidence_dir=root / "evidence",
+        output_dir=output,
+        timeout_seconds=30,
+        cpus=1,
+        memory="256m",
+        pids_limit=4,
+    )
+    if not result.succeeded or not result.cleanup_verified or not (output / "recovered").is_file():
+        raise RuntimeError(f"Docker PID pressure probe failed: {result.diagnostics()}")
+    print("Docker bounded PID pressure, child recovery and container cleanup PASS")
+
+
 def main() -> None:
     image = os.environ["OUTERLOOP_TEST_IMAGE"]
     upstream_auth = []
@@ -87,6 +137,7 @@ def main() -> None:
         )
 
         _failure_smoke(image, root)
+        _pressure_smoke(image, root)
 
         relay_dir = root / "relay"
         relay_dir.mkdir()

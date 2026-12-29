@@ -16,7 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/package_workbench.py"
 WHEEL = "outerloop-0.1.0.dev1-py3-none-any.whl"
 INFO = "outerloop-0.1.0.dev1.dist-info"
-RESOURCES = {"workbench.html", "series_report.html", "lesson_policy.json"}
+RESOURCES = {
+    "workbench.html",
+    "series_report.html",
+    "evaluation_report.html",
+    "lesson_policy.json",
+    "lesson_policy_v2.json",
+}
 
 
 def _wheel(path, *, missing="", damaged="", dependency=False):
@@ -27,6 +33,8 @@ def _wheel(path, *, missing="", damaged="", dependency=False):
             "outerloop/workbench.html": b"<title>from the wheel</title>",
             "outerloop/series_report.html": b"<h1>Series</h1>",
             "outerloop/lesson_policy.json": b'{"schema_version":1}',
+            "outerloop/evaluation_report.html": b"<h1>Offline</h1>",
+            "outerloop/lesson_policy_v2.json": b'{"schema_version":1}',
             "outerloop/private_draft.py": b"raise Exception('not a dependency')",
             "outerloop/private.json": b"operator-only",
             "outerloop/.venv/lib/site-packages/unrelated.py": b"not part of package",

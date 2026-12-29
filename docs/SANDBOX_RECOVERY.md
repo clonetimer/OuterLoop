@@ -37,8 +37,12 @@ Docker container report null name and null cleanup status.
 
 Run `python examples/docker_sandbox_smoke.py` with `OUTERLOOP_TEST_IMAGE` set to
 the locally built immutable image ID. CI exercises an explicit exit, a bounded
-sleep exceeding its timeout, then an independent successful relay task. It checks
-that both short-lived probes started and disappeared from Docker's inventory.
+sleep exceeding its timeout, a bounded PID pressure check and an independent
+successful relay task. The pressure check runs in its own four-PID container.
+It verifies the cgroup limit, keeps children waiting on a pipe, checks that the
+next child is refused at the limit, releases the children and verifies that a
+fresh child can run. It makes at most four simultaneous child requests. The
+probe requires verified container cleanup. The exit and timeout probes must
+also disappear from Docker's inventory.
 The unit tests simulate termination, output truncation and daemon errors without
-exhausting host resources. Host crash cleanup, disk quotas, and actual
-resource-exhaustion resilience require separate operational validation.
+exhausting host resources. Host crash cleanup, disk quotas and memory exhaustion require separate operational validation.

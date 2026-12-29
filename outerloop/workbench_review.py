@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .comparison import read_json
 from .identity import sha256_bytes
-from .offline_history import BUDGET
+from .offline_history import BUDGET, LESSON_POLICY
 from .workbench import Workspace, _bytes, _directory
 from .workbench_jobs import json_bytes
 
@@ -50,6 +50,15 @@ def _pinned(root: Path, row: dict) -> tuple[Path, int]:
     return path, budget
 
 
+def _pinned_policy(digest: str) -> bytes:
+    """Replay older drafts only against the exact policy used by their campaign."""
+    for resource in (LESSON_POLICY, "lesson_policy.json"):
+        policy = files("outerloop").joinpath(resource).read_bytes()
+        if sha256_bytes(policy) == digest:
+            return policy
+    raise ValueError("policy changed since campaign")
+
+
 def _records(directory: Path, index: int):
     records = []
     if directory.is_symlink():
@@ -86,6 +95,7 @@ def lesson_operation(ws: Workspace, op: str, *, key, generation, revision, **par
         if folder.is_symlink():
             raise ValueError("unsafe revision folder")
         digest = row["tree_sha256"]
+        policy = _pinned_policy(row["lesson_policy_sha256"])
         if op == "lessons" and not params:
             prior = _generation(run, generation - 1) if generation > 1 else None
             inventory = lesson_inventory(
@@ -94,11 +104,13 @@ def lesson_operation(ws: Workspace, op: str, *, key, generation, revision, **par
                 previous=_pinned(root, prior)[0] if prior else None,
                 previous_tree_sha256=prior["tree_sha256"] if prior else None,
             )
-            return {**inventory, "drafts": _records(folder, generation), "max_context_bytes": limit}
+            return {
+                **inventory,
+                "drafts": _records(folder, generation),
+                "max_context_bytes": limit,
+                "lesson_policy_id": read_json(policy)["policy_id"],
+            }
 
-        policy = files("outerloop").joinpath("lesson_policy.json").read_bytes()
-        if row.get("lesson_policy_sha256") != sha256_bytes(policy):
-            raise ValueError("policy changed since campaign")
         kwargs = {"expected_tree_sha256": digest, "policy": policy, "max_context_bytes": limit}
         if op == "load_draft" and params.keys() == {"draft_id"}:
             key = params["draft_id"]
