@@ -14,10 +14,13 @@ from .audit_bundle import audit_manifest, audit_manifest_digest
 from .comparison import comparison_report, read_json
 from .gates import GatePolicy
 from .identity import sha256_bytes
+from .key_rotation import add_chain_options, resolve_release_pin
+from .sbom_review import review_sbom
 from .signing import sign_artifact, verify_artifact
 
 _REQUIRED = {"r0.json", "r1.json", "compare.json", "outerloop-image.spdx.json", "image-digest.txt"}
-_OPTIONAL = {"agent-session.json", "audit-manifest.json", "campaign-state.json"}
+_DEPENDENCY_REVIEW = {"baseline.spdx.json", "sbom-rules.json", "sbom-review.json"}
+_OPTIONAL = {"agent-session.json", "audit-manifest.json", "campaign-state.json"} | _DEPENDENCY_REVIEW
 _SEALS = {"approval.json", "manifest.json", "manifest.sig.json"}
 
 
@@ -231,6 +234,16 @@ def _campaign_binding(raw: bytes, image: str, report: dict) -> dict:
 
 
 def review_request(files: dict[str, bytes]) -> dict:
+    if _DEPENDENCY_REVIEW & files.keys():
+        if not _DEPENDENCY_REVIEW <= files.keys():
+            raise ValueError("dependency review requires the baseline, rules and review report")
+        result = review_sbom(
+            files["baseline.spdx.json"], files["outerloop-image.spdx.json"], files["sbom-rules.json"]
+        )
+        if _encode(result) != _encode(read_json(files["sbom-review.json"])):
+            raise ValueError("dependency review does not reproduce")
+        if result["decision"] != "no_listed_match":
+            raise ValueError("dependency review has unresolved findings")
     image = _validate_inventory(files)
     report = _replay(files)
     return {
@@ -336,6 +349,7 @@ def add_release_parsers(commands) -> None:
     verify.add_argument("--public-key", type=Path, required=True)
     verify.add_argument("--trusted-key-sha256", required=True)
     verify.add_argument("--campaign-id", required=True)
+    add_chain_options(verify)
 
 
 def run_release(args: argparse.Namespace) -> int:
@@ -355,7 +369,7 @@ def run_release(args: argparse.Namespace) -> int:
             manifest = verify_release(
                 args.bundle,
                 args.public_key,
-                args.trusted_key_sha256,
+                resolve_release_pin(args),
                 args.campaign_id,
             )
         print(

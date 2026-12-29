@@ -377,3 +377,31 @@ def test_campaign_binding_checks_image_sessions_and_frozen_experience(case):
         bad[section][field] = value
         with pytest.raises(ValueError):
             review_request(data | {"campaign-state.json": json.dumps(bad).encode()})
+
+
+def test_dependency_review_is_bound_and_recomputed_before_approval(case):
+    from outerloop.sbom_review import review_sbom
+
+    files = {f.name: f.read_bytes() for f in (case / "inputs").iterdir()}
+    inventory = files["outerloop-image.spdx.json"]
+    files["baseline.spdx.json"] = inventory
+    with pytest.raises(ValueError, match="baseline"):
+        review_request(files)
+    for action, version in [("block", "1.0"), ("review", "1.0"), ("block", "2.0")]:
+        rules = json.dumps({
+            "schema_version": 1, "policy_id": "test",
+            "rules": [{"id": "R1", "action": action, "purl": f"pkg:pypi/demo@{version}",
+                       "reason": "fixture"}],
+        }).encode()
+        files["sbom-rules.json"] = rules
+        report = review_sbom(inventory, inventory, rules)
+        files["sbom-review.json"] = json.dumps(report).encode()
+        if version == "1.0":
+            with pytest.raises(ValueError, match="unresolved"):
+                review_request(files)
+        else:
+            decision = review_request(files)
+            assert "sbom-review.json" in decision["reviewed_sha256"]
+        files["sbom-review.json"] = b'{"decision":"no_listed_match"}'
+        with pytest.raises(ValueError, match="does not reproduce"):
+            review_request(files)

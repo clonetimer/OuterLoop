@@ -11,6 +11,7 @@ Install the signing extra with `pip install -e ".[signing]"`. Create an empty di
 | `r0.json`, `r1.json` | Original score exports from the same evaluation task. Preserve the exact bytes. |
 | `compare.json` | Current `outerloop compare` output. Older reports that lack input digests and policy must be regenerated from retained inputs. |
 | `image-digest.txt`, `outerloop-image.spdx.json` | Image ID and SPDX 2.3 inventory from the same Docker build. Use the CI artifact from the run that produced the image used by the campaign. |
+| `baseline.spdx.json`, `sbom-rules.json`, `sbom-review.json` | Optional [offline dependency review](SBOM_REVIEW.md). Supply all three together. Review and verification recompute the report. Incomplete sets, unrepeatable findings and unresolved matches block packaging. Absence of all three means the check was omitted. |
 | `campaign-state.json` | Recommended for Docker campaigns. Include the complete state from the same successful run with an explicit model and verified cleanup. |
 | `agent-session.json` | Required exactly when the comparison uses an Agent session report. Use the output of `agent-session-check` for a completed session. |
 | `audit-manifest.json` | Required exactly when the comparison uses an audit report. Use `audit-manifest --expected` against a separately retained inventory. A newly created inventory alone cannot establish prior verification. |
@@ -51,6 +52,8 @@ outerloop release-verify --bundle sealed-trial-01 --campaign-id trial-01 \
 The packer creates a new directory and signs the exact manifest bytes with Ed25519. The manifest binds every input, including the approval, by SHA-256. Verification checks the pinned key, expected campaign ID, exact file set, digests, recorded approval and deterministic replay. Exit 0 means the requested operation succeeded. Exit 3 reports rejection. The original comparison preserves its original decision, including any pending approval. The separate approval records the later decision.
 
 When a campaign state is supplied, the commands also check the Docker image ID, cleanup status, independent R0/R1 sessions, task and model configuration, paired results, evidence and candidate digests. The manifest exposes the candidate tree and R1 instruction digests. `campaign_bound=False` indicates that the package covers the comparison and submitted inventory only. Do not use an unbound package to identify which candidate ran.
+
+For planned signing-key changes, see [verification with an independently pinned root and generation](KEY_ROTATION.md). Preserve the public-key and rotation checkpoints outside the bundle.
 
 ## Trust limits
 

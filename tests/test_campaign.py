@@ -345,3 +345,39 @@ def test_changed_evidence_fails_before_host_receipt(tmp_path):
         run_campaign(tmp_path / "campaign", **_single_run(source, changed, calls))
     assert not calls
     assert not (tmp_path / "campaign/collected/collection.json").exists()
+
+
+def test_context_limit_checked_before_r1_and_actual_digest_must_match(tmp_path):
+    from outerloop.identity import sha256_bytes
+    from outerloop.inspect_runtime import _experience_instructions
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "trace.txt").write_text("trace")
+    calls = []
+
+    def run(name, budget, incorrect=False):
+        def r1(session, frozen, output):
+            calls.append(session)
+            context = _experience_instructions(frozen).encode()
+            return {"items": [{"item_id": "i", "score": 1.0}],
+                    "instructions_sha256": "0" * 64 if incorrect else sha256_bytes(context)}
+
+        return run_campaign(
+            tmp_path / name, source_run=source, max_context_bytes=budget,
+            r0_runner=lambda *_: {"items": [{"item_id": "i", "score": 0.0}]},
+            evidence_builder=_build_evidence, researcher=_researcher(), r1_runner=r1,
+        )
+
+    with pytest.raises(ValueError, match="positive"):
+        run("bad", True)
+    assert not (tmp_path / "bad").exists()
+    with pytest.raises(ValueError, match="byte budget"):
+        run("over", 1)
+    assert not calls and not (tmp_path / "over/R1").exists()
+    state = json.loads((tmp_path / "over/campaign-state.json").read_bytes())
+    assert state["status"] == "failed" and state["phase"] == "experience_frozen"
+    limit = state["frozen"]["context_bytes"]
+    assert run("equal", limit).status == "completed"
+    with pytest.raises(ValueError, match="instruction digest"):
+        run("different", limit, incorrect=True)

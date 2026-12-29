@@ -46,7 +46,14 @@ def build_proposal_prompt(
     evidence: dict[str, str],
     current_content: dict[str, str] | None = None,
 ) -> str:
-    current = current_content or {}
+    # A frozen group is authoritative, including its complete set of paths.
+    prefix = "current_content/"
+    frozen = {
+        path.removeprefix(prefix): text for path, text in evidence.items() if path.startswith(prefix)
+    }
+    if frozen and current_content is not None and current_content != frozen:
+        raise ValueError("current content differs from frozen evidence")
+    observations = {p: text for p, text in evidence.items() if not p.startswith(prefix)}
     payload = {
         "evidence_manifest": {
             "source_run_id": evidence_manifest.get("source_run_id"),
@@ -54,8 +61,8 @@ def build_proposal_prompt(
             "files": sorted(evidence),
             "omitted": evidence_manifest.get("omitted", []),
         },
-        "evidence_files": evidence,
-        "current_content": current,
+        "evidence_files": observations,
+        "current_content": frozen or current_content or {},
     }
     return (
         "You are proposing external content updates for a model or agent. "
@@ -113,7 +120,7 @@ def propose_content(
     prompt = build_proposal_prompt(
         evidence_manifest=manifest,
         evidence=evidence,
-        current_content=current,
+        current_content=current_content,
     )
     raw_output = generator(prompt)
     if not isinstance(raw_output, str):
@@ -134,7 +141,7 @@ def propose_content(
     if not isinstance(proposed_assets, list) or not 1 <= len(proposed_assets) <= MAX_ASSETS:
         raise ValueError(f"candidate must contain between 1 and {MAX_ASSETS} assets")
 
-    parsed: list[tuple[ContentAsset, str]] = []
+    parsed: list[tuple[ContentAsset, bytes]] = []
     seen_ids: set[str] = set()
     seen_paths: set[str] = set()
     total_bytes = 0
@@ -149,10 +156,10 @@ def propose_content(
             kind = AssetKind(item["kind"])
         except (TypeError, ValueError) as exc:
             raise ValueError(f"unsupported asset kind: {item.get('kind')!r}") from exc
-        relative = safe_relative(item["path"])
-        if relative.as_posix() in {"evidence.json", "content-manifest.json", "proposal.json"}:
-            raise ValueError(f"reserved candidate path: {relative}")
-        if relative.as_posix() in seen_paths or item["asset_id"] in seen_ids:
+        asset_path = item["path"]
+        if asset_path in {"evidence.json", "content-manifest.json", "proposal.json"}:
+            raise ValueError(f"reserved candidate path: {asset_path}")
+        if asset_path.casefold() in seen_paths or item["asset_id"] in seen_ids:
             raise ValueError("duplicate candidate asset ID or path")
         content = item["content"]
         applicability = item["applicability"]
@@ -165,16 +172,16 @@ def propose_content(
         asset = ContentAsset(
             asset_id=item["asset_id"],
             kind=kind,
-            path=relative.as_posix(),
+            path=asset_path,
             version=version,
             source=f"model-proposal:{proposal_id}",
             applicability=applicability,
             sha256=sha256_bytes(encoded),
         )
         asset.validate()
-        parsed.append((asset, content))
+        parsed.append((asset, encoded))
         seen_ids.add(asset.asset_id)
-        seen_paths.add(relative.as_posix())
+        seen_paths.add(asset_path.casefold())
 
     instruction_assets = [asset for asset, _content in parsed if asset.kind == AssetKind.INSTRUCTIONS]
     if len(instruction_assets) != 1:
@@ -182,10 +189,10 @@ def propose_content(
 
     target.mkdir(parents=True)
     try:
-        for asset, content in parsed:
+        for asset, encoded in parsed:
             path = target / safe_relative(asset.path)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(encoded)
         receipt = {
             "schema_version": 1,
             "proposal_id": proposal_id,

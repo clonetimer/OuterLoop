@@ -12,15 +12,19 @@ from .audit_bundle import (
 )
 from .comparison import comparison_report
 from .evidence_review import evidence_manifest, verify_claim_evidence
+from .experience_compose import add_compose_parser, run_compose
 from .experience_review import add_experience_review_parser, run_experience_review
 from .gates import GatePolicy
 from .inspect_ai import read_inspect_samples
 from .judge_drift import judge_drift
 from .judge_study import add_judge_study_parser, run_judge_study
 from .judges import aggregate_judges, calibrate_judges
+from .key_rotation import add_rotation_parsers, run_rotation
 from .release_evidence import add_release_parsers, run_release
 from .replication import analyze_replicates, evaluate_replication_gate
 from .rubric import Rubric, score_rubric
+from .sbom_review import add_sbom_review_parser, run_sbom_review
+from .series_trends import add_series_trends_parser, run_series_trends
 from .task_outcome import verify_task_outcome
 from .trajectory import evaluate_trajectory
 
@@ -172,11 +176,28 @@ def main() -> int:
     sbom_create.add_argument("--include-dpkg", action="store_true", help="also inventory installed Debian packages")
     sbom_create.add_argument("--name", default="OuterLoop Python environment")
 
+    trend = add_series_trends_parser(commands)
+    trend.add_argument("--html", type=Path, help="create a self-contained interactive report")
+    add_compose_parser(commands)
     add_experience_review_parser(commands)
     add_judge_study_parser(commands)
+    add_sbom_review_parser(commands)
+    add_rotation_parsers(commands)
     add_release_parsers(commands)
     args = parser.parse_args()
 
+    if args.command == "series-trends":
+        if args.html is None:
+            return run_series_trends(args)
+        from .series_html import render_series_html
+
+        return run_series_trends(args, render_html=render_series_html)
+    if args.command == "experience-compose":
+        return run_compose(args)
+    if args.command == "sbom-review":
+        return run_sbom_review(args)
+    if args.command in {"audit-rotate", "audit-chain"}:
+        return run_rotation(args)
     if args.command == "experience-review":
         return run_experience_review(args)
     if args.command == "judge-study":

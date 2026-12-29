@@ -9,6 +9,25 @@ from pathlib import Path
 
 from .identity import safe_relative, tree_digest
 
+_WINDOWS_DEVICE = re.compile(
+    r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])", re.IGNORECASE
+)
+
+
+def _asset_path(name: str) -> Path:
+    """Require a canonical path usable by both the Linux renderer and Windows."""
+    relative = safe_relative(name)
+    if (
+        relative.as_posix() != name
+        or re.search(r'[<>:"\\|?*\x00-\x1f]', name)
+        or any(
+            part.endswith((" ", ".")) or _WINDOWS_DEVICE.fullmatch(part.partition(".")[0].rstrip())
+            for part in relative.parts
+        )
+    ):
+        raise ValueError(f"nonportable content path: {name!r}")
+    return relative
+
 
 class AssetKind(str, Enum):
     INSTRUCTIONS = "instructions"
@@ -31,7 +50,7 @@ class ContentAsset:
     def validate(self) -> None:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}", self.asset_id):
             raise ValueError("invalid asset_id")
-        relative = safe_relative(self.path)
+        relative = _asset_path(self.path)
         try:
             kind = AssetKind(self.kind)
         except ValueError as exc:
@@ -44,15 +63,15 @@ class ContentAsset:
         ):
             raise ValueError("skill assets must use skills/<name>/SKILL.md")
         if kind == AssetKind.KNOWLEDGE and not (
-            len(parts) >= 2 and parts[0] == "knowledge" and relative.suffix.lower() == ".md"
+            len(parts) >= 2 and parts[0] == "knowledge" and relative.suffix == ".md"
         ):
             raise ValueError("knowledge assets must be Markdown files under knowledge/")
         if kind == AssetKind.POLICY and not (
-            len(parts) >= 2 and parts[0] == "policies" and relative.suffix.lower() == ".md"
+            len(parts) >= 2 and parts[0] == "policies" and relative.suffix == ".md"
         ):
             raise ValueError("policy assets must be Markdown files under policies/")
         if kind == AssetKind.EXPERIENCE and not (
-            len(parts) >= 2 and parts[0] == "experience" and relative.suffix.lower() == ".md"
+            len(parts) >= 2 and parts[0] == "experience" and relative.suffix == ".md"
         ):
             raise ValueError("experience assets must be Markdown files under experience/")
         if not all((self.version, self.source, self.applicability, self.sha256)):

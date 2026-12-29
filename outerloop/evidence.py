@@ -2,11 +2,26 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .identity import safe_relative, sha256_bytes, tree_digest
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
+_GOLD_NAMES = {"gold", "golden", "answer_key", "answer-key", "ground_truth", "ground-truth"}
+
+
+def _evidence_path(name: str) -> Path:
+    relative = safe_relative(name)
+    if any(part.lower() in _GOLD_NAMES for part in relative.parts):
+        raise PermissionError(f"gold-like evidence path is forbidden: {relative}")
+    return relative
+
+
+def _in_current_content(name: str) -> bool:
+    # Include aliases on case-insensitive filesystems and Windows.
+    root = name.replace("\\", "/").partition("/")[0]
+    return root.rstrip(" .").casefold() == "current_content"
 
 
 class EvidenceSnapshot:
@@ -23,13 +38,20 @@ class EvidenceSnapshot:
         self._omitted: list[dict[str, str]] = []
         self._total = 0
         self._frozen = False
+        self._context_locked = False
 
-    def add_file(self, source_path: str | Path, target_path: str, *, required: bool = False) -> bool:
+    def _new_target(self, target_path: str) -> Path:
         if self._frozen:
             raise ValueError("snapshot is frozen")
-        rel = safe_relative(target_path)
+        rel = _evidence_path(target_path)
+        if self._context_locked and _in_current_content(rel.as_posix()):
+            raise ValueError("reviewed current_content cannot be extended")
         if rel.as_posix() == "evidence.json" or rel.as_posix() in self._files:
             raise ValueError("reserved or duplicate target path")
+        return rel
+
+    def add_file(self, source_path: str | Path, target_path: str, *, required: bool = False) -> bool:
+        rel = self._new_target(target_path)
         candidate = Path(source_path)
         lexical = candidate if candidate.is_absolute() else Path.cwd() / candidate
         try:
@@ -62,11 +84,7 @@ class EvidenceSnapshot:
         return True
 
     def add_text(self, target_path: str, text: str, *, required: bool = False) -> bool:
-        if self._frozen:
-            raise ValueError("snapshot is frozen")
-        rel = safe_relative(target_path)
-        if rel.as_posix() == "evidence.json" or rel.as_posix() in self._files:
-            raise ValueError("reserved or duplicate target path")
+        rel = self._new_target(target_path)
         for secret in self.secrets:
             text = text.replace(secret, "[REDACTED]")
         data = text.encode("utf-8")
@@ -78,6 +96,40 @@ class EvidenceSnapshot:
         self._files[rel.as_posix()] = sha256_bytes(data)
         self._total += len(data)
         return True
+
+    def add_current_content(self, content: dict[str, bytes]) -> None:
+        """Add a reviewed context as one group. Reject silent redaction or partial imports."""
+        if self._frozen:
+            raise ValueError("snapshot is frozen")
+        target = self.destination / "current_content"
+        if (
+            not content or target.exists() or target.is_symlink()
+            or any(_in_current_content(p) for p in self._files)
+        ):
+            raise ValueError("current_content must be new and nonempty")
+        total = 0
+        updates = {}
+        for name, raw in content.items():
+            if _evidence_path(name).as_posix() != name or "\\" in name or ":" in name:
+                raise ValueError("noncanonical context path")
+            text = raw.decode("utf-8")
+            if any(secret in text for secret in self.secrets):
+                raise ValueError("current_content requires redaction before review")
+            total += len(raw)
+            if len(raw) > MAX_FILE_BYTES or self._total + total > MAX_TOTAL_BYTES:
+                raise ValueError("current_content exceeds evidence size limit")
+            updates[f"current_content/{name}"] = sha256_bytes(raw)
+        with TemporaryDirectory(dir=self.destination) as tmp:
+            stage = Path(tmp) / "context"
+            for name, raw in content.items():
+                dest = stage / name
+                dest.parent.mkdir(exist_ok=True, parents=True)
+                with dest.open("xb") as stream:
+                    stream.write(raw)
+            stage.rename(target)
+        self._files.update(updates)
+        self._total += total
+        self._context_locked = True
 
     def _omit(self, rel: Path, reason: str, required: bool) -> bool:
         if required:
@@ -142,12 +194,7 @@ def load_evidence_snapshot(
     expected_paths = {"evidence.json"}
     total = 0
     for raw_path, expected_hash in sorted(files.items()):
-        relative = safe_relative(raw_path)
-        if any(
-            part.lower() in {"gold", "golden", "answer_key", "answer-key", "ground_truth", "ground-truth"}
-            for part in relative.parts
-        ):
-            raise PermissionError(f"gold-like evidence path is forbidden: {relative}")
+        relative = _evidence_path(raw_path)
         cursor = base
         for part in relative.parts:
             cursor = cursor / part

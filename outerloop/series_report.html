@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>OuterLoop · 多代演化对比</title>
+<style>
+:root{color-scheme:light;--ink:#152e35;--ink2:#536b71;--line:#dce5e5;--teal:#00796f;--wash:#e2f4ef;--bad:#b44129;--warn:#fff0e7;--nav:#153740;--page:#f3f6f6}
+*{box-sizing:border-box}body{margin:0;background:var(--page);font:14px/1.5 system-ui,"Microsoft Yahei","Noto Sans CJK SC",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}header{background:var(--nav);color:white}.wrap{width:min(1200px,93%);margin:auto}.row,.line,nav,.pills,.brand{display:flex;align-items:center;gap:12px}.row{justify-content:space-between;flex-wrap:wrap}.brand{font-size:20px;letter-spacing:-.5px;font-weight:700}.brand span{font-weight:400;font-size:13px;letter-spacing:1px;color:#c5d9db;border-left:1px solid #55717a;padding-left:15px;margin-left:4px}header .wrap{min-height:64px;padding:10px 0}#model{font-size:13px;color:#d0e2e2;overflow-wrap:anywhere}#tag{background:#244d54;color:#c4eee4;font-size:12px;padding:4px 10px;border-radius:5px}.heading{margin:27px 0 21px}h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:-.5px}h2{font-size:17px}h3{font-size:13px;font-weight:500;color:var(--ink2)}p,.note,small{color:var(--ink2);font-size:13px}button,select,input{color:var(--ink);font:inherit;border-radius:7px;background:#fff;border:1px solid #cddada;padding:7px 12px}button,select,summary{cursor:pointer}button:hover,select:hover{border-color:var(--teal)}button:disabled{cursor:default;opacity:.45}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,svg [tabindex]:focus{outline:3px solid #43a4d6;outline-offset:2px}nav{gap:6px}nav button{font-size:20px;padding:0;width:36px;height:36px}nav select{max-width:220px;font-weight:600}section,article{border:1px solid var(--line);border-radius:13px;background:white;min-width:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:19px 0}.stats>div{padding:0 24px}.stats>div+div{border-left:1px solid var(--line)}.num{display:block;font-size:31px;font-weight:650;letter-spacing:-.75px;line-height:1.45}.good{color:var(--teal)}.bad{color:var(--bad)}.grid{display:grid;grid-template-columns:1.92fr 1fr;gap:16px;margin:16px 0}.grid article{padding:19px 22px}.pills{gap:3px;background:#edf2f2;padding:3px;border-radius:8px;flex-wrap:wrap}.pills button{font-size:13px;border:0;padding:5px 12px;background:none;color:var(--ink2)}.pills button[aria-pressed=true]{background:#fff;color:var(--teal);font-weight:600;box-shadow:0 1px 3px #11393c20}
+#chart svg{width:100%;display:block;height:220px}#legend{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:12px;color:var(--ink2);margin-top:8px;min-height:20px}#legend span:before{display:inline-block;content:"";width:16px;border-top:3px solid var(--teal);vertical-align:middle;margin-right:7px}#legend span+span:before{border-top:2px dashed #82979f}.chart-note{font-size:12px;text-align:center;margin-top:5px}
+#alert{background:var(--warn);border-radius:8px;padding:12px 14px;margin:16px 0 10px;line-height:1.65;font-size:14px;color:#923620;overflow-wrap:anywhere}#alert.ok{background:var(--wash);color:#126659}.segment{padding:10px 0;border-bottom:1px solid #e8eeee}.segment:last-child{border:0}.bar{height:6px;background:#edf1f2;border-radius:4px;margin:7px 0 0;overflow:hidden}.bar div{height:100%;background:#1b9184}.bar .down{background:#d76743}.segment .row{font-size:13px}.segment strong{font-size:14px}.table-top{padding:19px 22px 14px}.table-top .row+.row{margin-top:13px}.table-top .line{flex-wrap:wrap}.scroll{overflow:auto;max-height:470px}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:13px}thead{position:sticky;top:0;z-index:1;background:#f5f8f8;color:var(--ink2)}th,td{padding:12px 22px;border-bottom:1px solid #e5ebeb}th{font-size:12px;font-weight:550}td:first-child,th:first-child{text-align:left}td:first-child{white-space:normal;overflow-wrap:anywhere;max-width:305px}td:last-child{font-weight:600}tbody tr:hover{background:#f4faf9}.flag{color:#9c402c;background:#ffebe2;padding:2px 6px;border-radius:4px;font-size:11px;margin-left:10px;white-space:nowrap}.ref{font-size:12px;color:var(--ink2);margin-left:8px}#count{font-size:13px;color:var(--ink2)}input{width:180px}details{padding:15px 20px;margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:10px}summary{font-weight:600;font-size:14px}dl{display:grid;grid-template-columns:140px 1fr;gap:9px}dt{color:var(--ink2)}dd{margin:0;overflow-wrap:anywhere;font:13px/1.5 monospace}footer{padding:0 2px 28px;font-size:12px;line-height:1.9;color:var(--ink2)}#empty{text-align:center;padding:25px;color:var(--ink2)}.title-meta{margin-top:4px}.r1{font-weight:600}.print{margin-left:auto}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.stats>div{padding:0 13px}.num{font-size:26px}th,td{padding:11px 14px}.wrap{width:94%}}
+@media(max-width:660px){.stats{grid-template-columns:repeat(2,1fr);row-gap:15px}.stats>div:nth-child(3){border:0}.heading{margin:18px 0 14px}h1{font-size:24px}.grid article,.table-top{padding:15px}.stats small{font-size:12px}.brand span{display:none}.pills button{padding:5px 8px}#chart svg{height:197px}input{width:155px}.table-top .line{gap:7px}dl{grid-template-columns:1fr}.title-meta{font-size:12px}#model{font-size:11px}header .line{flex-wrap:wrap}.num{font-size:25px}nav select{max-width:175px}}
+@media print{body{background:white}.wrap{width:100%}.scroll{max-height:none;overflow:visible}.print,nav button,.chart-note,input{display:none}article,.stats,tr{break-inside:avoid}header{print-color-adjust:exact}th,td{padding:7px}.pills button[aria-pressed=false]{display:none}}
+</style>
+<header><div class="wrap row"><div class="brand">
+<svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none" stroke-width="3.3" stroke-linecap="round"><path stroke="#64debf" d="M30 14A13 13 0 1 0 24 30"/><path stroke="#fff" d="M6 22A13 13 0 1 0 12 6"/><circle cx="18" cy="18" r="3" fill="#64debf"/></svg>
+OuterLoop<span>实验分析</span></div><div class="line"><span id="model"></span><span id="tag"></span></div></div></header>
+<noscript><div class="wrap"><h1>多代演化对比</h1><p>连续代次的描述性结果。请在浏览器中启用脚本查看交互报告。</p><table><thead><tr><th>版本</th><th>R0</th><th>R1</th><th>较历史最佳退化的关键任务数</th></tr></thead><tbody><!--ROWS--></tbody></table></div><style>main{display:none}</style></noscript>
+<main class="wrap">
+<div class="row heading"><div><h1>多代演化对比</h1><p id="meta" class="title-meta"></p></div>
+<nav aria-label="选择代次"><button id="prev" aria-label="上一代">‹</button><select id="generation" aria-label="当前代次"></select><button id="next" aria-label="下一代">›</button></nav></div>
+<section class="stats" aria-live="polite">
+<div><h3>候选均分 R1</h3><b id="score" class="num"></b><small id="r0"></small></div>
+<div><h3>较同代基线</h3><b id="gain" class="num"></b><small id="parent"></small></div>
+<div><h3>关键任务退化</h3><b id="critical" class="num"></b><small>对比各项历史最佳</small></div>
+<div><h3>外部上下文</h3><b id="size" class="num"></b><small id="assets"></small></div>
+</section>
+<div class="grid">
+<article><div class="row"><h2>演化趋势</h2><div id="metric" class="pills"><button data-k="score" aria-pressed="true">任务得分</button><button data-k="bytes" aria-pressed="false">上下文</button></div></div>
+<div id="legend"></div><div id="chart"></div><p class="chart-note">选择图中代次，查看对应任务与记录</p></article>
+<article><div class="row"><h2>历史能力保持</h2><small id="scope"></small></div><div id="alert"></div><div id="bars"></div></article>
+</div>
+<section>
+<div class="table-top"><div class="row"><h2>逐项对比 <span id="count"></span></h2><label>参照 <select id="ref"><option value="best">历史最佳</option><option value="parent">上一代 R1</option><option value="first">首代 R1</option><option value="r0">同代基线 R0</option></select></label></div>
+<div class="row"><div class="line"><div id="filters" class="pills"><button data-k="all" aria-pressed="true">全部任务</button><button data-k="loss" aria-pressed="false">仅退化</button><button data-k="critical" aria-pressed="false">仅关键</button></div><input id="search" placeholder="搜索任务名称" aria-label="搜索任务名称" type="search"></div><button class="print" id="print">打印报告</button></div></div>
+<div class="scroll"><table><thead><tr><th>任务</th><th>同代 R0</th><th>候选 R1</th><th id="refTitle">历史最佳</th><th>差值</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" hidden>当前筛选下没有任务</p></div></section>
+<details><summary>实验来源与校验摘要</summary><dl id="audit"></dl></details>
+<footer>所有得分使用 0–1 量表。历史最佳按每个任务截至所选代次的最高 R1 计算，关键标记沿用此前记录。<br>连续代次存在依赖关系，不能据此推断独立实验的显著性。报告只展示已记录的结果，不执行审批或发布。</footer>
+</main>
+<script type="application/json" id="report"><!--DATA--></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($("report").textContent),G=data.generations,last=G.length-1;
+let idx=last,metric="score",filter="all";
+const put=(id,val)=>$(id).textContent=val, fmt=v=>v==null?"—":v.toFixed(3), sign=v=>v==null?"—":(v>0?"+":"")+fmt(v);
+const tone=v=>v>0?"good":v<0?"bad":"";
+function element(tag,text,klass){const el=document.createElement(tag);if(klass)el.className=klass;el.textContent=text;return el}
+function segmented(id,callback){const buttons=$(id).querySelectorAll("button");buttons.forEach(b=>b.onclick=()=>{
+  buttons.forEach(a=>a.setAttribute("aria-pressed",String(a===b)));callback(b.dataset.k)
+})}
+function svg(root,tag,attrs,text){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+ if(text!=null)n.textContent=text;root.append(n);return n}
+function graph(){
+ const show=metric==="score",area=$("chart");area.replaceChildren();$("legend").replaceChildren(element("span",show?"候选 R1":"上下文字节数"));
+ if(show)$("legend").append(element("span","基线 R0"));
+ const root=svg(area,"svg",{role:"group","aria-label":"选择代次"}),w=Math.max(240,area.clientWidth),h=root.clientHeight||220;
+ root.setAttribute("viewBox","0 0 "+w+" "+h);
+ const lo=show?Math.max(0,Math.floor((Math.min(...G.flatMap(g=>[g.r1_mean,g.r0_mean]))-0.04)*10)/10):0;
+ const hi=show?1:Math.ceil(Math.max(...G.map(g=>g.context_bytes))/4)*4||4;
+ const l=show?42:62,r=w-19,a=20,b=h-31,dx=(r-l)/(G.length-1),x=i=>l+i*dx,y=v=>a+(hi-v)/(hi-lo)*(b-a);
+ for(let k=0;k<=4;k++){let v=lo+(hi-lo)*k/4,yy=y(v);svg(root,"line",{x1:l,y1:yy,x2:r,y2:yy,stroke:"#e2e9e8"});
+ svg(root,"text",{x:l-9,y:yy+4,"font-size":11,"text-anchor":"end",fill:"#5c7379"},show?v.toFixed(2):v)}
+ svg(root,"line",{x1:x(idx),x2:x(idx),y1:a,y2:b,stroke:"#309e90","stroke-dasharray":"3 3"});
+ const step=Math.ceil(42/dx);
+ G.forEach((g,i)=>{if(i===idx||(i%step===0&&Math.abs(i-idx)>=step))svg(root,"text",{x:x(i),y:h-8,"font-size":12,"text-anchor":"middle",fill:i===idx?"#006f64":"#536b71","font-weight":i===idx?750:400},"G"+g.index)});
+ function trace(key,color,dashed){
+  const d=G.map((g,i)=>(i?"L":"M")+x(i)+" "+y(g[key])).join(" ");
+  svg(root,"path",{d,fill:"none",stroke:color,"stroke-width":dashed?2:2.9,"stroke-dasharray":dashed?"6 5":"none","stroke-linejoin":"round"});
+  G.forEach((g,i)=>{if(dx>10||i===idx)svg(root,"circle",{cx:x(i),cy:y(g[key]),r:i===idx?5.6:3.4,stroke:color,fill:i===idx?color:"white","stroke-width":2})})
+ }
+ if(show)trace("r0_mean","#82979f",true);
+ trace(show?"r1_mean":"context_bytes","#00796f",false);
+ G.forEach((g,i)=>{
+ const left=i?x(i)-dx/2:l-13,right=i===last?r+13:x(i)+dx/2;
+ const hit=svg(root,"rect",{x:left,y:0,width:right-left,height:h,fill:"transparent",role:"button",tabindex:0,"aria-label":"第 "+g.index+" 代 "+g.version,style:"cursor:pointer"});
+ svg(hit,"title",{},g.version+"  R0 "+fmt(g.r0_mean)+"  R1 "+fmt(g.r1_mean)+"  "+g.context_bytes+" B");
+ hit.onclick=()=>choose(i);hit.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(i);$("generation").focus()}}
+ })
+}
+function table(){
+ const g=G[idx],ref=$("ref").value,q=$("search").value.trim().toLowerCase();
+ const items=g.items.map((t,i)=>{
+  const base={r0:t.r0,first:G[0].items[i].r1,parent:idx?G[idx-1].items[i].r1:null,best:t.best_score}[ref];
+  return {...t,base,d:base==null?null:t.r1-base,critical:ref==="r0"?t.critical_in_generation:t.critical}
+ }).filter(t=>t.item_id.toLowerCase().includes(q)&&(filter==="all"||(filter==="critical"?t.critical:t.d<0)));
+ items.sort((u,v)=>(u.d-v.d)||Number(v.critical)-Number(u.critical));
+ put("refTitle",$("ref").selectedOptions[0].textContent);put("count",items.length+" / "+g.items.length);
+ $("empty").hidden=items.length>0;
+ const rows=document.createDocumentFragment();
+ for(const t of items){const row=element("tr",""),label=element("td",t.item_id);
+ if(t.critical)label.append(element("span","关键","flag"));
+ const base=element("td",fmt(t.base));if(ref==="best")base.append(element("span",t.best_version,"ref"));
+ row.append(label,element("td",fmt(t.r0)),element("td",fmt(t.r1),"r1"),base,element("td",sign(t.d),tone(t.d)));rows.append(row)}
+ $("rows").replaceChildren(rows);document.querySelector(".scroll").scrollTop=0
+}
+function choose(index){
+ idx=Math.max(0,Math.min(last,index));const g=G[idx],critical=g.items.filter(t=>t.critical).length;
+ $("generation").selectedIndex=idx;$("prev").disabled=!idx;$("next").disabled=idx===last;
+ $("ref").querySelector('[value="parent"]').disabled=!idx;if(!idx&&$("ref").value==="parent")$("ref").value="first";
+ put("score",fmt(g.r1_mean));put("r0","基线 R0   "+fmt(g.r0_mean));put("gain",sign(g.mean_delta));$("gain").className="num "+tone(g.mean_delta);
+ put("parent",idx?"较上一代 R1   "+sign(g.delta_vs_parent):"首代 · 暂无前序版本");
+ put("critical",g.critical_regressions_vs_best+" / "+critical);$("critical").className="num "+(g.critical_regressions_vs_best?"bad":"good");
+ put("size",g.context_bytes.toLocaleString("zh-CN")+" B");put("assets",g.asset_count+" 项内容"+(idx?" · 较上代 "+(g.context_delta_bytes>0?"+":"")+g.context_delta_bytes+" B":""));
+ put("scope",idx?"第 1–"+g.index+" 代":"首代记录");
+ const loss=g.regressed_vs_best,important=g.critical_regressions_vs_best;
+ $("alert").className=loss?"":"ok";
+ put("alert",!idx?"首代作为历史参照，后续代次将逐项比较。":loss?loss+" 项任务低于各自历史最佳，其中 "+important+" 项为关键任务。":"各项任务均达到或超过此前最高分。");
+ if(g.decision){
+  const d=g.decision,why=d.historical_reasons,notes=[];
+  if(!d.release_gate_passed)notes.push("当代检查未通过");
+  if(why.includes("historical_critical_regression"))notes.push("关键任务退化");
+  if(why.includes("historical_regression_fraction_exceeded"))notes.push("退化比例超限");
+  const summary=d.status==="promoted"?"已激活 "+g.version:d.status==="rejected"?"已拦截 "+g.version+" · "+notes.join("、"):"等待人工审批";
+  const active=d.status==="promoted"?"":d.active_after?"，保留 "+d.active_after:"，暂无激活版本";
+  const info=element("strong",summary+active);
+  info.style.display="block";info.style.marginBottom="4px";$("alert").prepend(info);
+ }
+ $("bars").replaceChildren();
+ for(const [name,val] of [["较上一代均分",g.delta_vs_parent],["较首代均分",g.delta_vs_first],["较逐项最佳均值",g.delta_vs_best]]){
+ const s=element("div","","segment"),line=element("div","","row"),bar=element("div","","bar"),fill=element("div","",val<0?"down":"");
+ line.append(element("span",name),element("strong",sign(val),tone(val)));fill.style.width=Math.min(100,Math.abs(val)*100)+"%";bar.append(fill);s.append(line,bar);$("bars").append(s)}
+ $("audit").replaceChildren();
+ for(const [name,v] of [["模型",data.provenance.model_spec],["任务版本",data.provenance.task_revision],["评分器版本",data.provenance.scorer_revision],["R0 指令变化",g.baseline_changed==null?"首代":g.baseline_changed?"发生变化":"未变化"],["运行配置",data.provenance.run_config_sha256],["实验状态",g.state_sha256],["冻结内容",g.tree_sha256],["R1 指令",g.context_sha256],["证据快照",g.evidence_tree_sha256]]){
+ $("audit").append(element("dt",name),element("dd",v))}
+ if(g.decision){
+  const d=g.decision;
+  for(const [name,val] of [["当代检查记录",d.release_gate_passed?"通过":"未通过"],["历史检查复核",d.historical_reasons.length?"未通过":"通过"],["允许退化比例",d.max_historical_regression_fraction*100+"%（关键任务不得退化）"],["本代结束时激活版本",d.active_after??"无"],["系列记录摘要",data.series.state_sha256]]){
+   $("audit").append(element("dt",name),element("dd",val))
+  }
+ }
+ graph();table()
+}
+G.forEach(g=>$("generation").add(new Option("第 "+g.index+" 代 · "+g.version)));
+put("model",data.provenance.model_spec);put("tag",data.provenance.model_spec.startsWith("mockllm/")?"合成数据":"离线报告");
+put("meta",G.length+" 个连续代次　·　每代 "+data.n_pairs+" 项配对任务　·　"+data.provenance.task_revision);
+$("generation").onchange=e=>choose(e.target.selectedIndex);$("prev").onclick=()=>choose(idx-1);$("next").onclick=()=>choose(idx+1);
+$("search").oninput=table;$("ref").onchange=table;$("print").onclick=()=>window.print();
+segmented("metric",key=>{metric=key;graph()});segmented("filters",key=>{filter=key;table()});
+choose(last);window.addEventListener("resize",graph);
+</script>
+</html>

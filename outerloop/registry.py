@@ -9,7 +9,9 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .comparison import read_json
 from .content import AssetKind, ContentAsset, ContentManifest
+from .experience_review import _inventory
 from .identity import safe_relative
 
 
@@ -51,7 +53,7 @@ class ContentRegistry:
         for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
             if path.is_symlink():
                 raise ValueError(f"version contains symlink: {path}")
-            if not path.is_file() or path.name == "content-manifest.json":
+            if not path.is_file() or path == root / "content-manifest.json":
                 continue
             rel = path.relative_to(root).as_posix().encode()
             data = path.read_bytes()
@@ -60,6 +62,43 @@ class ContentRegistry:
             digest.update(len(data).to_bytes(8, "big"))
             digest.update(data)
         return digest.hexdigest()
+
+    @staticmethod
+    def _check_inventory(root: Path, manifest: dict) -> None:
+        rows = manifest.get("assets")
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("empty or invalid asset inventory")
+        paths, ids = set(), set()
+        for row in rows:
+            if not isinstance(row, dict):
+                raise TypeError("invalid asset record")
+            try:
+                asset = ContentAsset(**row)
+                asset.validate()
+            except (TypeError, KeyError) as exc:
+                raise ValueError("invalid asset metadata") from exc
+            path = asset.path.casefold()
+            if path in paths or asset.asset_id in ids:
+                raise ValueError("duplicate asset path or ID")
+            paths.add(path)
+            ids.add(asset.asset_id)
+        # A registered proposal must match all of its renderer inputs, including
+        # the original applicability metadata retained in the sealed package.
+        metadata = root / "metadata"
+        receipt = metadata / "proposal.json"
+        if metadata.is_symlink() or receipt.is_symlink():
+            raise ValueError("unsafe proposal receipt")
+        if receipt.exists():
+            proposal = read_json(receipt.read_bytes())
+            if (
+                proposal.get("status") != "candidate_not_approved"
+                or any(
+                    proposal.get(key) != manifest.get(key)
+                    for key in ("assets", "version", "parent_version")
+                )
+                or _inventory(root) != {row["path"]: row["sha256"] for row in rows}
+            ):
+                raise ValueError("manifest or rendered content differs from the proposal")
 
     def register(
         self,
@@ -79,8 +118,10 @@ class ContentRegistry:
         target = self.versions / version
         if source_path.is_symlink() or not source_path.is_dir():
             raise ValueError("source must be a real directory")
-        if target.exists():
+        if target.exists() or target.is_symlink():
             raise ValueError(f"version is immutable and already exists: {version}")
+        if self.versions.resolve().is_relative_to(source_path.resolve()):
+            raise ValueError("registry cannot be inside the source")
         for path in source_path.rglob("*"):
             if path.is_symlink():
                 raise ValueError(f"source contains symlink: {path}")
@@ -90,18 +131,28 @@ class ContentRegistry:
                 except UnicodeError as exc:
                     raise ValueError(f"content assets must be UTF-8 text: {path}") from exc
 
-        shutil.copytree(source_path, target)
+        # copytree inherits 0555 from a frozen campaign. Only the private
+        # staging copy may become writable while its manifest is assembled.
+        stage = Path(tempfile.mkdtemp(dir=self.versions, prefix=".staging-"))
         try:
-            ContentManifest(version, assets, parent_version=parent_version).write(target)
-            for path in target.rglob("*"):
-                if path.is_file():
-                    path.chmod(0o444)
-            target.chmod(0o555)
-        except Exception:
-            shutil.rmtree(target, ignore_errors=True)
-            raise
+            shutil.copytree(source_path, stage, symlinks=True, dirs_exist_ok=True)
+            stage.chmod(0o700)
+            manifest = ContentManifest(version, assets, parent_version=parent_version).write(stage)
+            self._check_inventory(stage, read_json(manifest.read_bytes()))
+            for path in stage.rglob("*"):
+                if path.is_symlink():
+                    raise ValueError("unexpected symlink in staged version")
+                path.chmod(0o555 if path.is_dir() else 0o444)
+            stage.chmod(0o555)
+            stage.rename(target)
+        finally:
+            if stage.is_dir():
+                stage.chmod(0o700)
+                for path in stage.rglob("*"):
+                    if not path.is_symlink() and path.is_dir():
+                        path.chmod(0o700)
+                shutil.rmtree(stage)
         return target
-
 
     def register_proposal(self, experience_dir: str | Path) -> Path:
         """Register a validated Inspect proposal package as an immutable candidate version."""
@@ -111,7 +162,7 @@ class ContentRegistry:
         receipt_path = package / "metadata" / "proposal.json"
         if receipt_path.is_symlink() or not receipt_path.is_file():
             raise ValueError("host-collected proposal receipt is missing")
-        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        receipt = read_json(receipt_path.read_bytes())
         if receipt.get("status") != "candidate_not_approved":
             raise PermissionError("only unapproved candidate proposal receipts can be registered")
         version = receipt.get("version")
@@ -160,9 +211,10 @@ class ContentRegistry:
         manifest_path = path / "content-manifest.json"
         if manifest_path.is_symlink() or not manifest_path.is_file():
             raise ValueError("content manifest missing")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = read_json(manifest_path.read_bytes())
         if manifest.get("version") != version:
             raise ValueError("manifest version mismatch")
+        self._check_inventory(path, manifest)
         for asset in manifest.get("assets", []):
             if asset.get("version") != version:
                 raise ValueError(f"asset version mismatch: {asset.get('asset_id')}")
@@ -190,7 +242,6 @@ class ContentRegistry:
             return None
         return json.loads(self.active_file.read_text(encoding="utf-8"))["version"]
 
-
     def active_content(self) -> dict[str, str]:
         """Read verified active text assets for use as proposal context."""
         version = self.active_version
@@ -208,10 +259,12 @@ class ContentRegistry:
                 raise ValueError(f"active asset is not UTF-8 text: {relative}") from exc
         return content
 
-    def activate(self, version: str, *, approval: str, gate_passed: bool, action: str = "activate") -> dict:
+    def activate(
+        self, version: str, *, approval: str, gate_passed: bool, action: str = "activate"
+    ) -> dict:
         self._validate_control_paths()
         version = self._version(version)
-        if not gate_passed:
+        if gate_passed is not True:
             raise PermissionError("release gate did not pass")
         if not approval.strip():
             raise PermissionError("explicit approval record is required")
@@ -227,19 +280,42 @@ class ContentRegistry:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(json.dumps(record, sort_keys=True, indent=2) + "\n")
-            os.replace(temp_name, self.active_file)
+                handle.flush()
+                os.fsync(handle.fileno())
+            self._append_and_switch(record, temp_name)
         finally:
             if os.path.exists(temp_name):
                 os.unlink(temp_name)
-        flags = os.O_APPEND | os.O_CREAT | os.O_WRONLY
-        if hasattr(os, "O_NOFOLLOW"):
-            flags |= os.O_NOFOLLOW
-        history_fd = os.open(self.history_file, flags, 0o600)
-        with os.fdopen(history_fd, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record, sort_keys=True) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
         return record
+
+    def _append_and_switch(self, record: dict, temp_name: str) -> None:
+        # Serialize registry writers. A process killed during the critical section
+        # leaves the lock directory for manual inspection rather than guessing.
+        lock = self.root / ".activation.lock"
+        lock.mkdir(mode=0o700)
+        try:
+            self._validate_control_paths()
+            data = (json.dumps(record, sort_keys=True) + "\n").encode()
+            flags = os.O_APPEND | os.O_CREAT | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+            flags |= getattr(os, "O_BINARY", 0)
+            fd = os.open(self.history_file, flags, 0o600)
+            try:
+                offset = os.fstat(fd).st_size
+                try:
+                    if os.write(fd, data) != len(data):
+                        raise OSError("incomplete activation record")
+                    os.fsync(fd)
+                    os.replace(temp_name, self.active_file)
+                except OSError:
+                    # Only roll back the uncommitted tail. A previously activated
+                    # version and all its records stay intact on ordinary I/O errors.
+                    os.ftruncate(fd, offset)
+                    os.fsync(fd)
+                    raise
+            finally:
+                os.close(fd)
+        finally:
+            lock.rmdir()
 
     def rollback(self, version: str, *, approval: str, gate_passed: bool) -> dict:
         return self.activate(version, approval=approval, gate_passed=gate_passed, action="rollback")

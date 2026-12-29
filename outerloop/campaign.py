@@ -11,7 +11,8 @@ from pathlib import Path
 from .docker_sandbox import SandboxResult, _completed_successfully, _validate_image
 from .evidence import load_evidence_snapshot
 from .experience import ExperienceSpec, freeze_experience
-from .identity import tree_digest
+from .identity import sha256_bytes, tree_digest
+from .inspect_runtime import _experience_instructions
 from .paired import compare_rows
 
 
@@ -170,6 +171,7 @@ def run_campaign(
     evidence_builder: Callable[[str | Path, Path, RunResult], dict],
     researcher: Callable[[Path, Path], SandboxResult],
     r1_runner: Callable[[str, Path, Path], dict],
+    max_context_bytes: int | None = None,
 ) -> CampaignState:
     """Execute exactly one campaign. Failed/interrupted campaigns are not auto-retried.
 
@@ -177,6 +179,8 @@ def run_campaign(
     writes collected/collection.json after verifying completion and cleanup.
     R1 receives only the frozen experience directory, never the R0 workspace.
     """
+    if max_context_bytes is not None and (type(max_context_bytes) is not int or max_context_bytes < 1):
+        raise ValueError("max_context_bytes must be a positive integer")
     base = Path(root)
     if base.exists():
         raise ValueError("campaign root already exists; automatic retry is forbidden")
@@ -252,6 +256,14 @@ def run_campaign(
 
         if tree_digest(frozen_dir) != state.frozen["tree_sha256"]:
             raise ValueError("frozen experience changed before R1 execution")
+        if max_context_bytes is not None:
+            context = _experience_instructions(frozen_dir).encode("utf-8")
+            state.frozen.update(
+                context_bytes=len(context), max_context_bytes=max_context_bytes,
+                context_sha256=sha256_bytes(context),
+            )
+            if len(context) > max_context_bytes:
+                raise ValueError("frozen context exceeds the configured R1 byte budget")
         r1_session = new_session("R1")
         if r1_session == r0_session:
             raise AssertionError("R1 must not reuse the R0 session identity")
@@ -272,6 +284,9 @@ def run_campaign(
             run_config_sha256=r1_data.get("run_config_sha256"),
             instructions_sha256=r1_data.get("instructions_sha256"),
         )
+        if (max_context_bytes is not None
+                and state.r1.instructions_sha256 != state.frozen["context_sha256"]):
+            raise ValueError("R1 must report the exact budgeted instruction digest")
         for field_name in (
             "model_spec",
             "run_config_sha256",

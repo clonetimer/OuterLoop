@@ -12,6 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .campaign import require_collection
+from .comparison import read_json
 from .experience import INSTRUCTION_FILES
 from .identity import sha256_bytes, tree_digest
 from .inspect_runtime import _experience_instructions
@@ -44,7 +45,7 @@ def _campaign(directory: Path) -> tuple[dict, dict]:
     if directory.is_symlink() or state_path.is_symlink() or not state_path.is_file():
         raise ValueError("campaign state is missing or unsafe")
     state_bytes = state_path.read_bytes()
-    state = json.loads(state_bytes)
+    state = read_json(state_bytes)
     if (
         not isinstance(state, dict)
         or state.get("status") != "completed"
@@ -69,7 +70,7 @@ def _campaign(directory: Path) -> tuple[dict, dict]:
     version = parent = None
     proposal_path = root / "metadata" / "proposal.json"
     if proposal_path.exists():
-        proposal = json.loads(proposal_path.read_bytes())
+        proposal = read_json(proposal_path.read_bytes())
         if not isinstance(proposal, dict) or proposal.get("status") != "candidate_not_approved":
             raise ValueError("invalid frozen proposal")
         version, parent = proposal.get("version"), proposal.get("parent_version")
@@ -94,8 +95,8 @@ def _campaign(directory: Path) -> tuple[dict, dict]:
     }, state
 
 
-def _retention(generations: list[dict], states: list[dict]) -> list[dict]:
-    if len(states) < 2:
+def _validated_rows(states: list[dict], *, allow_first: bool = False) -> list[list[dict]]:
+    if len(states) < 2 and not (allow_first and len(states) == 1):
         raise ValueError("retention requires at least two generations")
     rows = []
     sessions = set()
@@ -149,10 +150,17 @@ def _retention(generations: list[dict], states: list[dict]) -> list[dict]:
             baseline.append({**common, "score": item["without"]})
         replay = asdict(compare_rows(current, baseline))
         replay["per_item"] = list(replay["per_item"])
-        if replay != paired:
+        # Plain dict equality treats false and 0 as equal, hiding malformed summaries.
+        if json.dumps(replay, sort_keys=True) != json.dumps(paired, sort_keys=True):
             raise ValueError("paired summary does not reproduce from campaign rows")
+        if rows and [r["item_id"] for r in current] != [r["item_id"] for r in rows[0]]:
+            raise ValueError("campaigns must contain the same item_id set")
         rows.append(current)
+    return rows
 
+
+def _retention(generations: list[dict], states: list[dict]) -> list[dict]:
+    rows = _validated_rows(states)
     results = []
     for generation, previous in zip(generations[:-1], rows[:-1], strict=True):
         comparison = compare_rows(rows[-1], previous)
@@ -177,14 +185,8 @@ def _retention(generations: list[dict], states: list[dict]) -> list[dict]:
     return results
 
 
-def review_experience(
-    campaigns: Sequence[str | Path], *, max_context_bytes: int, check_retention: bool = False
-) -> dict:
-    """Review the last candidate against an ordered, contiguous history. Never activate it."""
-    if type(max_context_bytes) is not int or max_context_bytes <= 0:
-        raise ValueError("max_context_bytes must be a positive integer")
-    if not isinstance(check_retention, bool):
-        raise TypeError("check_retention must be boolean")
+def _campaign_chain(campaigns: Sequence[str | Path]) -> tuple[list[dict], list[dict]]:
+    """Read each state once and verify frozen packages and their linear ancestry."""
     if not 1 <= len(campaigns) <= 100:
         raise ValueError("supply between 1 and 100 campaigns")
     generations, states = [], []
@@ -201,7 +203,18 @@ def review_experience(
         seen.add(version)
         generations.append(entry)
         states.append(state)
+    return generations, states
 
+
+def review_experience(
+    campaigns: Sequence[str | Path], *, max_context_bytes: int, check_retention: bool = False
+) -> dict:
+    """Review the last candidate against an ordered, contiguous history. Never activate it."""
+    if type(max_context_bytes) is not int or max_context_bytes <= 0:
+        raise ValueError("max_context_bytes must be a positive integer")
+    if not isinstance(check_retention, bool):
+        raise TypeError("check_retention must be boolean")
+    generations, states = _campaign_chain(campaigns)
     latest = generations[-1]
     current = latest["assets"]
     parent = generations[-2]["assets"] if len(generations) > 1 else {}

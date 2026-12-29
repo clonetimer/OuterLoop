@@ -31,8 +31,11 @@ The first supported evaluation harness is [Inspect AI](https://inspect.aisi.org.
 
 - [Compare judges on matched anchor groups](docs/JUDGE_STUDY.md) with `judge-study`. The included three-model fixture is synthetic.
 - [Review accumulated experience](docs/EXPERIENCE_REVIEW.md) with `experience-review`. Inspect exact duplicates, changed paths, byte budgets and historical task regressions without editing frozen content.
+- [Compose reviewed experience](docs/EXPERIENCE_COMPOSE.md) with `experience-compose`. Select historical versions, protect essential lessons and recheck the final context before R1.
+- [Compare generations](docs/SERIES_TRENDS.md) with `series-trends --html`. Enable historical checks before human approval. Try the [six-generation offline example](docs/OFFLINE_HISTORY.md) to see a higher mean and a rejected candidate.
 - [Diagnose interrupted sandbox runs](docs/SANDBOX_RECOVERY.md). A Docker result requires verified container cleanup to qualify for R1.
 - [Prepare, seal and replay release evidence](docs/RELEASE_EVIDENCE.md) with `release-review`, `release-pack` and `release-verify`. The workflow preserves the separate human decision and never activates content.
+- [Review inventory changes](docs/SBOM_REVIEW.md) with `sbom-review` and [verify planned key rotation](docs/KEY_ROTATION.md) with `audit-chain`.
 
 See the [phase tracker](docs/ROADMAP.md#alpha-closeout-and-beta-preparation-r1) for remaining work and real-model exit criteria.
 
